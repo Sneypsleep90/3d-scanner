@@ -172,8 +172,8 @@ describe('universal scene exports', () => {
       distance: 2,
     })
 
-    expect(report).toContain('Сканеров: 1 · Две противоположные стороны')
-    expect(report).toContain('Сканеров: 5 · Две противоположные стороны')
+    expect(report).toContain('Сканеров: 1 · Слева и справа')
+    expect(report).toContain('Сканеров: 5 · Слева и справа')
     expect(report).not.toContain('6 сканеров')
   })
 

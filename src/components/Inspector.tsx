@@ -1,3 +1,4 @@
+import { PairDiagnostics } from './PairDiagnostics'
 import { BARCODE_SIDE_NAMES } from '../types/config'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -149,6 +150,7 @@ function CoverageResultDetails({ barcodeId, pair }: { barcodeId: string; pair?: 
               ? ` · ${pair.pixelsPerModule.toFixed(2)} PPM при пороге ${pair.ppmThreshold}${pair.ppmThresholdAssumed ? ' (допущение)' : ''}`
               : ''}
           </p>
+          <PairDiagnostics pair={pair} />
           <p>{pair.reason}</p>
           {pair.eligible && pair.marginal ? (
             <p>Расчётный допуск с малым запасом по оптическим критериям.</p>
@@ -580,7 +582,8 @@ const ScannerInspector = memo(function ScannerInspector({
           <>
             <MountControls
               scanner={scanner}
-              position={world.position}
+              position={installation.mountPosition}
+              opticalPosition={world.position}
               target={chosenTarget}
               targetPoint={targetObject?.center}
             />
@@ -623,7 +626,9 @@ const ScannerInspector = memo(function ScannerInspector({
                     label={axis === 'y' ? 'Y · высота' : axis.toUpperCase()}
                     ariaLabel={`Позиция ${axis.toUpperCase()} сканера`}
                     value={installation.mountPosition[axis] * 1000}
-                    onChange={(v) => update({ position: { ...installation.mountPosition, [axis]: v / 1000 } })}
+                    onChange={(v) =>
+                      update({ position: { ...installation.mountPosition, [axis]: v / 1000 } })
+                    }
                     compact
                   />
                 ))}
@@ -652,7 +657,9 @@ const ScannerInspector = memo(function ScannerInspector({
                   }}
                   onKeyUp={endHeightChange}
                   onChange={(event) =>
-                    update({ position: { ...installation.mountPosition, y: Number(event.target.value) } })
+                    update({
+                      position: { ...installation.mountPosition, y: Number(event.target.value) },
+                    })
                   }
                 />
               </label>
@@ -664,7 +671,12 @@ const ScannerInspector = memo(function ScannerInspector({
                 disabled={!targetObject}
                 onClick={() =>
                   targetObject &&
-                  update({ position: { ...installation.mountPosition, y: installation.mountPosition.y + targetObject.center.y - world.position.y } })
+                  update({
+                    position: {
+                      ...installation.mountPosition,
+                      y: installation.mountPosition.y + targetObject.center.y - world.position.y,
+                    },
+                  })
                 }
               >
                 Выровнять по высоте цели
@@ -844,8 +856,7 @@ const ScannerInspector = memo(function ScannerInspector({
                       {pair.containerId} · {pair.barcodeId}
                     </strong>
                     <span>
-                      {pair.verdict} ·{' '}
-                      {BARCODE_SIDE_NAMES[pair.side]}
+                      {pair.verdict} · {BARCODE_SIDE_NAMES[pair.side]}
                     </span>
                     <small>{pair.reason}</small>
                   </div>

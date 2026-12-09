@@ -199,7 +199,10 @@ describe('scene geometry and configuration', () => {
     config.scanners = [
       {
         ...scanner(),
-        position: { x: 0, y: 1, z: 2.2 },
+        // Preserve optical position (0,1,2.2) with the housing behind the lens.
+        position: { x: 0.012, y: 1, z: 2.472 },
+        bracketOffset: { x: 0, y: 0, z: -0.18 },
+        opticalOffset: { x: -0.012, y: 0, z: -0.092 },
         verticalFov: 80,
         maxCodes: 1,
         supportsMulticode: false,

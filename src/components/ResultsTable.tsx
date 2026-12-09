@@ -1,3 +1,4 @@
+import { PairDiagnostics } from './PairDiagnostics'
 import { memo, useMemo, useState, type KeyboardEvent } from 'react'
 import { Check, ChevronDown, Download, Info, Rows3, TriangleAlert } from 'lucide-react'
 import {
@@ -8,7 +9,7 @@ import {
 } from '../engine/visibility'
 import { useSceneStore } from '../store/sceneStore'
 import { createCsv, downloadText } from '../reports/export'
-import { CODE_NAMES, type SceneConfig } from '../types/config'
+import { BARCODE_SIDE_NAMES, CODE_NAMES, type SceneConfig } from '../types/config'
 import { dimension } from './ui'
 import './comparison.css'
 
@@ -528,7 +529,7 @@ export const ResultsTable = memo(function ResultsTable({
                     const scanner = scannersById.get(result.scannerId)
                     const label = labelsById.get(result.barcodeId)
                     const passes = isConfirmed(result)
-                    const knownOptics = result.status !== 'unknown_optics'
+                    const knownOptics = result.projectedCorners.length === 4
                     return (
                       <tr
                         key={`${result.scannerId}:${result.barcodeId}`}
@@ -577,21 +578,16 @@ export const ResultsTable = memo(function ResultsTable({
                           <small>{label ? CODE_NAMES[label.symbology] : result.symbology}</small>
                         </td>
                         <td>
-                          <strong>
-                            {result.side === 'front'
-                              ? 'А'
-                              : result.side === 'right'
-                                ? 'Б'
-                                : result.side}
-                          </strong>
+                          <strong>{BARCODE_SIDE_NAMES[result.side]}</strong>
                           <small>
                             FOV:{' '}
-                            {knownOptics ? (result.inFrame ? 'в кадре' : 'вне кадра') : 'UNKNOWN'}
+                            {result.geometry.status === 'UNKNOWN'
+                              ? 'UNKNOWN'
+                              : result.inFrame
+                                ? 'в кадре'
+                                : 'вне кадра'}
                           </small>
-                          <small>
-                            Открыто лучей:{' '}
-                            {knownOptics ? `${result.visibleSamples} / 9` : 'UNKNOWN'}
-                          </small>
+                          <small>Открыто лучей: {result.visibleSamples} / 9</small>
                         </td>
                         <td className="mono">
                           {dimension(result.distance)} <span className="unit-text">мм</span>
@@ -619,7 +615,7 @@ export const ResultsTable = memo(function ResultsTable({
                           <span className={result.geometricPass ? 'result-estimate' : 'muted'}>
                             {result.geometricPass
                               ? 'Проходит'
-                              : knownOptics
+                              : result.geometry.status !== 'UNKNOWN'
                                 ? 'Не проходит'
                                 : 'Неизвестно'}
                           </span>
@@ -646,7 +642,17 @@ export const ResultsTable = memo(function ResultsTable({
                                 : 'Учебные / непроверенные'}
                           </small>
                         </td>
-                        <td className="result-reason">{result.reason}</td>
+                        <td className="result-reason">
+                          {result.reason}
+                          <details>
+                            <summary>
+                              Геометрия · {result.geometry.status} / оптика ·{' '}
+                              {result.optical.status} / совместимость ·{' '}
+                              {result.compatibility.status}
+                            </summary>
+                            <PairDiagnostics pair={result} />
+                          </details>
+                        </td>
                       </tr>
                     )
                   })}

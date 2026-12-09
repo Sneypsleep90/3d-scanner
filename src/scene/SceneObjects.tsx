@@ -10,7 +10,12 @@ import {
   type Group,
 } from 'three'
 import type { SceneConfig, Scanner, Selection, Barcode, CalibratedScanner } from '../types/config'
-import { barcodeIndicatorLayout, bracketArmGeometry, type BarcodeGeometry, type SceneGeometry } from '../engine/geometry'
+import {
+  barcodeIndicatorLayout,
+  bracketArmGeometry,
+  type BarcodeGeometry,
+  type SceneGeometry,
+} from '../engine/geometry'
 import type { PairResult } from '../engine/visibility'
 import { COVERAGE_STYLES, pairVisualStatus, geometryVisualStatus } from '../engine/coverageAnalysis'
 import { resolveAssembly } from '../engine/mounts'
@@ -342,7 +347,10 @@ export const SceneObjects = memo(
               barcode={barcode}
               label={barcodesById.get(barcode.id)!}
               color={style.color}
-              borderColor={COVERAGE_STYLES[geometryVisualStatus(geometryByBarcode?.get(barcode.id) ?? result)].color}
+              borderColor={
+                COVERAGE_STYLES[geometryVisualStatus(geometryByBarcode?.get(barcode.id) ?? result)]
+                  .color
+              }
               icon={style.icon}
               onHover={onBarcodeHover}
               selected={selection?.kind === 'barcode' && selection.id === barcode.id}
@@ -417,16 +425,30 @@ const BarcodeMesh = memo(function BarcodeMesh({
   useEffect(() => () => texture.dispose(), [texture])
   useEffect(() => () => geometry.dispose(), [geometry])
   const overlay = useMemo(() => barcodeIndicatorLayout(barcode), [barcode])
-  const badgeTexture = useMemo(() => sceneLabelTexture(icon, '', color, selected), [icon, color, selected])
+  const badgeTexture = useMemo(
+    () => sceneLabelTexture(icon, '', color, selected),
+    [icon, color, selected],
+  )
   const badgeGeometry = useMemo(() => {
     const value = new BufferGeometry()
     value.setAttribute('position', new Float32BufferAttribute(overlay.icon.flatMap(tuple), 3))
-    value.setAttribute('uv', new Float32BufferAttribute([0,0,1,0,1,1,0,1],2))
-    value.setIndex([0,1,2,0,2,3]); value.computeVertexNormals()
+    value.setAttribute('uv', new Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2))
+    value.setIndex([0, 1, 2, 0, 2, 3])
+    value.computeVertexNormals()
     return value
   }, [overlay])
-  useEffect(() => () => { badgeTexture.dispose() }, [badgeTexture])
-  useEffect(() => () => { badgeGeometry.dispose() }, [badgeGeometry])
+  useEffect(
+    () => () => {
+      badgeTexture.dispose()
+    },
+    [badgeTexture],
+  )
+  useEffect(
+    () => () => {
+      badgeGeometry.dispose()
+    },
+    [badgeGeometry],
+  )
   return (
     <group>
       <mesh
@@ -455,40 +477,128 @@ const BarcodeMesh = memo(function BarcodeMesh({
         />
       ) : null}
       {showBorder ? (
-        <mesh geometry={badgeGeometry} onPointerOver={(event) => { event.stopPropagation(); onHover?.(barcode.id) }} onPointerOut={() => onHover?.(null)} onClick={(event) => { event.stopPropagation(); onSelect?.({ kind: 'barcode', id: barcode.id }) }}>
-          <meshBasicMaterial map={badgeTexture} transparent depthTest depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-1} />
+        <mesh
+          geometry={badgeGeometry}
+          onPointerOver={(event) => {
+            event.stopPropagation()
+            onHover?.(barcode.id)
+          }}
+          onPointerOut={() => onHover?.(null)}
+          onClick={(event) => {
+            event.stopPropagation()
+            onSelect?.({ kind: 'barcode', id: barcode.id })
+          }}
+        >
+          <meshBasicMaterial
+            map={badgeTexture}
+            transparent
+            depthTest
+            depthWrite={false}
+            toneMapped={false}
+            polygonOffset
+            polygonOffsetFactor={-1}
+          />
         </mesh>
       ) : null}
     </group>
   )
 })
 
-export function ScannerAssembly({ scanner, position, mountYaw = 0, selected = false, selectedPart, refs, onSelect }: {
+export function ScannerAssembly({
+  scanner,
+  position,
+  mountYaw = 0,
+  selected = false,
+  selectedPart,
+  refs,
+  onSelect,
+}: {
   scanner: Scanner
   position: Scanner['position']
   mountYaw?: number
   selected?: boolean
   selectedPart?: 'mount' | 'bracket' | 'scanner'
-  refs?: { mount: RefObject<Group>; yaw: RefObject<Group>; pitch: RefObject<Group>; body: RefObject<Group> }
+  refs?: {
+    mount: RefObject<Group>
+    yaw: RefObject<Group>
+    pitch: RefObject<Group>
+    body: RefObject<Group>
+  }
   onSelect?: (additive: boolean) => void
 }) {
   const arm = useMemo(() => bracketArmGeometry(scanner.bracketOffset), [scanner.bracketOffset])
-  return <group name={`mount:${scanner.id}`} ref={refs?.mount} position={tuple(position)} rotation={[0,radians(mountYaw),0]} onClick={(event) => { if (onSelect) { event.stopPropagation(); onSelect(event.shiftKey) } }}>
-    <mesh position={[0,-0.18,0]}><cylinderGeometry args={[0.07,0.07,0.035,16]}/><meshStandardMaterial color={selected ? '#6088bd' : '#697b8c'} metalness={0.65} roughness={0.4}/></mesh>
-    <mesh position={[0,-0.105,0]}><boxGeometry args={[0.055,0.15,0.055]}/><meshStandardMaterial color="#7b8998" metalness={0.6} roughness={0.45}/></mesh>
-    <group name={`bracket-yaw:${scanner.id}`} ref={refs?.yaw} rotation={[0,radians(scanner.bracketYaw),0,'YXZ']}>
-      <group name={`bracket-pitch:${scanner.id}`} ref={refs?.pitch} rotation={[radians(scanner.bracketPitch),0,0,'YXZ']}>
-        <mesh position={tuple(arm.center)} rotation={[radians(arm.pitch ?? 0),radians(arm.yaw),0,'YXZ']}><boxGeometry args={tuple(arm.size)}/><meshStandardMaterial color={selectedPart === 'bracket' ? '#e5ad4f' : '#7b8998'} metalness={0.6} roughness={0.4}/></mesh>
-        <group position={tuple(scanner.bracketOffset)}>
-          <mesh rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.046,0.046,0.23,16]}/><meshStandardMaterial color="#647587" metalness={0.6} roughness={0.4}/></mesh>
-          <group name={`body:${scanner.id}`} ref={refs?.body} rotation={[radians(scanner.pitch),radians(scanner.yaw),radians(scanner.roll),'YXZ']}>
-            <ScannerBody scanner={{ ...scanner, yaw:0,pitch:0,roll:0 }} selected={selected}/>
-            <group name={`optical:${scanner.id}`} position={tuple(scanner.opticalOffset)}/>
+  return (
+    <group
+      name={`mount:${scanner.id}`}
+      ref={refs?.mount}
+      position={tuple(position)}
+      rotation={[0, radians(mountYaw), 0]}
+      onClick={(event) => {
+        if (onSelect) {
+          event.stopPropagation()
+          onSelect(event.shiftKey)
+        }
+      }}
+    >
+      <mesh position={[0, -0.18, 0]}>
+        <cylinderGeometry args={[0.07, 0.07, 0.035, 16]} />
+        <meshStandardMaterial
+          color={selected ? '#6088bd' : '#697b8c'}
+          metalness={0.65}
+          roughness={0.4}
+        />
+      </mesh>
+      <mesh position={[0, -0.105, 0]}>
+        <boxGeometry args={[0.055, 0.15, 0.055]} />
+        <meshStandardMaterial color="#7b8998" metalness={0.6} roughness={0.45} />
+      </mesh>
+      <group
+        name={`bracket-yaw:${scanner.id}`}
+        ref={refs?.yaw}
+        rotation={[0, radians(scanner.bracketYaw), 0, 'YXZ']}
+      >
+        <group
+          name={`bracket-pitch:${scanner.id}`}
+          ref={refs?.pitch}
+          rotation={[radians(scanner.bracketPitch), 0, 0, 'YXZ']}
+        >
+          <mesh
+            position={tuple(arm.center)}
+            rotation={[radians(arm.pitch ?? 0), radians(arm.yaw), 0, 'YXZ']}
+          >
+            <boxGeometry args={tuple(arm.size)} />
+            <meshStandardMaterial
+              color={selectedPart === 'bracket' ? '#e5ad4f' : '#7b8998'}
+              metalness={0.6}
+              roughness={0.4}
+            />
+          </mesh>
+          <group position={tuple(scanner.bracketOffset)}>
+            <mesh rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.046, 0.046, 0.23, 16]} />
+              <meshStandardMaterial color="#647587" metalness={0.6} roughness={0.4} />
+            </mesh>
+            <group
+              name={`body:${scanner.id}`}
+              ref={refs?.body}
+              rotation={[
+                radians(scanner.pitch),
+                radians(scanner.yaw),
+                radians(scanner.roll),
+                'YXZ',
+              ]}
+            >
+              <ScannerBody
+                scanner={{ ...scanner, yaw: 0, pitch: 0, roll: 0 }}
+                selected={selected}
+              />
+              <group name={`optical:${scanner.id}`} position={tuple(scanner.opticalOffset)} />
+            </group>
           </group>
         </group>
       </group>
     </group>
-  </group>
+  )
 }
 
 export const PreviewHardware = memo(function PreviewHardware({
@@ -523,7 +633,7 @@ export const PreviewHardware = memo(function PreviewHardware({
             key={scanner.id}
             scanner={scanner}
             position={resolveAssembly(scanner, config.stands).mountPosition}
-          mountYaw={resolveAssembly(scanner, config.stands).mountRotation.yaw}
+            mountYaw={resolveAssembly(scanner, config.stands).mountRotation.yaw}
           />
         ))}
     </>

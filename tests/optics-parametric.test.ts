@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { createBarcode, createScanner } from '../src/store/defaults'
 import { parseConfig, type SceneConfig, type Scanner } from '../src/types/config'
 import { buildSceneGeometry, type BarcodeGeometry } from '../src/engine/geometry'
+import { rotateVector, sub } from '../src/engine/math'
+import { offsetFromWorld, resolveScanner } from '../src/engine/mounts'
 import {
   aggregateContainerResults,
   evaluatePair,
@@ -48,7 +50,18 @@ function singleContainerScene(): SceneConfig {
   config.containers.items = [config.containers.items[0]!]
   config.barcodes = [config.barcodes[0]!]
   config.stands = []
-  config.scanners = [{ ...scanner(), position: { x: 0, y: 0.5, z: 1.903 } }]
+  const opticalPosition = { x: 0, y: 0.5, z: 1.903 }
+  const bracketOffset = { x: 0, y: 0, z: -0.18 }
+  const opticalOffset = { x: -0.012, y: 0, z: -0.092 }
+  config.scanners = [
+    {
+      ...scanner(),
+      // Keep the original optical pose while moving the physical pivots behind the lens.
+      position: sub(sub(opticalPosition, bracketOffset), opticalOffset),
+      bracketOffset,
+      opticalOffset,
+    },
+  ]
   return config
 }
 
@@ -284,6 +297,12 @@ describe('conservative frame capacity and container coverage', () => {
       enabled: true,
       resolutionWidth: null,
     })
+    // Disabled equipment remains opaque. Keep its body away from the active
+    // scanner's optical center so this fixture isolates missing resolution.
+    config.scanners[0] = {
+      ...config.scanners[0]!,
+      position: { ...config.scanners[0]!.position, x: 5 },
+    }
     const results = evaluateScene(config)
     expect(results).toHaveLength(4)
     expect(new Set(results.map((result) => `${result.scannerId}/${result.barcodeId}`)).size).toBe(4)
@@ -292,12 +311,13 @@ describe('conservative frame capacity and container coverage', () => {
         .filter((result) => result.scannerId === config.scanners[0]!.id)
         .every((result) => result.status === 'disabled'),
     ).toBe(true)
-    expect(
-      results.find(
-        (result) =>
-          result.scannerId === 'unknown-scanner' && result.barcodeId === config.barcodes[0]!.id,
-      )?.status,
-    ).toBe('unknown_optics')
+    const unknown = results.find(
+      (result) =>
+        result.scannerId === 'unknown-scanner' && result.barcodeId === config.barcodes[0]!.id,
+    )!
+    expect(unknown.status).toBe('unknown_optics')
+    expect(unknown.geometry.status).toBe('VISIBLE')
+    expect(unknown.optical.status).toBe('UNKNOWN')
     expect(results.every((result) => !result.eligible)).toBe(true)
     expect(summarize(results, config.containers.items).covered).toBe(0)
   })
@@ -324,6 +344,17 @@ it('evaluates a mounted scanner at its resolved world pose, independent of its s
       price: null,
     },
   ]
+  const mounted = config.scanners[0]!
+  const opticalPosition = { x: 0.1, y: 0.5, z: 1.703 }
+  const mountPosition = sub(
+    sub(opticalPosition, rotateVector(mounted.bracketOffset, { yaw: 90, pitch: 0, roll: 0 })),
+    mounted.opticalOffset,
+  )
+  mounted.mountOffset = offsetFromWorld(mountPosition, config.stands[0]!)
+  const resolved = resolveScanner(mounted, config.stands)
+  expect(resolved.position.x).toBeCloseTo(opticalPosition.x, 10)
+  expect(resolved.position.y).toBeCloseTo(opticalPosition.y, 10)
+  expect(resolved.position.z).toBeCloseTo(opticalPosition.z, 10)
   expect(buildSceneGeometry(config).barcodes[0]!.center.y).toBeCloseTo(0.5)
   const result = evaluateScene(config)[0]!
   expect(result.distance).toBeCloseTo(Math.hypot(0.1, 1.3), 10)

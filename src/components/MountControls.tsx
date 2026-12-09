@@ -56,8 +56,11 @@ export function MountControls({
             if (targetPoint && separation > 0)
               update({
                 position: add(
-                  targetPoint,
-                  scale(normalize(sub(position, targetPoint)), value / 1000),
+                  position,
+                  sub(
+                    add(targetPoint, scale(normalize(sub(optical, targetPoint)), value / 1000)),
+                    optical,
+                  ),
                 ),
               })
           }}

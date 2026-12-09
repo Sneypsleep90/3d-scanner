@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "modelRevision": 3,
   "name": "Шарнирное крепление · кронштейн и корпус",
   "currency": "RUB",
   "forklift": {
@@ -19,7 +20,7 @@
       "z": 0.575
     },
     "markingTemplates": {
-      "front": {
+      "left": {
         "symbology": "ean13",
         "u": 0,
         "v": 0,
@@ -104,7 +105,7 @@
       "containerId": "C1",
       "value": "2005127121971",
       "symbology": "ean13",
-      "side": "front",
+      "side": "left",
       "u": 0,
       "v": 0,
       "width": 0.09515789473684211,
@@ -150,7 +151,7 @@
       "containerId": "C2",
       "value": "2005127121988",
       "symbology": "ean13",
-      "side": "front",
+      "side": "left",
       "u": 0,
       "v": 0,
       "width": 0.09515789473684211,
@@ -196,7 +197,7 @@
       "containerId": "C3",
       "value": "2005127121995",
       "symbology": "ean13",
-      "side": "front",
+      "side": "left",
       "u": 0,
       "v": 0,
       "width": 0.09515789473684211,
@@ -245,23 +246,33 @@
       "profileId": "demo-square-5120",
       "color": "#3675ee",
       "position": {
-        "x": 0,
-        "y": 1.36,
-        "z": 2.1500000000000004
+        "x": 0.07298856193183946,
+        "y": 1.3931192872750537,
+        "z": 2.408508413716658
       },
       "yaw": -20,
       "pitch": 8.69061018058944,
       "roll": 0,
+      "bracketYaw": 20,
+      "bracketPitch": -10,
+      "bracketOffset": {
+        "x": 0,
+        "y": 0,
+        "z": -0.18
+      },
+      "opticalOffset": {
+        "x": -0.012,
+        "y": 0,
+        "z": -0.092
+      },
       "mountId": "ST-1",
       "mountOffset": {
-        "x": 0,
-        "y": 0.11999999999999988,
-        "z": 0
+        "x": 0.07298856193183946,
+        "y": 0.15311928727505353,
+        "z": 0.2585084137166578
       },
       "enabled": true,
-      "showFrustum": true,
-      "bracketYaw": 20,
-      "bracketPitch": -10
+      "showFrustum": true
     },
     {
       "id": "S02",
@@ -269,23 +280,33 @@
       "profileId": "demo-square-5120",
       "color": "#9564d9",
       "position": {
-        "x": 2.35,
-        "y": 1.36,
-        "z": 0
+        "x": 2.3940297887614275,
+        "y": 1.3545698612394756,
+        "z": 0.16250509539387992
       },
       "yaw": 105,
       "pitch": -9.30938981941056,
       "roll": 0,
+      "bracketYaw": -15,
+      "bracketPitch": 8,
+      "bracketOffset": {
+        "x": 0,
+        "y": 0,
+        "z": -0.18
+      },
+      "opticalOffset": {
+        "x": -0.012,
+        "y": 0,
+        "z": -0.092
+      },
       "mountId": "ST-2",
       "mountOffset": {
-        "x": 0,
-        "y": 0.11999999999999988,
-        "z": 0
+        "x": 0.04402978876142738,
+        "y": 0.11456986123947543,
+        "z": 0.16250509539387992
       },
       "enabled": true,
-      "showFrustum": true,
-      "bracketYaw": -15,
-      "bracketPitch": 8
+      "showFrustum": true
     }
   ],
   "scannerProfiles": [

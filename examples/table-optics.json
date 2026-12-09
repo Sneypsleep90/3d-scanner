@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "modelRevision": 3,
   "name": "Учебная таблица · контроль 1675 мм",
   "currency": "RUB",
   "forklift": {
@@ -19,7 +20,7 @@
       "z": 0.575
     },
     "markingTemplates": {
-      "front": {
+      "left": {
         "symbology": "ean13",
         "u": 0,
         "v": 0,
@@ -104,7 +105,7 @@
       "containerId": "C1",
       "value": "2005127121971",
       "symbology": "ean13",
-      "side": "front",
+      "side": "left",
       "u": 0,
       "v": 0,
       "width": 0.09515789473684211,
@@ -150,7 +151,7 @@
       "containerId": "C2",
       "value": "2005127121988",
       "symbology": "ean13",
-      "side": "front",
+      "side": "left",
       "u": 0,
       "v": 0,
       "width": 0.09515789473684211,
@@ -196,7 +197,7 @@
       "containerId": "C3",
       "value": "2005127121995",
       "symbology": "ean13",
-      "side": "front",
+      "side": "left",
       "u": 0,
       "v": 0,
       "width": 0.09515789473684211,
@@ -245,18 +246,30 @@
       "profileId": "demo-table-5120",
       "color": "#3675ee",
       "position": {
-        "x": 0,
-        "y": 1.36,
-        "z": 2.4000000000000004
+        "x": 0.012,
+        "y": 1.3618396321103634,
+        "z": 2.671981605518161
       },
       "yaw": 0,
       "pitch": -1.1457628381751044,
       "roll": 0,
+      "bracketYaw": 0,
+      "bracketPitch": 0,
+      "bracketOffset": {
+        "x": 0,
+        "y": 0,
+        "z": -0.18
+      },
+      "opticalOffset": {
+        "x": -0.012,
+        "y": 0,
+        "z": -0.092
+      },
       "mountId": "ST-1",
       "mountOffset": {
-        "x": 0,
-        "y": 0.11999999999999988,
-        "z": 0
+        "x": 0.012,
+        "y": 0.1218396321103632,
+        "z": 0.27198160551816075
       },
       "enabled": true,
       "showFrustum": true
@@ -267,18 +280,30 @@
       "profileId": "demo-table-5120",
       "color": "#9564d9",
       "position": {
-        "x": 2.6,
-        "y": 1.36,
-        "z": 0
+        "x": 2.6919816055181607,
+        "y": 1.3618396321103634,
+        "z": 0.168
       },
       "yaw": 90,
       "pitch": -1.1457628381751046,
       "roll": 0,
+      "bracketYaw": 0,
+      "bracketPitch": 0,
+      "bracketOffset": {
+        "x": 0,
+        "y": 0,
+        "z": -0.18
+      },
+      "opticalOffset": {
+        "x": -0.012,
+        "y": 0,
+        "z": -0.092
+      },
       "mountId": "ST-2",
       "mountOffset": {
-        "x": 0,
-        "y": 0.11999999999999988,
-        "z": 0
+        "x": 0.09198160551816059,
+        "y": 0.1218396321103632,
+        "z": 0.168
       },
       "enabled": true,
       "showFrustum": true

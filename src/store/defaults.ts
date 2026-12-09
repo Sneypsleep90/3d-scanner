@@ -178,7 +178,12 @@ export function createLayout(config: SceneConfig, options: LayoutOptions, templa
     ? Math.max(...items.map((item) => item.position.z + halfDepth(item)))
     : 0.975
   const centerZ = (minZ + maxZ) / 2
-  const sides: ('left' | 'right')[] = options.layout === 'left' || options.layout === 'front' ? ['left'] : options.layout === 'right' || options.layout === 'side' ? ['right'] : ['left', 'right']
+  const sides: ('left' | 'right')[] =
+    options.layout === 'left' || options.layout === 'front'
+      ? ['left']
+      : options.layout === 'right' || options.layout === 'side'
+        ? ['right']
+        : ['left', 'right']
   const heights = items
     .map((item) => item.position.y + config.forklift.forkHeight)
     .sort((a, b) => a - b)
@@ -205,20 +210,22 @@ export function createLayout(config: SceneConfig, options: LayoutOptions, templa
     }
     const tangent = (level - (levels - 1) / 2) * 0.3
     const position = world({
-      x:
-        target.x +
-        (side === 'right' ? options.distance : -options.distance),
+      x: target.x + (side === 'right' ? options.distance : -options.distance),
       y: Math.max(0.1, y + 0.04),
-      z:
-        target.z +
-        tangent,
+      z: target.z + tangent,
     })
     const worldAngles = aimAngles(position, world(target))
     const bracketOffset = { x: 0, y: 0, z: -0.18 }
     const opticalOffset = { x: -0.012, y: 0, z: -0.092 }
     const basis = scannerBasis(worldAngles)
-    const lensOffset = add(add(scale(basis.right, opticalOffset.x), scale(basis.up, opticalOffset.y)), scale(basis.forward, -opticalOffset.z))
-    const mountPosition = sub(sub(position, lensOffset), rotateY(bracketOffset, config.forklift.yaw))
+    const lensOffset = add(
+      add(scale(basis.right, opticalOffset.x), scale(basis.up, opticalOffset.y)),
+      scale(basis.forward, -opticalOffset.z),
+    )
+    const mountPosition = sub(
+      sub(position, lensOffset),
+      rotateY(bracketOffset, config.forklift.yaw),
+    )
     const base = createScanner(i)
     const height = Math.max(0.01, mountPosition.y - 0.12)
     const stand: Stand = {

@@ -46,6 +46,7 @@ import { summarize, type PairResult } from '../engine/visibility'
 import {
   COVERAGE_STYLES,
   pairVisualStatus,
+  geometryVisualStatus,
   type CoverageAnalysis,
   type CoverageAnalysisMode,
 } from '../engine/coverageAnalysis'
@@ -440,7 +441,11 @@ const ScannerNode = memo(function ScannerNode({
           id={`${scanner.id} ${style.icon}`}
           color={style.color}
           selected={selected}
-          position={[assembly.bodyPosition.x, assembly.bodyPosition.y + 0.21, assembly.bodyPosition.z]}
+          position={[
+            assembly.bodyPosition.x,
+            assembly.bodyPosition.y + 0.21,
+            assembly.bodyPosition.z,
+          ]}
           onClick={() => select(scanner.id)}
         />
       ) : null}
@@ -527,7 +532,11 @@ const StandNode = memo(
         {scanners
           .filter((scanner) => scanner.mountId === stand.id)
           .map((scanner) => (
-            <MountArm key={scanner.id} stand={stand} position={scanner.position} />
+            <MountArm
+              key={scanner.id}
+              stand={stand}
+              position={resolveAssembly(scanner, [stand]).mountPosition}
+            />
           ))}
         {selected && transformMode !== 'inspect' ? (
           <TransformControls
@@ -634,7 +643,11 @@ export function ScannerPreview({
     barcodeId: string
   } | null>(null)
   const frameResults = ownResults.filter(
-    (result) => result.inFrame && (result.projectedFramePolygon?.length ?? 0) >= 3,
+    (result) =>
+      result.visibleSamples > 0 &&
+      (result.geometry.status === 'VISIBLE' || result.geometry.status === 'PARTIALLY_VISIBLE') &&
+      result.inFrame &&
+      (result.projectedFramePolygon?.length ?? 0) >= 3,
   )
   const activeTarget =
     frameResults.find(
@@ -706,7 +719,7 @@ export function ScannerPreview({
                   .projectedFramePolygon!.map((point) => `${point.x},${point.y}`)
                   .join(' ')}
                 fill="none"
-                stroke={COVERAGE_STYLES[pairVisualStatus(result)].color}
+                stroke={COVERAGE_STYLES[geometryVisualStatus(result)].color}
                 strokeWidth={scanner.resolutionWidth * 0.0025}
               />
               {result.barcodeId === activeTarget?.barcodeId ? (
@@ -780,43 +793,41 @@ export function ScannerPreview({
       <details className="preview-pair-details" open={embedded}>
         <summary>Коды в кадре · размер, PPM и причины</summary>
         <div>
-          {ownResults
-            .filter((pair) => pair.inFrame)
-            .map((pair) => (
-              <p key={pair.barcodeId}>
-                <button
-                  type="button"
-                  className="preview-target-button"
-                  disabled={(pair.projectedFramePolygon?.length ?? 0) < 3}
-                  aria-pressed={activeTarget?.barcodeId === pair.barcodeId}
-                  onClick={() =>
-                    setSelectedTarget({ scannerId: scanner.id, barcodeId: pair.barcodeId })
-                  }
-                >
-                  {COVERAGE_STYLES[pairVisualStatus(pair)].icon} {pair.containerId} ·{' '}
-                  {pair.barcodeId} · {COVERAGE_STYLES[pairVisualStatus(pair)].label}
-                </button>
-                <span>
-                  {pair.projectedCorners.length === 4 ? (
-                    <>
-                      {pair.pixelWidth.toFixed(0)} × {pair.pixelHeight.toFixed(0)} px ·{' '}
-                      {pair.pixelsPerModule.toFixed(2)} px/мод.
-                      {pair.ppmThresholdAssumed ? ' · порог — допущение' : ''}
-                    </>
-                  ) : (
-                    'Размер и PPM не рассчитаны'
-                  )}
-                </span>
-                <small>{pair.reason}</small>
-              </p>
-            ))}
+          {frameResults.map((pair) => (
+            <p key={pair.barcodeId}>
+              <button
+                type="button"
+                className="preview-target-button"
+                disabled={(pair.projectedFramePolygon?.length ?? 0) < 3}
+                aria-pressed={activeTarget?.barcodeId === pair.barcodeId}
+                onClick={() =>
+                  setSelectedTarget({ scannerId: scanner.id, barcodeId: pair.barcodeId })
+                }
+              >
+                {COVERAGE_STYLES[pairVisualStatus(pair)].icon} {pair.containerId} · {pair.barcodeId}{' '}
+                · {COVERAGE_STYLES[pairVisualStatus(pair)].label}
+              </button>
+              <span>
+                {pair.projectedCorners.length === 4 ? (
+                  <>
+                    {pair.pixelWidth.toFixed(0)} × {pair.pixelHeight.toFixed(0)} px ·{' '}
+                    {pair.pixelsPerModule.toFixed(2)} px/мод.
+                    {pair.ppmThresholdAssumed ? ' · порог — допущение' : ''}
+                  </>
+                ) : (
+                  'Размер и PPM не рассчитаны'
+                )}
+              </span>
+              <small>{pair.reason}</small>
+            </p>
+          ))}
         </div>
       </details>
       <details className="preview-pair-details">
-        <summary>Недоступные цели · {ownResults.filter((pair) => !pair.inFrame).length}</summary>
+        <summary>Недоступные цели · {ownResults.length - frameResults.length}</summary>
         <div>
           {ownResults
-            .filter((pair) => !pair.inFrame)
+            .filter((pair) => !frameResults.includes(pair))
             .map((pair) => (
               <p key={pair.barcodeId}>
                 <strong>
@@ -1086,7 +1097,7 @@ export function SceneViewport({
                     if (status === 'unavailable' || status === 'outside') return null
                     const style = COVERAGE_STYLES[status]
                     return (
-                      <group key={barcode.id}>
+                      <group key={barcode.id} name={`coverage:${scanner.id}:${barcode.id}`}>
                         <Line
                           points={[tuple(scanner.position), tuple(barcode.center)]}
                           color={style.color}
@@ -1107,7 +1118,6 @@ export function SceneViewport({
                 <ScannerNode
                   key={scanner.id}
                   scanner={scanner}
-                  position={scanners[index]!.position}
                   result={
                     results.find((pair) => pair.scannerId === scanner.id && pair.eligible) ??
                     results.find(

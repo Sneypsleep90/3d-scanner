@@ -84,12 +84,18 @@ export function createCsv(config: SceneConfig, results: PairResult[]) {
       'Паспорт / ссылка',
       'Недостающие данные',
       'Причина',
-      'Сторона А/Б',
+      'Сторона LEFT/RIGHT',
       'Итог PASS/FAIL/UNKNOWN',
       'Порог PPM',
       'Порог является допущением',
       'Попадание в кадр',
       'Открытые лучи из 9',
+      'Геометрическая видимость',
+      'Причина геометрии',
+      'Оптическая пригодность',
+      'Причины оптики',
+      'Совместимость',
+      'Причины совместимости',
     ],
   ]
   for (const result of results) {
@@ -128,6 +134,12 @@ export function createCsv(config: SceneConfig, results: PairResult[]) {
       result.ppmThresholdAssumed ? 'Да' : 'Нет',
       result.inFrame ? 'Да' : 'Нет',
       result.visibleSamples,
+      result.geometry.status,
+      result.geometry.reason,
+      result.optical.status,
+      result.optical.reasons.join('; '),
+      result.compatibility.status,
+      result.compatibility.reasons.join('; '),
     ])
   }
   return rows.map((row) => row.map(csvCell).join(';')).join('\r\n')
@@ -203,7 +215,7 @@ export function createHtmlReport(
       'Минимальный PPM',
       'Запас PPM',
       'Неподтверждённые характеристики',
-      'Резерв А + Б',
+      'Резерв слева + справа',
     ],
     comparisons.map((item) => [
       item.name,
@@ -237,9 +249,9 @@ export function createHtmlReport(
       'Уникальные сканеры',
       `Резервирование ≥ ${config.criteria.redundancyTarget}`,
       'Геометрическая оценка',
-      'Сторона А',
-      'Сторона Б',
-      'Резерв А + Б разными сканерами',
+      'Слева',
+      'Справа',
+      'Резерв слева + справа разными сканерами',
     ],
     containers.map((item) => [
       item.name,
@@ -369,6 +381,7 @@ export function createHtmlReport(
       'Причина',
       'Итог PASS/FAIL/UNKNOWN',
       'Порог PPM / допущение',
+      'Геометрия / оптика / совместимость',
     ],
     pairs.map((result) => {
       const label = labels.get(result.barcodeId)
@@ -394,6 +407,7 @@ export function createHtmlReport(
         result.reason,
         result.verdict,
         `${result.ppmThreshold} / ${result.ppmThresholdAssumed ? 'Да' : 'Нет'}`,
+        `${result.geometry.status} / ${result.optical.status} / ${result.compatibility.status}; ${[result.geometry.reason, ...result.optical.reasons, ...result.compatibility.reasons].join('; ')}`,
       ]
     }),
     'Нет пар: добавьте сканеры и этикетки',

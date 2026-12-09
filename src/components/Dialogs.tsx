@@ -34,7 +34,9 @@ export function applyScannerModel(installed: Scanner, model: Scanner): Scanner {
   return { ...installed, ...scannerModelSettings(model) }
 }
 
-const layouts: { value: LayoutKind; label: string }[] = Object.entries(LAYOUT_NAMES).map(([value,label]) => ({ value: value as LayoutKind, label }))
+const layouts: { value: LayoutKind; label: string }[] = Object.entries(LAYOUT_NAMES).map(
+  ([value, label]) => ({ value: value as LayoutKind, label }),
+)
 const opticalValue = (value: number | null, digits = 0) =>
   value === null ? '—' : value.toFixed(digits)
 

@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { Barcode as BarcodeIcon, Link2, Move, Plus, X } from 'lucide-react'
+import { Barcode as BarcodeIcon, Link2, Move, X } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useSceneStore } from '../store/sceneStore'
 import { getMarking, QUIET_MINIMUMS } from '../engine/marking'
@@ -75,9 +75,8 @@ function BarcodeWorkbench() {
     initial && !initial.templateLinked ? 'instance' : 'template',
   )
   const marking = label ? getMarking(label) : null
-  const templateLinked = state.barcodes.filter(
-    (item) => item.side === side,
-  ).length
+  const template = state.containers.markingTemplates?.[side]
+  const templateLinked = state.barcodes.filter((item) => item.side === side).length
   const update = (patch: Partial<BarcodeTemplate>) => {
     if (!label) return
     if (scope === 'template') state.updateBarcodeTemplate(side, patch)
@@ -138,7 +137,6 @@ function BarcodeWorkbench() {
               <p>
                 {container ? 'На этой стороне пока нет маркировки.' : 'Сначала добавьте контейнер.'}
               </p>
-
             </div>
           )}
           <div className="face-instructions">
@@ -236,12 +234,10 @@ function BarcodeWorkbench() {
                 />
                 <NumberField
                   label="Центр от левого края"
-                  value={
-                    ((container.depth) / 2 + label.u) * 1000
-                  }
+                  value={(container.depth / 2 + label.u) * 1000}
                   onChange={(v) =>
                     update({
-                      u: v / 1000 - (container.depth) / 2,
+                      u: v / 1000 - container.depth / 2,
                     })
                   }
                 />

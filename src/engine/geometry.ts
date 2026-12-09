@@ -1,5 +1,16 @@
 import type { SceneConfig, Vec3, BarcodeSide, Symbology, Barcode, Scanner } from '../types/config'
-import { add, radians, rotateY, scale, sub, normalize, length, degrees, rotateVector, composeRotations } from './math'
+import {
+  add,
+  radians,
+  rotateY,
+  scale,
+  sub,
+  normalize,
+  length,
+  degrees,
+  rotateVector,
+  composeRotations,
+} from './math'
 import { resolveAssembly } from './mounts'
 import { getMarking, type Marking } from './marking'
 
@@ -62,10 +73,19 @@ function scannerObstacles(source: Scanner, config: GeometryConfig): BoxObstacle[
 /** Local box shared by the rendered bracket arm and the occlusion engine. */
 export function bracketArmGeometry(offset: Vec3): BoxObstacle {
   const direction = normalize(offset)
-  return { id: 'arm', center: scale(offset, 0.5), size: { x: 0.045, y: 0.045, z: Math.max(0.001, length(offset)) }, yaw: degrees(Math.atan2(-direction.x, -direction.z)), pitch: degrees(Math.atan2(direction.y, Math.hypot(direction.x, direction.z))) }
+  return {
+    id: 'arm',
+    center: scale(offset, 0.5),
+    size: { x: 0.045, y: 0.045, z: Math.max(0.001, length(offset)) },
+    yaw: degrees(Math.atan2(-direction.x, -direction.z)),
+    pitch: degrees(Math.atan2(direction.y, Math.hypot(direction.x, direction.z))),
+  }
 }
 
-function composeArmRotation(parent: { yaw: number; pitch: number; roll: number }, arm: BoxObstacle) {
+function composeArmRotation(
+  parent: { yaw: number; pitch: number; roll: number },
+  arm: BoxObstacle,
+) {
   return composeRotations(parent, { yaw: arm.yaw, pitch: arm.pitch ?? 0, roll: arm.roll ?? 0 })
 }
 
@@ -76,8 +96,9 @@ export function barcodeIndicatorLayout(barcode: BarcodeGeometry, surfaceOffset =
   const u = normalize(sub(barcode.corners[1], barcode.corners[0]))
   const v = normalize(sub(barcode.corners[3], barcode.corners[0]))
   const center = add(add(barcode.corners[2], outward), add(scale(u, 0.026), scale(v, 0.026)))
-  const corner = (x: number, y: number) => add(center, add(scale(u, x * 0.018), scale(v, y * 0.018)))
-  return { frame, icon: [corner(-1,-1), corner(1,-1), corner(1,1), corner(-1,1)] }
+  const corner = (x: number, y: number) =>
+    add(center, add(scale(u, x * 0.018), scale(v, y * 0.018)))
+  return { frame, icon: [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)] }
 }
 
 export function buildSceneGeometry(config: GeometryConfig) {

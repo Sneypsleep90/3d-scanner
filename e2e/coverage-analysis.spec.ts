@@ -1,29 +1,20 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createBarcode } from '../src/store/defaults'
-import { createFixtureConfig } from '../tests/fixtures/scenes'
+import { createDefaultConfig } from '../src/store/defaults'
 
 function coverageFixture() {
-  const config = createFixtureConfig()
-  // Keep the second device calibrated, but outside working distance of all labels.
+  const config = createDefaultConfig()
   config.scanners[1]!.mountId = null
   config.scanners[1]!.position.x = 8
-  // An extra container and multiple physical labels sharing a value catch code
-  // that keys coverage or selection by barcode contents instead of instance ID.
-  config.containers.items.push({
-    id: 'PALLET-X',
-    name: 'Паллет X',
-    width: 1.2,
-    depth: 0.8,
-    height: 0.52,
-    position: { x: 4.5, y: 0.26, z: 0.575 },
-    yaw: 0,
+  config.scanners[1]!.yaw = 0
+  config.scanners[1]!.bracketOffset = { x: 0, y: 0, z: 0 }
+  config.scanners[1]!.opticalOffset = { x: 0, y: 0, z: 0 }
+  const container = config.containers.items[2]!
+  const labels = config.barcodes.filter((label) => label.containerId === container.id)
+  labels.forEach((label, index) => {
+    label.containerId = 'PALLET-X'
+    label.id = index ? 'LABEL-DUPLICATE-2' : 'LABEL-DUPLICATE'
   })
-  const duplicate = createBarcode('PALLET-X', 20)
-  duplicate.id = 'LABEL-DUPLICATE'
-  duplicate.value = config.barcodes[0]!.value
-  config.barcodes.push(duplicate)
-  const secondDuplicate = { ...duplicate, id: 'LABEL-DUPLICATE-2' }
-  config.barcodes.push(secondDuplicate)
+  container.id = 'PALLET-X'
   return config
 }
 
@@ -34,6 +25,7 @@ async function loadFixture(page: Page) {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(coverageFixture())),
   })
+  await expect(page.getByRole('status').filter({ hasText: 'Конфигурация загружена' })).toBeVisible()
 }
 
 test('coverage analysis follows label instance IDs, selected scanner and camera frame', async ({
@@ -51,18 +43,18 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
   const mode = page.getByLabel('Режим анализа покрытия', { exact: true })
   await expect(mode).toHaveValue('all')
   const geometricCoverage = page.getByTestId('geometric-coverage')
-  await expect.poll(() => geometricCoverage.innerText()).toMatch(/[1-9]\d* \/ 4/)
+  await expect.poll(() => geometricCoverage.innerText()).toMatch(/[1-9]\d* \/ 3/)
   const allModeCoverage = await geometricCoverage.innerText()
   const baselineCoverage = allModeCoverage.replace('Геометрия ', '')
   await page.getByRole('button', { name: 'Сканер S01 · Сканер 01', exact: true }).click()
   await mode.selectOption('selected')
   await expect(geometricCoverage).toContainText(baselineCoverage)
   await page.getByRole('button', { name: 'Сканер S02 · Сканер 02', exact: true }).click()
-  await expect(geometricCoverage).toContainText('0 / 4')
+  await expect(geometricCoverage).toContainText('0 / 3')
   await mode.selectOption('all')
   await expect(geometricCoverage).toContainText(baselineCoverage)
   await mode.selectOption('selected')
-  await expect(geometricCoverage).toContainText('0 / 4')
+  await expect(geometricCoverage).toContainText('0 / 3')
 
   await page.getByRole('button', { name: 'Штрихкод LABEL-DUPLICATE', exact: true }).click()
   const labelResult = page.getByLabel('Результат по этикетке')

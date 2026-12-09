@@ -3,6 +3,7 @@ import { createDefaultConfig } from '../src/store/defaults'
 import { parseConfig, serializeConfig } from '../src/types/config'
 import { useSceneStore } from '../src/store/sceneStore'
 import { buildSceneGeometry } from '../src/engine/geometry'
+import { evaluateScene } from '../src/engine/visibility'
 import { dot } from '../src/engine/math'
 import { resolveScanner } from '../src/engine/mounts'
 
@@ -25,15 +26,26 @@ describe('фиксированные пары LEFT/RIGHT', () => {
     const state = useSceneStore.getState()
     const label = state.config.barcodes[0]!
     state.updateBarcode(label.id, { value: '4006381333931' })
-    const pair = useSceneStore.getState().config.barcodes.filter((item) => item.containerId === label.containerId)
+    const pair = useSceneStore
+      .getState()
+      .config.barcodes.filter((item) => item.containerId === label.containerId)
     expect(pair.every((item) => item.value === '4006381333931')).toBe(true)
     state.applyBarcodeToAll(label.id)
-    expect(useSceneStore.getState().config.barcodes.map((item) => item.side)).toEqual(['left','right','left','right','left','right'])
+    expect(useSceneStore.getState().config.barcodes.map((item) => item.side)).toEqual([
+      'left',
+      'right',
+      'left',
+      'right',
+      'left',
+      'right',
+    ])
   })
   it('изменение габарита любого контейнера применяется ко всем трём', () => {
     const state = useSceneStore.getState()
     state.updateContainerItem(state.config.containers.items[1]!.id, { width: 1.4 })
-    expect(useSceneStore.getState().config.containers.items.every((item) => item.width === 1.4)).toBe(true)
+    expect(
+      useSceneStore.getState().config.containers.items.every((item) => item.width === 1.4),
+    ).toBe(true)
   })
   it('отклоняет нарушение фиксированных сторон атомарно', () => {
     const state = useSceneStore.getState()
@@ -50,6 +62,18 @@ describe('фиксированные пары LEFT/RIGHT', () => {
     expect(parseConfig(serializeConfig(config))).toEqual(config)
   })
 
+  it('добавление копии рядом не перекрывает оптику исходного бокового сканера', () => {
+    const state = useSceneStore.getState()
+    const original = state.config.scanners[0]!.id
+    const visible = (config: typeof state.config) =>
+      evaluateScene(config)
+        .filter((pair) => pair.scannerId === original && pair.geometry.status === 'VISIBLE')
+        .map((pair) => pair.barcodeId)
+    const before = visible(state.config)
+    expect(before).toHaveLength(3)
+    state.duplicateScanner(original)
+    expect(visible(useSceneStore.getState().config)).toEqual(before)
+  })
   it('копирует сканер вместе с отдельной стойкой и локальными шарнирами', () => {
     const state = useSceneStore.getState()
     const source = state.config.scanners[0]!
@@ -65,6 +89,8 @@ describe('фиксированные пары LEFT/RIGHT', () => {
     state.updateStand(copy.mountId!, { yaw: 70 })
     const next = useSceneStore.getState().config
     expect(resolveScanner(next.scanners[0]!, next.stands)).toEqual(originalPose)
-    expect(resolveScanner(next.scanners.at(-1)!, next.stands).yaw).not.toBe(resolveScanner(copy, config.stands).yaw)
+    expect(resolveScanner(next.scanners.at(-1)!, next.stands).yaw).not.toBe(
+      resolveScanner(copy, config.stands).yaw,
+    )
   })
 })

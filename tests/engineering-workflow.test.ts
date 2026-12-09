@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createDefaultConfig, createScanner } from '../src/store/defaults'
 import { parseConfig, serializeConfig, scannerProfileSchema } from '../src/types/config'
 import { getMarking } from '../src/engine/marking'
-import { calibrateScanner } from '../src/engine/calibration'
+import { calibrateScanner, interpolateFovTable } from '../src/engine/calibration'
 import { evaluatePair, evaluateScene, aggregateContainerResults } from '../src/engine/visibility'
 import { buildSceneGeometry } from '../src/engine/geometry'
 import { useSceneStore } from '../src/store/sceneStore'
@@ -10,7 +10,7 @@ import { resolveScanner } from '../src/engine/mounts'
 
 beforeEach(() => useSceneStore.getState().reset())
 
-describe('исходная стопка и маркировка А/Б', () => {
+describe('исходная стопка и маркировка LEFT/RIGHT', () => {
   it('показывает три уровня 720 мм и два физических EAN-13 на каждом контейнере', () => {
     const config = createDefaultConfig()
     expect(config.barcodes).toHaveLength(6)
@@ -19,7 +19,7 @@ describe('исходная стопка и маркировка А/Б', () => {
     ).toBeCloseTo(0.72)
     for (const container of config.containers.items) {
       const labels = config.barcodes.filter((label) => label.containerId === container.id)
-      expect(labels.map((label) => label.side)).toEqual(['front', 'right'])
+      expect(labels.map((label) => label.side)).toEqual(['left', 'right'])
       expect(new Set(labels.map((label) => label.value)).size).toBe(1)
       for (const label of labels) {
         expect(label.inverted).toBe(true)
@@ -31,14 +31,14 @@ describe('исходная стопка и маркировка А/Б', () => {
     expect(new Set(config.barcodes.map((label) => label.id)).size).toBe(6)
     expect(new Set(config.barcodes.map((label) => label.value)).size).toBe(3)
   })
-  it('меняет общий шаблон только выбранной стороны и сохраняет индивидуальное исключение', () => {
+  it('общий шаблон меняет выбранную сторону на всех трёх контейнерах', () => {
     const state = useSceneStore.getState()
     const labels = state.config.barcodes
-    const individual = labels.find((label) => label.side === 'front')!
+    const individual = labels.find((label) => label.side === 'left')!
     state.updateBarcode(individual.id, { u: 0.123 })
-    state.updateBarcodeTemplate('front', { u: -0.2, height: 0.04 })
+    state.updateBarcodeTemplate('left', { u: -0.2, height: 0.04 })
     const after = useSceneStore.getState().config.barcodes
-    expect(after.find((label) => label.id === individual.id)!.u).toBeCloseTo(0.123)
+    expect(after.find((label) => label.id === individual.id)!.u).toBeCloseTo(-0.2)
     for (const old of labels) {
       const label = after.find((item) => item.id === old.id)!
       expect([label.id, label.value, label.containerId]).toEqual([
@@ -47,7 +47,7 @@ describe('исходная стопка и маркировка А/Б', () => {
         old.containerId,
       ])
       if (label.side === 'right') expect(label).toEqual(old)
-      else if (label.id !== individual.id) expect(label.u).toBeCloseTo(-0.2)
+      else expect(label.u).toBeCloseTo(-0.2)
     }
   })
 })
@@ -176,16 +176,16 @@ describe('общие профили, независимые установки �
     const saved = useSceneStore.getState().savedModels.at(-1)!
     expect(useSceneStore.getState().catalog.some((profile) => profile.id === saved.id)).toBe(true)
   })
-  it('новый контейнер использует обе стороны общего шаблона, не ограничивая коллекцию', () => {
+  it('сохраняет фиксированные три контейнера и две маркировки на каждом', () => {
     const state = useSceneStore.getState()
     const count = state.config.containers.items.length
     state.addContainer()
     const config = useSceneStore.getState().config
-    expect(config.containers.items).toHaveLength(count + 1)
+    expect(config.containers.items).toHaveLength(count)
     const labels = config.barcodes.filter(
       (barcode) => barcode.containerId === config.containers.items.at(-1)!.id,
     )
-    expect(labels.map((label) => label.side)).toEqual(['front', 'right'])
+    expect(labels.map((label) => label.side)).toEqual(['left', 'right'])
     expect(labels.every((label) => label.templateLinked && getMarking(label).valid)).toBe(true)
   })
 })
@@ -200,6 +200,7 @@ describe('паспортная оптика и итоговый статус', (
     const config = createDefaultConfig()
     config.containers.items = [config.containers.items[0]!]
     config.barcodes = [config.barcodes[0]!]
+    config.barcodes[0]!.side = 'front'
     const barcode = buildSceneGeometry(config).barcodes[0]!
     const scanner = {
       ...createScanner(0),
@@ -219,10 +220,14 @@ describe('паспортная оптика и итоговый статус', (
     }
     const result = evaluatePair(scanner, barcode, [], config.criteria)
     expect(result.pixelsPerModule).toBeCloseTo(2.57408, 4)
-    expect(calibrateScanner({ ...scanner, fovReferenceDistance: 4 })).toBeNull()
+    expect(calibrateScanner({ ...scanner, fovReferenceDistance: 4 })?.horizontalFov).toBe(
+      calibrateScanner(scanner)?.horizontalFov,
+    )
+    expect(interpolateFovTable(scanner, 4)).toBeNull()
   })
   it('отклоняет недостаточную ГРИП и паспортный минимум модуля', () => {
     const config = createDefaultConfig()
+    config.barcodes[0]!.side = 'front'
     const barcode = buildSceneGeometry(config).barcodes[0]!
     const scanner = {
       ...createScanner(0),

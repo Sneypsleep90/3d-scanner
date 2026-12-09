@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { parseConfig } from '../src/types/config'
-import { createFixtureConfig } from '../tests/fixtures/scenes'
+import { createDefaultConfig } from '../src/store/defaults'
 
 const pageErrors = new WeakMap<Page, string[]>()
 
@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
   )
   await page.addInitScript(
     (config) => window.localStorage.setItem('scanlab:scene:v2', JSON.stringify(config)),
-    createFixtureConfig(),
+    createDefaultConfig(),
   )
   await page.goto('/__label-editor')
   await expect(page.getByRole('complementary', { name: 'Объекты и параметры сцены' })).toBeVisible()
@@ -63,33 +63,26 @@ async function commit(page: Page, label: string, value: string) {
   await input.press('Tab')
 }
 
-test('container IDs and local positions are independent; CRUD keeps label ownership', async ({
+test('container identities and positions remain independent while dimensions apply to all three', async ({
   page,
 }) => {
-  await page
-    .getByRole('complementary')
-    .screenshot({ path: test.info().outputPath('label-editor-tree.png') })
+  const before = await readScene(page)
   await page.getByRole('button', { name: 'Контейнер C1', exact: true }).click()
   await commit(page, 'ID контейнера', 'BOX-42')
   await commit(page, 'Имя контейнера', 'Отдельный ящик')
   await commit(page, 'Локальная позиция Y контейнера', '880')
   await commit(page, 'Ширина выбранного контейнера', '1400')
-  let scene = await readScene(page)
+  const scene = await readScene(page)
   expect(scene.containers.items.find((item) => item.id === 'BOX-42')).toMatchObject({
     name: 'Отдельный ящик',
     position: { y: 0.88 },
     width: 1.4,
   })
-  expect(scene.containers.items.find((item) => item.id === 'C2')?.width).toBe(1.2)
-  expect(scene.barcodes.find((item) => item.id === 'BC-1')?.containerId).toBe('BOX-42')
-  await page.getByRole('button', { name: 'Дублировать контейнер', exact: true }).click()
-  scene = await readScene(page)
-  expect(scene.containers.items).toHaveLength(4)
-  expect(scene.barcodes.filter((item) => item.value === 'C1')).toHaveLength(2)
-  await page.getByRole('button', { name: 'Удалить контейнер', exact: true }).click()
-  expect((await readScene(page)).containers.items).toHaveLength(3)
-  await page.getByRole('button', { name: 'Добавить контейнер', exact: true }).click()
-  await expect(page.getByLabel('Имя контейнера', { exact: true })).toBeVisible()
+  expect(scene.containers.items.every((item) => item.width === 1.4)).toBe(true)
+  expect(scene.containers.items[1]!.position).toEqual(before.containers.items[1]!.position)
+  expect(scene.barcodes.filter((item) => item.containerId === 'BOX-42')).toHaveLength(2)
+  await expect(page.getByRole('button', { name: 'Добавить контейнер', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Удалить контейнер', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Добавить стойку', exact: true }).click()
   await expect(
     page.getByText('Параметры выбранной стойки доступны справа.', { exact: true }),
@@ -100,27 +93,25 @@ test('container IDs and local positions are independent; CRUD keeps label owners
   ).toBeVisible()
 })
 
-test('label CRUD keeps repeated data separate from IDs and encodes all four code types', async ({
+test('label IDs remain unique, pair contents stay equal and all four code types encode', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'Штрихкод BC-1', exact: true }).click()
   await commit(page, 'ID экземпляра этикетки', 'LABEL-42')
   await commit(page, 'Содержимое кода', 'SAME-VALUE')
-  await page.getByRole('button', { name: 'Дублировать этикетку', exact: true }).click()
   let scene = await readScene(page)
   expect(scene.barcodes.filter((item) => item.value === 'SAME-VALUE')).toHaveLength(2)
-  expect(new Set(scene.barcodes.map((item) => item.id)).size).toBe(scene.barcodes.length)
-  await page.getByLabel('Контейнер этикетки', { exact: true }).selectOption('C3')
+  expect(new Set(scene.barcodes.map((item) => item.id)).size).toBe(6)
+  await expect(page.getByLabel('Сторона контейнера', { exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('Контейнер этикетки', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Дублировать этикетку', exact: true })).toHaveCount(
+    0,
+  )
   await page.getByLabel('Тип кода', { exact: true }).selectOption('qr')
-  await page.getByLabel('Сторона контейнера', { exact: true }).selectOption('left')
   await commit(page, 'Размер модуля', '1')
   await page.getByRole('button', { name: 'Подогнать этикетку', exact: true }).click()
   await expect(page.getByText('Символ готов', { exact: true })).toBeVisible()
   await expect(page.getByLabel('Закодированные строки и столбцы')).toContainText('21 × 21')
-  await page.getByLabel('Размер модуля', { exact: true }).scrollIntoViewIfNeeded()
-  await page
-    .getByRole('complementary')
-    .screenshot({ path: test.info().outputPath('label-editor-desktop.png') })
   await page.getByLabel('Тип кода', { exact: true }).selectOption('datamatrix')
   await page.getByRole('button', { name: 'Подогнать этикетку', exact: true }).click()
   await expect(page.getByText('Символ готов', { exact: true })).toBeVisible()
@@ -134,39 +125,36 @@ test('label CRUD keeps repeated data separate from IDs and encodes all four code
   await page.getByLabel('Тип кода', { exact: true }).selectOption('code128')
   await page.getByLabel('Этикетка включена', { exact: true }).uncheck()
   scene = await readScene(page)
-  const edited = scene.barcodes.find(
-    (item) => item.id !== 'LABEL-42' && item.value === '4006381333931',
-  )
-  expect(edited).toMatchObject({
-    containerId: 'C3',
+  expect(scene.barcodes.find((item) => item.id === 'LABEL-42')).toMatchObject({
+    containerId: 'C1',
     side: 'left',
     symbology: 'code128',
     enabled: false,
   })
-  await page.getByRole('button', { name: 'Удалить этикетку', exact: true }).click()
-  expect((await readScene(page)).barcodes).toHaveLength(3)
+  expect(
+    scene.barcodes
+      .filter((item) => item.containerId === 'C1')
+      .every((item) => item.value === '4006381333931'),
+  ).toBe(true)
+  expect(scene.barcodes).toHaveLength(6)
 })
 
-test('bulk label operations preserve existing data; sizing and restacking are explicit', async ({
+test('bulk label operations preserve IDs, contents, owners and opposite sides', async ({
   page,
 }) => {
   const before = await readScene(page)
   await page.getByRole('button', { name: 'Штрихкод BC-1', exact: true }).click()
-  await page.getByLabel('Сторона контейнера', { exact: true }).selectOption('right')
+  await commit(page, 'Ширина этикетки', '110')
   await page
     .getByRole('button', { name: 'Применить настройки ко всем этикеткам', exact: true })
     .click()
   let scene = await readScene(page)
-  expect(scene.barcodes.map(({ id, value, containerId }) => ({ id, value, containerId }))).toEqual(
-    before.barcodes.map(({ id, value, containerId }) => ({ id, value, containerId })),
+  expect(
+    scene.barcodes.map(({ id, value, containerId, side }) => ({ id, value, containerId, side })),
+  ).toEqual(
+    before.barcodes.map(({ id, value, containerId, side }) => ({ id, value, containerId, side })),
   )
-  expect(scene.barcodes.every((item) => item.side === 'right')).toBe(true)
-  await page
-    .getByRole('button', { name: 'Копировать этикетку на все контейнеры', exact: true })
-    .click()
-  scene = await readScene(page)
-  expect(scene.barcodes).toHaveLength(5)
-  expect(scene.barcodes.filter((item) => item.value === 'C1')).toHaveLength(3)
+  expect(scene.barcodes.every((item) => item.width === 0.11)).toBe(true)
   await page.getByRole('button', { name: 'Контейнеры', exact: true }).click()
   await commit(page, 'Ширина контейнера', '1550')
   expect((await readScene(page)).containers.items.every((item) => item.width === 1.2)).toBe(true)
@@ -181,26 +169,20 @@ test('bulk label operations preserve existing data; sizing and restacking are ex
     before.containers.items[1]?.position.y,
   )
   await page.getByRole('button', { name: 'Выстроить контейнеры в стопку', exact: true }).click()
-  expect((await readScene(page)).containers.items[1]?.position.y).toBeCloseTo(0.855)
+  expect((await readScene(page)).containers.items[1]?.position.y).toBeCloseTo(
+    before.containers.items[0]!.height * 1.5 + 0.075,
+  )
 })
 
-test('empty container collections can be rebuilt and scanner creation has no former limit', async ({
-  page,
-}) => {
+test('fixed container and label counts do not limit scanner creation', async ({ page }) => {
   const scene = await readScene(page)
-  for (const container of scene.containers.items) {
-    await page.getByRole('button', { name: `Контейнер ${container.id}`, exact: true }).click()
-    await page.getByRole('button', { name: 'Удалить контейнер', exact: true }).click()
-  }
-  await expect(page.getByRole('button', { name: 'Добавить этикетку', exact: true })).toBeDisabled()
-  expect((await readScene(page)).barcodes).toHaveLength(0)
-  await page.getByRole('button', { name: 'Добавить контейнер', exact: true }).click()
-  await page.getByRole('button', { name: 'Добавить этикетку', exact: true }).click()
-  await expect(page.getByLabel('Содержимое кода', { exact: true })).toHaveValue('C1')
-  for (let index = 0; index < 25; index++) {
+  await expect(page.getByRole('button', { name: 'Добавить этикетку', exact: true })).toHaveCount(0)
+  for (let index = 0; index < 25; index++)
     await page.getByRole('button', { name: 'Добавить сканер', exact: true }).click()
-  }
-  expect((await readScene(page)).scanners).toHaveLength(scene.scanners.length + 25)
+  const after = await readScene(page)
+  expect(after.scanners).toHaveLength(scene.scanners.length + 25)
+  expect(after.containers.items).toHaveLength(3)
+  expect(after.barcodes).toHaveLength(6)
   await expect(page.getByRole('button', { name: 'Добавить сканер', exact: true })).toBeEnabled()
 })
 

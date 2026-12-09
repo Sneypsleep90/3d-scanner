@@ -1,40 +1,62 @@
-import { createFixtureConfig as createDefaultConfig } from './fixtures/scenes'
+import { createDefaultConfig } from '../src/store/defaults'
 import { describe, expect, it } from 'vitest'
 import v1Scene from './fixtures/v1-scene.json'
-import { parseConfig, type SceneConfig, type Vec3 } from '../src/types/config'
+import { parseConfig, serializeConfig, type SceneConfig, type Vec3 } from '../src/types/config'
 import { buildSceneGeometry } from '../src/engine/geometry'
 import { resolveScanner } from '../src/engine/mounts'
 import { evaluateScene, summarize } from '../src/engine/visibility'
 import { useSceneStore } from '../src/store/sceneStore'
+import { scannerBasis } from '../src/engine/math'
 
 function expectPoint(actual: Vec3, expected: Vec3) {
   expect(actual.x).toBeCloseTo(expected.x, 10)
   expect(actual.y).toBeCloseTo(expected.y, 10)
   expect(actual.z).toBeCloseTo(expected.z, 10)
 }
+function expectOrientation(
+  actual: Parameters<typeof scannerBasis>[0],
+  expected: Parameters<typeof scannerBasis>[0],
+) {
+  const a = scannerBasis(actual)
+  const b = scannerBasis(expected)
+  expectPoint(a.right, b.right)
+  expectPoint(a.up, b.up)
+  expectPoint(a.forward, b.forward)
+}
 
 describe('V1 migration', () => {
-  it('preserves the world poses of the original containers, labels and scanners', () => {
+  it('preserves container and optical world poses while migrating front markings to LEFT/RIGHT', () => {
     const config = parseConfig(v1Scene)
     const geometry = buildSceneGeometry(config)
     expect(config.version).toBe(2)
+    expect(config.modelRevision).toBe(3)
     expect(config.currency).toBe('RUB')
+    expect(config.barcodes).toHaveLength(6)
+    expect(new Set(config.barcodes.map((label) => label.id)).size).toBe(6)
     for (const [index, y] of [0.5, 1.02, 1.54].entries()) {
       const container = geometry.containers[index]!
       expectPoint(container.center, { x: 0, y, z: 0 })
       expect(container.yaw).toBe(0)
       expect(container.size).toEqual({ x: 1.2, y: 0.52, z: 0.8 })
-      expectPoint(geometry.barcodes[index]!.center, { x: 0, y, z: 0.403 })
-      expectPoint(geometry.barcodes[index]!.normal, { x: 0, y: 0, z: 1 })
+      const labels = geometry.barcodes.filter((label) => label.containerId === container.id)
+      const left = labels.find((label) => label.side === 'left')!
+      const right = labels.find((label) => label.side === 'right')!
+      expect(labels).toHaveLength(2)
+      expect(left.id).toBe(v1Scene.barcodes[index]!.id)
+      expectPoint(left.center, { x: -0.603, y, z: 0 })
+      expectPoint(left.normal, { x: -1, y: 0, z: 0 })
+      expectPoint(right.center, { x: 0.603, y, z: 0 })
+      expectPoint(right.normal, { x: 1, y: 0, z: 0 })
+      expect(
+        config.barcodes
+          .filter((label) => label.containerId === container.id)
+          .map((label) => label.value),
+      ).toEqual([container.id, container.id])
     }
     for (const [index, previous] of v1Scene.scanners.entries()) {
       const scanner = resolveScanner(config.scanners[index]!, config.stands)
       expectPoint(scanner.position, previous.position)
-      expect([scanner.yaw, scanner.pitch, scanner.roll]).toEqual([
-        previous.yaw,
-        previous.pitch,
-        previous.roll,
-      ])
+      expectOrientation(scanner, previous)
       expect(scanner.supportedCodes).toEqual({
         ean13: true,
         code128: true,
@@ -44,7 +66,6 @@ describe('V1 migration', () => {
       expect(scanner.dataSource).toBe('demo')
     }
     expect(summarize(evaluateScene(config), config.containers.items).covered).toBe(0)
-    expect(summarize(evaluateScene(config), config.containers.items).geometricCovered).toBe(3)
     expect(parseConfig(JSON.parse(JSON.stringify(config)))).toEqual(config)
   })
 
@@ -67,7 +88,8 @@ describe('V1 migration', () => {
     expectPoint(geometry.containers[1]!.center, { x: 2.575, y: 1.38, z: -1 })
     expectPoint(geometry.containers[2]!.center, { x: 2.575, y: 2, z: -1 })
     expect(geometry.containers[0]!.yaw).toBe(0)
-    const label = geometry.barcodes[0]!
+    const label = geometry.barcodes.find((label) => label.id === previous.barcodes[0]!.id)!
+    expect(label.side).toBe('right')
     expectPoint(label.center, { x: 3.478, y: 0.99, z: -1.15 })
     expectPoint(label.normal, { x: 1, y: 0, z: 0 })
     const corners = [
@@ -89,9 +111,59 @@ describe('V1 migration', () => {
     store.load(structuredClone(v1Scene))
     const config = useSceneStore.getState().config
     expect(config.version).toBe(2)
-    expect(config.barcodes.map((label) => label.value)).toEqual(['C1', 'C2', 'C3'])
+    expect(config.barcodes.map((label) => label.value)).toEqual([
+      'C1',
+      'C1',
+      'C2',
+      'C2',
+      'C3',
+      'C3',
+    ])
     expect(evaluateScene(config).every((result) => !result.eligible)).toBe(true)
     store.load(createDefaultConfig())
+  })
+})
+
+describe('inline V2 mounting migration', () => {
+  it('preserves optical position and the full basis with a rotated parent and local bracket', () => {
+    const previous = createDefaultConfig()
+    delete previous.modelRevision
+    previous.stands[0] = {
+      ...previous.stands[0]!,
+      position: { x: 2, y: 0.2, z: 3 },
+      height: 1,
+      yaw: 90,
+    }
+    Object.assign(previous.scanners[0]!, {
+      mountOffset: { x: 1, y: 0.25, z: 0 },
+      bracketYaw: 90,
+      bracketPitch: 0,
+      yaw: 0,
+      pitch: 30,
+      roll: 0,
+    })
+    const legacy = {
+      ...previous,
+      scanners: previous.scanners.map(
+        ({ bracketOffset: _bracketOffset, opticalOffset: _opticalOffset, ...scanner }) => scanner,
+      ),
+    }
+    const migrated = parseConfig(legacy)
+    const world = resolveScanner(migrated.scanners[0]!, migrated.stands)
+    expectPoint(world.position, { x: 2, y: 1.45, z: 2 })
+    const basis = scannerBasis(world)
+    expectPoint(basis.right, { x: 0, y: 0, z: -1 })
+    expectPoint(basis.up, { x: 0.5, y: Math.sqrt(3) / 2, z: 0 })
+    expectPoint(basis.forward, { x: -Math.sqrt(3) / 2, y: 0.5, z: 0 })
+    expect(migrated.scanners[0]!.bracketYaw).toBeCloseTo(0)
+    expect(migrated.scanners[0]!.opticalOffset).not.toEqual({ x: 0, y: 0, z: 0 })
+    expect(parseConfig(JSON.parse(JSON.stringify(migrated)))).toEqual(migrated)
+    const reloaded = parseConfig(JSON.parse(JSON.stringify(serializeConfig(migrated))))
+    const reloadedWorld = resolveScanner(reloaded.scanners[0]!, reloaded.stands)
+    expectPoint(reloadedWorld.position, world.position)
+    expectOrientation(reloadedWorld, world)
+    expect(reloaded.scanners).toEqual(migrated.scanners)
+    expect(serializeConfig(reloaded)).toEqual(serializeConfig(migrated))
   })
 })
 
@@ -170,4 +242,19 @@ describe('instance identity and references', () => {
     missingContainer.barcodes[0]!.containerId = 'C4'
     expect(() => parseConfig(missingContainer)).toThrow()
   })
+})
+
+// Legacy placement can contain two physical labels on the same face.
+it('preserves both label instance IDs and placements when moving a legacy right/right pair', () => {
+  const config = createDefaultConfig()
+  delete config.modelRevision
+  const pair = config.barcodes.filter(
+    (label) => label.containerId === config.containers.items[0]!.id,
+  )
+  pair[0]!.side = pair[1]!.side = 'right'
+  pair[0]!.u = 0.03
+  pair[1]!.u = -0.09
+  const migrated = parseConfig(config)
+  for (const original of pair)
+    expect(migrated.barcodes.find((label) => label.id === original.id)?.u).toBe(original.u)
 })

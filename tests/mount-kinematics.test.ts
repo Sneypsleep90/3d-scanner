@@ -40,15 +40,16 @@ describe('кронштейн и корпус', () => {
   })
 
   it('шаблон размещения наводит корпус независимо от углов исходного кронштейна', () => {
-    const config = createFixtureConfig()
+    const config = createDefaultConfig()
+    config.forklift.yaw = 37
     const template = { ...config.scanners[0]!, bracketYaw: 90, bracketPitch: 30, roll: 25 }
     Object.assign(
       config,
-      createLayout(config, { count: 1, layout: 'front', distance: 1.75 }, template),
+      createLayout(config, { count: 1, layout: 'left', distance: 1.75 }, template),
     )
-    const frontPairs = evaluateScene(config).filter((pair) => pair.side === 'front')
-    expect(frontPairs).toHaveLength(3)
-    expect(frontPairs.every((pair) => pair.geometricPass)).toBe(true)
+    const leftPairs = evaluateScene(config).filter((pair) => pair.side === 'left')
+    expect(leftPairs).toHaveLength(3)
+    expect(leftPairs.every((pair) => pair.geometricPass)).toBe(true)
     expect(config.scanners[0]).toMatchObject({ bracketYaw: 0, bracketPitch: 0 })
   })
 
@@ -137,17 +138,25 @@ describe('кронштейн и корпус', () => {
     expect(config.stands).toHaveLength(before.stands.length + 1)
     expect(copyStand.id).not.toBe(sourceStand.id)
     expect(copyStand.yaw).toBe(sourceStand.yaw)
-    expectPoint(copyStand.position, add(sourceStand.position, { x: 0.3, y: 0, z: 0 }))
+    const delta = {
+      x: copyStand.position.x - sourceStand.position.x,
+      y: 0,
+      z: copyStand.position.z - sourceStand.position.z,
+    }
+    expect(Math.hypot(delta.x, delta.z)).toBeCloseTo(0.3)
+    expect(copyStand.position.y).toBe(sourceStand.position.y)
     expect(copy).toMatchObject({ bracketYaw: 40, bracketPitch: -20, yaw: 15, pitch: 10, roll: 8 })
     expect(copy.bracketOffset).toEqual(source.bracketOffset)
     expect(copy.opticalOffset).toEqual(source.opticalOffset)
     expect(copy.bracketOffset).not.toBe(source.bracketOffset)
     expect(copy.opticalOffset).not.toBe(source.opticalOffset)
     expect(copy.profileId).toBe(source.profileId)
-    expect(config.scannerProfiles.filter((profile) => profile.id === source.profileId)).toHaveLength(1)
+    expect(
+      config.scannerProfiles.filter((profile) => profile.id === source.profileId),
+    ).toHaveLength(1)
     const copyWorld = resolveScanner(copy, config.stands)
     expectOrientation(copyWorld, sourceWorld)
-    expectPoint(copyWorld.position, add(sourceWorld.position, { x: 0.3, y: 0, z: 0 }))
+    expectPoint(copyWorld.position, add(sourceWorld.position, delta))
     expect(parseConfig(serializeConfig(config))).toEqual(config)
     state.updateStand(copyStand.id, { yaw: copyStand.yaw + 45 })
     state.updateScanner(copy.id, { pitch: copy.pitch + 13 })
@@ -160,8 +169,42 @@ describe('кронштейн и корпус', () => {
     const reloaded = parseConfig(serializeConfig(changed))
     const reloadedCopy = reloaded.scanners.find((scanner) => scanner.id === copy.id)!
     const changedCopy = changed.scanners.find((scanner) => scanner.id === copy.id)!
-    expectOrientation(resolveScanner(reloadedCopy, reloaded.stands), resolveScanner(changedCopy, changed.stands))
-    expectPoint(resolveScanner(reloadedCopy, reloaded.stands).position, resolveScanner(changedCopy, changed.stands).position)
+    expectOrientation(
+      resolveScanner(reloadedCopy, reloaded.stands),
+      resolveScanner(changedCopy, changed.stands),
+    )
+    expectPoint(
+      resolveScanner(reloadedCopy, reloaded.stands).position,
+      resolveScanner(changedCopy, changed.stands).position,
+    )
+  })
+
+  it('добавляет независимую стойку копии свободного сканера без изменения оптической позы', () => {
+    const state = useSceneStore.getState()
+    const id = state.config.scanners[0]!.id
+    state.attachScanner(id, null)
+    state.updateScanner(id, { bracketYaw: 41, bracketPitch: -23, yaw: -17, pitch: 19, roll: 7 })
+    const before = useSceneStore.getState().config
+    const source = before.scanners.find((scanner) => scanner.id === id)!
+    const sourceWorld = resolveScanner(source, before.stands)
+    state.duplicateScanner(id)
+    const after = useSceneStore.getState().config
+    const copy = after.scanners.at(-1)!
+    expect(source.mountId).toBeNull()
+    expect(copy.mountId).not.toBeNull()
+    expect(after.stands).toHaveLength(before.stands.length + 1)
+    expect(after.stands.some((stand) => stand.id === copy.mountId)).toBe(true)
+    expect(copy.profileId).toBe(source.profileId)
+    expectOrientation(resolveScanner(copy, after.stands), sourceWorld)
+    expectPoint(
+      resolveScanner(copy, after.stands).position,
+      add(sourceWorld.position, {
+        x: copy.position.x - source.position.x,
+        y: 0,
+        z: copy.position.z - source.position.z,
+      }),
+    )
+    expect(parseConfig(JSON.parse(JSON.stringify(serializeConfig(after))))).toEqual(after)
   })
 
   it('наводит весь узел с ненулевым кронштейном на конкретную этикетку', async () => {
@@ -218,7 +261,13 @@ describe('кронштейн и корпус', () => {
     const state = useSceneStore.getState()
     const source = state.config.scanners[0]!
     state.updateStand(source.mountId!, { yaw: 71 })
-    state.updateScanner(source.id, { bracketYaw: 29, bracketPitch: -31, yaw: 17, pitch: 13, roll: -9 })
+    state.updateScanner(source.id, {
+      bracketYaw: 29,
+      bracketPitch: -31,
+      yaw: 17,
+      pitch: 13,
+      roll: -9,
+    })
     state.addStand()
     const added = useSceneStore.getState().config.stands.at(-1)!
     state.updateStand(added.id, { yaw: -124, position: { x: -3, y: 0.2, z: 1 }, height: 2 })
@@ -231,7 +280,12 @@ describe('кронштейн и корпус', () => {
       const scanner = current.scanners.find((item) => item.id === source.id)!
       const resolved = resolveAssembly(scanner, current.stands)
       expect(scanner.mountId).toBe(mountId)
-      expect(scanner).toMatchObject({ yaw: raw.yaw, pitch: raw.pitch, roll: raw.roll, bracketPitch: raw.bracketPitch })
+      expect(scanner).toMatchObject({
+        yaw: raw.yaw,
+        pitch: raw.pitch,
+        roll: raw.roll,
+        bracketPitch: raw.bracketPitch,
+      })
       expectPoint(resolved.mountPosition, pose.mountPosition)
       expectPoint(resolved.bodyPosition, pose.bodyPosition)
       expectPoint(resolved.opticalPosition, pose.opticalPosition)

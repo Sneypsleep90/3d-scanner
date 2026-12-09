@@ -90,9 +90,13 @@ export function BarcodeEditor({ id }: { id: string }) {
         onChange={(value) => update(id, { value })}
       />
       <p className="helper-text">
-        ID уникален для экземпляра этикетки. Обе этикетки контейнера содержат один идентификатор; изменение значения обновляет пару.
+        ID уникален для экземпляра этикетки. Обе этикетки контейнера содержат один идентификатор;
+        изменение значения обновляет пару.
       </p>
-      <p className="helper-text">Контейнер: {barcode.containerId}. Сторона: {barcode.side === 'left' ? 'Слева · LEFT (−X)' : 'Справа · RIGHT (+X)'}.</p>
+      <p className="helper-text">
+        Контейнер: {barcode.containerId}. Сторона:{' '}
+        {barcode.side === 'left' ? 'Слева · LEFT (−X)' : 'Справа · RIGHT (+X)'}.
+      </p>
       <SelectField
         label="Тип кода"
         value={barcode.symbology}

@@ -4,6 +4,7 @@ import { createSceneEvaluator, evaluateScene } from '../src/engine/visibility'
 import { createDefaultConfig, createScanner } from '../src/store/defaults'
 import { useSceneStore } from '../src/store/sceneStore'
 import { createFixtureConfig } from './fixtures/scenes'
+import { sub } from '../src/engine/math'
 
 describe('incremental scene calculations', () => {
   it('matches full calculations across scanner, obstacle, marking and criteria edits', () => {
@@ -96,15 +97,19 @@ describe('incremental scene calculations', () => {
       { ...structuredClone(initial.barcodes[0]!), id: 'copy', u: 0.15 },
     ]
     initial.stands = []
+    const opticalPosition = { x: 0, y: 0.5, z: 1.903 }
+    const bracketOffset = { x: 0, y: 0, z: -0.18 }
+    const opticalOffset = { x: -0.012, y: 0, z: -0.092 }
     initial.scanners = [
       {
         ...createScanner(0),
-        position: { x: 0, y: 0.5, z: 1.903 },
+        // Preserve the projection counterexample while keeping the arm behind its lens.
+        position: sub(sub(opticalPosition, bracketOffset), opticalOffset),
         yaw: 0,
         pitch: 0,
         roll: 0,
-        bracketOffset: { x: 0, y: 0, z: 0 },
-        opticalOffset: { x: 0, y: 0, z: 0 },
+        bracketOffset,
+        opticalOffset,
         dataSource: 'datasheet',
         datasheetReference: 'test fixture',
         maxCodes: 1,

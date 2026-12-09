@@ -108,6 +108,59 @@ export const STATUS_COLORS: Record<VisibilityStatus, string> = {
 const pixelDistance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.hypot(a.x - b.x, a.y - b.y)
 
+/**
+ * Bound perpendicular module spacing from above using one known pixel axis.
+ * For projected module/bar derivatives a,b, spacing is |det(a,b)| / |b|.
+ * Letting the unknown focal pixel scale grow without limit gives
+ * fx * |(U × V)·P| / (Z * |Vy*Z - Y*Vz|), or the symmetric y bound.
+ * Any corner below the threshold proves a failure somewhere on the label;
+ * this upper bound never substitutes for the full-camera minimum PPM estimate.
+ */
+function knownAxisModuleUpperBound(
+  corners: Vec3[],
+  width: number,
+  height: number,
+  moduleWidth: number,
+  axis: 'x' | 'y',
+  focalPixels: number,
+): number {
+  if (corners.length !== 4 || corners.some((point) => point.z <= 1e-5)) return Infinity
+  const origin = corners[0]!
+  const u = scale(sub(corners[1]!, origin), 1 / width)
+  const v = scale(sub(corners[3]!, origin), 1 / height)
+  const normal = {
+    x: u.y * v.z - u.z * v.y,
+    y: u.z * v.x - u.x * v.z,
+    z: u.x * v.y - u.y * v.x,
+  }
+  const other = axis === 'x' ? 'y' : 'x'
+  return Math.min(
+    ...corners.map((point) => {
+      const denominator = point.z * Math.abs(v[other] * point.z - point[other] * v.z)
+      return denominator > 1e-12
+        ? (focalPixels * Math.abs(dot(normal, point)) * moduleWidth) / denominator
+        : Infinity
+    }),
+  )
+}
+
+/** An edge length is bounded only when its unknown image component is exactly constant. */
+function knownAxisHeightUpperBound(corners: Vec3[], axis: 'x' | 'y', focalPixels: number) {
+  if (corners.length !== 4 || corners.some((point) => point.z <= 1e-5)) return Infinity
+  const other = axis === 'x' ? 'y' : 'x'
+  const edges: [Vec3, Vec3][] = [
+    [corners[0]!, corners[3]!],
+    [corners[1]!, corners[2]!],
+  ]
+  return Math.min(
+    ...edges.map(([a, b]) =>
+      a[other] / a.z === b[other] / b.z
+        ? focalPixels * Math.abs(a[axis] / a.z - b[axis] / b.z)
+        : Infinity,
+    ),
+  )
+}
+
 function category(failures: string[], unknowns: string[]): OpticalResult {
   return {
     status: failures.length ? 'FAIL' : unknowns.length ? 'UNKNOWN' : 'PASS',
@@ -242,14 +295,9 @@ function evaluatePairCalibrated(
     ...barcode.corners,
     ...barcode.corners.map((corner, i) => scale(add(corner, barcode.corners[(i + 1) % 4]!), 0.5)),
   ]
-  const blockers = obstacles.filter(
-    (obstacle) =>
-      obstacle.id !== `scanner:${source.id}` &&
-      obstacle.id !== `bracket:${source.id}` &&
-      obstacle.id !== `mount:${source.id}` &&
-      obstacle.id !== `stand:${source.mountId}` &&
-      obstacle.id !== `stand-base:${source.mountId}`,
-  )
+  // The lens may lie inside its approximated body box. Its bracket, mount and
+  // stand remain ordinary opaque obstacles even when they belong to this scanner.
+  const blockers = obstacles.filter((obstacle) => obstacle.id !== `scanner:${source.id}`)
   const blockerCounts = new Map<string, number>()
   let visibleSamples = 0
   for (const point of samples) {
@@ -382,6 +430,46 @@ function evaluatePairCalibrated(
       'too_small',
       `${pixelsPerModule.toFixed(2)} px/модуль при минимуме ${ppmThreshold.toFixed(2)}${ppmThresholdAssumed ? ' (инженерное допущение)' : ''}; высота ${pixelHeight.toFixed(0)} px при минимуме ${criteria.minPixelHeight.toFixed(0)} px`,
     )
+  if (!camera && fov) {
+    for (const axis of ['x', 'y'] as const) {
+      const resolution = axis === 'x' ? source.resolutionWidth : source.resolutionHeight
+      if (resolution === null) continue
+      const angleFov = axis === 'x' ? fov.horizontalFov : fov.verticalFov
+      const focalPixels = resolution / (2 * Math.tan((angleFov * Math.PI) / 360))
+      let ppmUpperBound = knownAxisModuleUpperBound(
+        cameraCorners,
+        barcode.width,
+        barcode.height,
+        barcode.moduleWidth,
+        axis,
+        focalPixels,
+      )
+      if (matrix)
+        ppmUpperBound = Math.min(
+          ppmUpperBound,
+          knownAxisModuleUpperBound(
+            [cameraCorners[0]!, cameraCorners[3]!, cameraCorners[2]!, cameraCorners[1]!],
+            barcode.height,
+            barcode.width,
+            barcode.moduleWidth,
+            axis,
+            focalPixels,
+          ),
+        )
+      const dimension = axis === 'x' ? 'W' : 'H'
+      if (ppmUpperBound < ppmThreshold)
+        failOptics(
+          'too_small',
+          `PPM не более ${ppmUpperBound.toFixed(2)} px/модуль по известному разрешению ${dimension} ${resolution} px; требуется ${ppmThreshold.toFixed(2)} px/модуль${ppmThresholdAssumed ? ' (инженерное допущение)' : ''}`,
+        )
+      const heightUpperBound = knownAxisHeightUpperBound(cameraCorners, axis, focalPixels)
+      if (heightUpperBound < criteria.minPixelHeight)
+        failOptics(
+          'too_small',
+          `Высота изображения не более ${heightUpperBound.toFixed(2)} px по известному разрешению ${dimension} ${resolution} px; требуется ${criteria.minPixelHeight.toFixed(0)} px`,
+        )
+    }
+  }
   const optical = category(opticalFailures, opticalUnknowns)
 
   const compatibilityFailures: string[] = []

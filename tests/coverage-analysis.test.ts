@@ -14,7 +14,13 @@ const configWithOneBarcode = () => {
   config.barcodes = [
     config.barcodes.find((barcode) => barcode.containerId === config.containers.items[0]!.id)!,
   ]
-  config.scanners = [config.scanners[0]!]
+  config.scanners = [
+    {
+      ...config.scanners[0]!,
+      dataSource: 'datasheet',
+      datasheetReference: 'test fixture for coverage aggregation',
+    },
+  ]
   return config
 }
 
@@ -59,6 +65,7 @@ describe('coverage analysis', () => {
     )
     const outside = {
       ...pair,
+      eligible: false,
       verdict: 'FAIL' as const,
       status: 'out_of_fov' as const,
       geometry: { status: 'OUT_OF_FOV' as const, reason: 'test outside plane' },
@@ -112,6 +119,7 @@ describe('coverage analysis', () => {
 
     const outside = {
       ...base,
+      eligible: false,
       verdict: 'FAIL' as const,
       status: 'out_of_fov' as const,
       geometry: { status: 'OUT_OF_FOV' as const, reason: 'test outside plane' },
@@ -185,7 +193,7 @@ describe('coverage analysis', () => {
       verdict: 'PASS' as const,
     }
     const missingSide = buildCoverageAnalysis(onlyA, [onlyAPair], 'all', null)
-    expect(missingSide.recommendations.join(' ')).toContain('стороны Б')
+    expect(missingSide.recommendations.join(' ')).toContain('этикетку справа')
   })
 
   it('projects a polygon clipped across the camera plane into bounded frame pixels', () => {

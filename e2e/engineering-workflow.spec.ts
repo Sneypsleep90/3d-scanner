@@ -133,7 +133,7 @@ test('catalog profiles update linked devices, fork independently and retain snap
   ).toEqual([4096, 2048])
 })
 
-test('face editor drags and resizes shared side A, keeps side B independent and supports undo', async ({
+test('face editor drags and resizes shared left side, keeps right side independent and supports undo', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'Штрихкоды', exact: true }).click()
@@ -163,7 +163,7 @@ test('face editor drags and resizes shared side A, keeps side B independent and 
   await page.mouse.up()
   await page.getByRole('button', { name: 'Закрыть редактор штрихкодов', exact: true }).click()
   let config = await saved(page)
-  const a = config.barcodes.filter((label) => label.side === 'front')
+  const a = config.barcodes.filter((label) => label.side === 'left')
   expect(new Set(a.map((label) => label.u)).size).toBe(1)
   expect(a.every((label) => label.moduleWidth * 95 > 0.09)).toBe(true)
   expect(
@@ -175,14 +175,14 @@ test('face editor drags and resizes shared side A, keeps side B independent and 
   config = await saved(page)
   expect(
     config.barcodes
-      .filter((label) => label.side === 'front')
+      .filter((label) => label.side === 'left')
       .every((label) => Math.abs(label.moduleWidth * 95 - 0.09) < 1e-8),
   ).toBe(true)
   await page.getByRole('button', { name: 'Штрихкоды', exact: true }).click()
   await expect(page.getByLabel('Центр от левого края', { exact: true })).toHaveValue(moved)
   await page.getByRole('button', { name: 'Только эта этикетка', exact: true }).click()
   await commit(page, 'Центр от дна контейнера', '250')
-  await page.getByRole('button', { name: 'Б Правая · +X', exact: true }).click()
+  await page.getByRole('button', { name: 'Справа RIGHT · +X', exact: true }).click()
   await expect(page.getByLabel('Штриховая часть · ширина', { exact: true })).toHaveValue('80')
   await commit(page, 'Высота штрихкода', '40')
   await dialog.screenshot({ path: 'test-results/engineering-marking-editor.png' })
@@ -194,7 +194,7 @@ test('face editor drags and resizes shared side A, keeps side B independent and 
       .every((label) => label.height === 0.04),
   ).toBe(true)
   expect(
-    config.barcodes.filter((label) => label.side === 'front' && !label.templateLinked),
+    config.barcodes.filter((label) => label.side === 'left' && !label.templateLinked),
   ).toHaveLength(1)
   await page.reload()
   expect((await saved(page)).barcodes).toEqual(config.barcodes)

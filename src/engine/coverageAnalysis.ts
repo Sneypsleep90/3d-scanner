@@ -13,7 +13,7 @@ export const COVERAGE_VERDICTS: Record<CoverageVerdict, string> = {
 export const COVERAGE_STYLES: Record<VisualStatus, { color: string; icon: string; label: string }> =
   {
     pass: { color: '#24a57a', icon: '✓', label: 'Проходит' },
-    review: { color: '#d49b24', icon: '!', label: 'Требует проверки' },
+    review: { color: '#d49b24', icon: '?', label: 'Требует проверки' },
     fail: { color: '#e26762', icon: '×', label: 'Не проходит' },
     outside: { color: '#9aa5b6', icon: '○', label: 'Вне поля зрения' },
     unavailable: { color: '#9aa5b6', icon: '?', label: 'Недоступно' },
@@ -218,7 +218,7 @@ export function buildCoverageAnalysis(
         ![...front].some((id) => [...right].some((other) => id !== other))
       ) {
         recommendations.push(
-          `Контейнер ${container.id}. Один сканер ${[...front][0]} покрывает обе стороны. Для режима «А и Б» разместите второй сканер и проверьте независимое покрытие.`,
+          `Контейнер ${container.id}. Один сканер ${[...front][0]} покрывает обе стороны. Для режима «Слева и справа» разместите второй сканер и проверьте независимое покрытие.`,
         )
       } else {
         const missingSides = new Set<string>()
@@ -227,11 +227,11 @@ export function buildCoverageAnalysis(
         const labelSides = new Set(labels.map((label) => label.side))
         if (!front.size && !labelSides.has('left'))
           recommendations.push(
-            `Контейнер ${container.id}. Добавьте этикетку стороны А для режима «А и Б».`,
+            `Контейнер ${container.id}. Проверьте этикетку слева для режима «Слева и справа».`,
           )
         if (!right.size && !labelSides.has('right'))
           recommendations.push(
-            `Контейнер ${container.id}. Добавьте этикетку стороны Б для режима «А и Б».`,
+            `Контейнер ${container.id}. Проверьте этикетку справа для режима «Слева и справа».`,
           )
         for (const label of labels.filter((item) => missingSides.has(item.side))) {
           const pair = bestByBarcode.get(label.id)

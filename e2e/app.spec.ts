@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { Matrix4, Vector3, type Camera, type Mesh, type Scene } from 'three'
-import { createFixtureConfig as createDefaultConfig } from '../tests/fixtures/scenes'
+import { createDefaultConfig } from '../src/store/defaults'
+import { resolveAssembly } from '../src/engine/mounts'
 import { parseConfig } from '../src/types/config'
 import type { SceneConfig } from '../src/types/config'
 
@@ -132,16 +133,21 @@ test('mount height, detach and Look At target preserve the correct world pose', 
   await page.getByText('Расширенные параметры', { exact: true }).click()
   await expect
     .poll(async () => Number(await page.getByLabel('Позиция Y сканера').inputValue()))
-    .toBeCloseTo(1200, 3)
+    .toBeCloseTo(
+      (resolveAssembly(config.scanners[0]!, config.stands).mountPosition.y + 0.4) * 1000,
+      3,
+    )
   await page.getByLabel('Монтажная стойка', { exact: true }).selectOption('')
-  await page.getByLabel('Цель Look At').selectOption('barcode:BC-3')
+  await page.getByLabel('Цель Look At').selectOption('barcode:BC-5')
   await page.getByRole('button', { name: 'Направить на выбранный объект' }).click()
   expect(
     Number(await page.getByLabel('pitch сканера', { exact: true }).inputValue()),
   ).toBeGreaterThan(0)
   const saved = await save(page)
   expect(saved.scanners[0]!.mountId).toBeNull()
-  expect(saved.scanners[0]!.position.y).toBeCloseTo(1.2)
+  expect(saved.scanners[0]!.position.y).toBeCloseTo(
+    resolveAssembly(config.scanners[0]!, config.stands).mountPosition.y + 0.4,
+  )
 })
 
 test('scanner gizmo updates state during dragging and persists after mouse up', async ({
@@ -152,7 +158,9 @@ test('scanner gizmo updates state during dragging and persists after mouse up', 
   await page.getByRole('button', { name: 'Инструмент перемещения', exact: true }).click()
   await page.getByText('Расширенные параметры', { exact: true }).click()
   const before = await page.getByLabel('Позиция X сканера').inputValue()
-  const point = await pixel(page, new Vector3(0.1, 0.8, 2.15))
+  const config = fixture()
+  const mount = resolveAssembly(config.scanners[0]!, config.stands).mountPosition
+  const point = await pixel(page, new Vector3(mount.x + 0.1, mount.y, mount.z))
   await page.mouse.move(point.x, point.y)
   await page.mouse.down()
   await page.mouse.move(point.x + 55, point.y + 12, { steps: 10 })
@@ -351,7 +359,9 @@ test('mobile workspace has no horizontal page overflow and calibrated preview su
         vertical: state?.camera.projectionMatrix.elements[5] ?? 0,
       }
     })
-  await expect.poll(async () => (await projection()).horizontal).toBeCloseTo(38 / 8.8, 10)
+  await expect
+    .poll(async () => (await projection()).horizontal)
+    .toBeCloseTo(1 / Math.tan((fixture().scanners[0]!.horizontalFov! * Math.PI) / 360), 10)
   const before = await projection()
   for (const width of [800, 390, 1440]) {
     const previous = await projection()

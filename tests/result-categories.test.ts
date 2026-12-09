@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createScanner } from '../src/store/defaults'
+import { createDefaultConfig, createScanner } from '../src/store/defaults'
 import type { Scanner } from '../src/types/config'
-import type { BarcodeGeometry, BoxObstacle } from '../src/engine/geometry'
+import { buildSceneGeometry, type BarcodeGeometry, type BoxObstacle } from '../src/engine/geometry'
 import {
   createSceneEvaluator,
   evaluatePair,
@@ -118,6 +118,72 @@ describe('independent geometry and optics', () => {
     expect(result.verdict).toBe('FAIL')
   })
 
+  it('keeps a provable horizontal PPM failure when vertical resolution is unknown', () => {
+    const result = evaluatePair(
+      scanner({ resolutionWidth: 1, resolutionHeight: null }),
+      label,
+      [],
+      criteria,
+    )
+    expect(result.geometry.status).toBe('VISIBLE')
+    expect(result.optical.status).toBe('FAIL')
+    expect(result.optical.reasons.join('; ')).toMatch(/px\/модуль/)
+    expect(result.verdict).toBe('FAIL')
+    expect(result.dataStatus).toBe('incomplete')
+  })
+
+  it('keeps a provable linear-code image height failure when horizontal resolution is unknown', () => {
+    const result = evaluatePair(
+      scanner({ resolutionWidth: null, resolutionHeight: 1 }),
+      label,
+      [],
+      criteria,
+    )
+    expect(result.geometry.status).toBe('VISIBLE')
+    expect(result.optical.status).toBe('FAIL')
+    expect(result.optical.reasons.join('; ')).toMatch(/высот/i)
+    expect(result.verdict).toBe('FAIL')
+  })
+
+  it.each(['qr', 'datamatrix'] as const)(
+    'keeps known-axis %s module failures with the other resolution axis unknown',
+    (symbology) => {
+      for (const resolution of [
+        { resolutionWidth: 1, resolutionHeight: null },
+        { resolutionWidth: null, resolutionHeight: 1 },
+      ]) {
+        const result = evaluatePair(scanner(resolution), { ...label, symbology }, [], {
+          ...criteria,
+          minPixelHeight: 0,
+        })
+        expect(result.geometry.status).toBe('VISIBLE')
+        expect(result.optical.status).toBe('FAIL')
+        expect(result.optical.reasons.join('; ')).toMatch(/px\/модуль/)
+        expect(result.verdict).toBe('FAIL')
+      }
+    },
+  )
+
+  it('does not turn a known-axis projection into a failure that unknown resolution can rescue', () => {
+    const rotated = {
+      ...label,
+      corners: label.corners.map((point) => ({
+        x: -(point.y - label.center.y),
+        y: label.center.y + point.x,
+        z: point.z,
+      })) as BarcodeGeometry['corners'],
+    }
+    const result = evaluatePair(
+      scanner({ resolutionWidth: 1, resolutionHeight: null }),
+      rotated,
+      [],
+      { ...criteria, minPixelHeight: 0 },
+    )
+    expect(result.geometry.status).toBe('VISIBLE')
+    expect(result.optical.status).toBe('UNKNOWN')
+    expect(result.verdict).toBe('UNKNOWN')
+  })
+
   it('keeps invalid marking as an optical failure without calibrated resolution', () => {
     const result = evaluatePair(
       scanner({ resolutionWidth: null }),
@@ -162,6 +228,59 @@ describe('independent geometry and optics', () => {
     const result = evaluatePair(scanner({ maxDistance: null }), label, [blocker], criteria)
     expect(result.geometry.status).toBe('OCCLUDED')
     expect(result.geometricPass).toBe(false)
+  })
+
+  it('does not make the real own bracket transparent after turning the scanner into it', () => {
+    const config = createDefaultConfig()
+    const source = scanner({
+      id: 'turned-into-arm',
+      position: { x: 0, y: 1, z: 0 },
+      yaw: 180,
+      bracketOffset: { x: 0, y: 0, z: -0.18 },
+      opticalOffset: { x: -0.012, y: 0, z: -0.092 },
+      minDistance: 0.01,
+      depthOfFieldNear: 0.01,
+    })
+    config.scanners = [source]
+    config.stands = []
+    const arm = buildSceneGeometry(config).obstacles.filter(
+      (obstacle) => obstacle.id === `bracket:${source.id}`,
+    )
+    expect(arm).toHaveLength(1)
+    const oppositeLabel: BarcodeGeometry = {
+      ...label,
+      center: { ...label.center, z: 1 },
+      normal: { x: 0, y: 0, z: -1 },
+      corners: label.corners.map((point) => ({ ...point, z: 1 })) as BarcodeGeometry['corners'],
+    }
+    const own = evaluatePair(source, oppositeLabel, arm, criteria)
+    const other = evaluatePair(
+      source,
+      oppositeLabel,
+      arm.map((obstacle) => ({ ...obstacle, id: 'bracket:other-scanner' })),
+      criteria,
+    )
+    expect(other.geometry.status).toBe('OCCLUDED')
+    expect(own.geometry.status).toBe(other.geometry.status)
+    expect(own.visibleSamples).toBe(0)
+    expect(own.eligible).toBe(false)
+  })
+
+  it.each(['mount:self', 'stand:own-stand', 'stand-base:own-stand'])(
+    'retains its own %s obstacle in physical occlusion checks',
+    (id) => {
+      const source = scanner({ id: 'self', mountId: 'own-stand' })
+      const result = evaluatePair(source, label, [{ ...blocker, id }], criteria)
+      expect(result.geometry.status).toBe('OCCLUDED')
+      expect(result.visibleSamples).toBe(0)
+      expect(result.verdict).toBe('FAIL')
+    },
+  )
+
+  it('keeps normal default brackets behind the optical centers without losing geometry coverage', () => {
+    const config = createDefaultConfig()
+    const summary = summarize(evaluateScene(config), config.containers.items)
+    expect(summary.geometricCovered).toBe(3)
   })
 
   it('uses table FOV and module data without sensor, focal length, or a reference distance', () => {
@@ -297,7 +416,11 @@ describe('conditional decoder requirements', () => {
     config.barcodes = config.barcodes.map((barcode) => ({ ...barcode, side: 'front' }))
     config.scanners = [
       scanner({
-        position: { x: 0, y: 1, z: 2.2 },
+        // Keep the intended optical center at (0, 1, 2.2), with real hardware
+        // behind it rather than a zero-length bracket around the lens.
+        position: { x: 0.012, y: 1, z: 2.472 },
+        bracketOffset: { x: 0, y: 0, z: -0.18 },
+        opticalOffset: { x: -0.012, y: 0, z: -0.092 },
         verticalFov: 80,
         supportsMulticode: null,
         maxCodes: null,

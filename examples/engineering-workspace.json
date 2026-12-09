@@ -3,6 +3,7 @@
   "version": 1,
   "config": {
     "version": 2,
+    "modelRevision": 3,
     "name": "Зона контроля",
     "currency": "RUB",
     "forklift": {
@@ -22,7 +23,7 @@
         "z": 0.575
       },
       "markingTemplates": {
-        "front": {
+        "left": {
           "symbology": "ean13",
           "u": 0,
           "v": 0,
@@ -107,7 +108,7 @@
         "containerId": "C1",
         "value": "2005127121971",
         "symbology": "ean13",
-        "side": "front",
+        "side": "left",
         "u": 0,
         "v": 0,
         "width": 0.09515789473684211,
@@ -153,7 +154,7 @@
         "containerId": "C2",
         "value": "2005127121988",
         "symbology": "ean13",
-        "side": "front",
+        "side": "left",
         "u": 0,
         "v": 0,
         "width": 0.09515789473684211,
@@ -199,7 +200,7 @@
         "containerId": "C3",
         "value": "2005127121995",
         "symbology": "ean13",
-        "side": "front",
+        "side": "left",
         "u": 0,
         "v": 0,
         "width": 0.09515789473684211,
@@ -248,13 +249,25 @@
         "profileId": "demo-square-5120",
         "color": "#3675ee",
         "position": {
-          "x": 0,
-          "y": 1.36,
-          "z": 2.1500000000000004
+          "x": -2.4419759767597173,
+          "y": 1.3621023080402221,
+          "z": 0.192
         },
-        "yaw": 0,
-        "pitch": -1.3093898194105604,
+        "yaw": -90,
+        "pitch": -1.3093898194105607,
         "roll": 0,
+        "bracketYaw": 0,
+        "bracketPitch": 0,
+        "bracketOffset": {
+          "x": 0,
+          "y": 0,
+          "z": -0.18
+        },
+        "opticalOffset": {
+          "x": -0.012,
+          "y": 0,
+          "z": -0.092
+        },
         "mountId": "ST-1",
         "mountOffset": {
           "x": 0,
@@ -270,13 +283,25 @@
         "profileId": "demo-square-5120",
         "color": "#9564d9",
         "position": {
-          "x": 2.35,
-          "y": 1.36,
-          "z": 0
+          "x": 2.4419759767597173,
+          "y": 1.3621023080402221,
+          "z": 0.168
         },
         "yaw": 90,
         "pitch": -1.3093898194105607,
         "roll": 0,
+        "bracketYaw": 0,
+        "bracketPitch": 0,
+        "bracketOffset": {
+          "x": 0,
+          "y": 0,
+          "z": -0.18
+        },
+        "opticalOffset": {
+          "x": -0.012,
+          "y": 0,
+          "z": -0.092
+        },
         "mountId": "ST-2",
         "mountOffset": {
           "x": 0,
@@ -333,11 +358,11 @@
         "id": "ST-1",
         "name": "Стойка 1",
         "position": {
-          "x": 0,
+          "x": -2.4419759767597173,
           "y": 0,
-          "z": 2.1500000000000004
+          "z": 0.192
         },
-        "height": 1.2400000000000002,
+        "height": 1.2421023080402223,
         "yaw": 0,
         "price": null
       },
@@ -345,11 +370,11 @@
         "id": "ST-2",
         "name": "Стойка 2",
         "position": {
-          "x": 2.35,
+          "x": 2.4419759767597173,
           "y": 0,
-          "z": 0
+          "z": 0.168
         },
-        "height": 1.2400000000000002,
+        "height": 1.2421023080402223,
         "yaw": 0,
         "price": null
       }
@@ -373,6 +398,7 @@
       "name": "Два сканера · А + Б",
       "config": {
         "version": 2,
+        "modelRevision": 3,
         "name": "Зона контроля",
         "currency": "RUB",
         "forklift": {
@@ -392,7 +418,7 @@
             "z": 0.575
           },
           "markingTemplates": {
-            "front": {
+            "left": {
               "symbology": "ean13",
               "u": 0,
               "v": 0,
@@ -477,7 +503,7 @@
             "containerId": "C1",
             "value": "2005127121971",
             "symbology": "ean13",
-            "side": "front",
+            "side": "left",
             "u": 0,
             "v": 0,
             "width": 0.09515789473684211,
@@ -523,7 +549,7 @@
             "containerId": "C2",
             "value": "2005127121988",
             "symbology": "ean13",
-            "side": "front",
+            "side": "left",
             "u": 0,
             "v": 0,
             "width": 0.09515789473684211,
@@ -569,7 +595,7 @@
             "containerId": "C3",
             "value": "2005127121995",
             "symbology": "ean13",
-            "side": "front",
+            "side": "left",
             "u": 0,
             "v": 0,
             "width": 0.09515789473684211,
@@ -618,13 +644,25 @@
             "profileId": "demo-square-5120",
             "color": "#3675ee",
             "position": {
-              "x": 0,
-              "y": 1.36,
-              "z": 2.1500000000000004
+              "x": -2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.192
             },
-            "yaw": 0,
-            "pitch": -1.3093898194105604,
+            "yaw": -90,
+            "pitch": -1.3093898194105607,
             "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
             "mountId": "ST-1",
             "mountOffset": {
               "x": 0,
@@ -640,13 +678,25 @@
             "profileId": "demo-square-5120",
             "color": "#9564d9",
             "position": {
-              "x": 2.35,
-              "y": 1.36,
-              "z": 0
+              "x": 2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.168
             },
             "yaw": 90,
             "pitch": -1.3093898194105607,
             "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
             "mountId": "ST-2",
             "mountOffset": {
               "x": 0,
@@ -703,11 +753,11 @@
             "id": "ST-1",
             "name": "Стойка 1",
             "position": {
-              "x": 0,
+              "x": -2.4419759767597173,
               "y": 0,
-              "z": 2.1500000000000004
+              "z": 0.192
             },
-            "height": 1.2400000000000002,
+            "height": 1.2421023080402223,
             "yaw": 0,
             "price": null
           },
@@ -715,11 +765,11 @@
             "id": "ST-2",
             "name": "Стойка 2",
             "position": {
-              "x": 2.35,
+              "x": 2.4419759767597173,
               "y": 0,
-              "z": 0
+              "z": 0.168
             },
-            "height": 1.2400000000000002,
+            "height": 1.2421023080402223,
             "yaw": 0,
             "price": null
           }
@@ -743,6 +793,7 @@
       "name": "Шесть сканеров · А + Б",
       "config": {
         "version": 2,
+        "modelRevision": 3,
         "name": "Шесть сканеров · А + Б",
         "currency": "RUB",
         "forklift": {
@@ -762,7 +813,7 @@
             "z": 0.575
           },
           "markingTemplates": {
-            "front": {
+            "left": {
               "symbology": "ean13",
               "u": 0,
               "v": 0,
@@ -847,7 +898,7 @@
             "containerId": "C1",
             "value": "2005127121971",
             "symbology": "ean13",
-            "side": "front",
+            "side": "left",
             "u": 0,
             "v": 0,
             "width": 0.09515789473684211,
@@ -893,7 +944,7 @@
             "containerId": "C2",
             "value": "2005127121988",
             "symbology": "ean13",
-            "side": "front",
+            "side": "left",
             "u": 0,
             "v": 0,
             "width": 0.09515789473684211,
@@ -939,7 +990,7 @@
             "containerId": "C3",
             "value": "2005127121995",
             "symbology": "ean13",
-            "side": "front",
+            "side": "left",
             "u": 0,
             "v": 0,
             "width": 0.09515789473684211,
@@ -988,13 +1039,25 @@
             "profileId": "demo-square-5120",
             "color": "#3675ee",
             "position": {
-              "x": -0.3,
-              "y": 0.64,
-              "z": 2.1500000000000004
+              "x": -2.442681811099941,
+              "y": 0.642072097035854,
+              "z": -0.12371326071114547
             },
-            "yaw": -9.727578551401601,
+            "yaw": -99.72757855140162,
             "pitch": -1.2905701597620403,
             "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
             "mountId": "ST-1",
             "mountOffset": {
               "x": 0,
@@ -1010,13 +1073,25 @@
             "profileId": "demo-square-5120",
             "color": "#9564d9",
             "position": {
-              "x": 2.35,
-              "y": 0.64,
-              "z": -0.3
+              "x": 2.4386266795372804,
+              "y": 0.642072097035854,
+              "z": -0.14736819482666386
             },
             "yaw": 99.72757855140162,
             "pitch": -1.2905701597620403,
             "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
             "mountId": "ST-2",
             "mountOffset": {
               "x": 0,
@@ -1032,13 +1107,25 @@
             "profileId": "demo-square-5120",
             "color": "#1aa58b",
             "position": {
-              "x": 0,
-              "y": 1.36,
-              "z": 2.1500000000000004
+              "x": -2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.192
             },
-            "yaw": 0,
-            "pitch": -1.3093898194105604,
+            "yaw": -90,
+            "pitch": -1.3093898194105607,
             "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
             "mountId": "ST-3",
             "mountOffset": {
               "x": 0,
@@ -1054,13 +1141,25 @@
             "profileId": "demo-square-5120",
             "color": "#d78433",
             "position": {
-              "x": 2.35,
-              "y": 1.36,
-              "z": 0
+              "x": 2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.168
             },
             "yaw": 90,
             "pitch": -1.3093898194105607,
             "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
             "mountId": "ST-4",
             "mountOffset": {
               "x": 0,
@@ -1076,13 +1175,25 @@
             "profileId": "demo-square-5120",
             "color": "#d56189",
             "position": {
-              "x": 0.3,
-              "y": 2.08,
-              "z": 2.1500000000000004
+              "x": -2.4386266795372804,
+              "y": 2.082072097035854,
+              "z": 0.507368194826664
             },
-            "yaw": 9.727578551401601,
+            "yaw": -80.2724214485984,
             "pitch": -1.2905701597620403,
             "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
             "mountId": "ST-5",
             "mountOffset": {
               "x": 0,
@@ -1098,13 +1209,25 @@
             "profileId": "demo-square-5120",
             "color": "#498dae",
             "position": {
-              "x": 2.35,
-              "y": 2.08,
-              "z": 0.30000000000000004
+              "x": 2.442681811099941,
+              "y": 2.082072097035854,
+              "z": 0.4837132607111455
             },
             "yaw": 80.2724214485984,
             "pitch": -1.2905701597620403,
             "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
             "mountId": "ST-6",
             "mountOffset": {
               "x": 0,
@@ -1161,11 +1284,11 @@
             "id": "ST-1",
             "name": "Стойка 1",
             "position": {
-              "x": -0.3,
+              "x": -2.442681811099941,
               "y": 0,
-              "z": 2.1500000000000004
+              "z": -0.12371326071114547
             },
-            "height": 0.52,
+            "height": 0.522072097035854,
             "yaw": 0,
             "price": null
           },
@@ -1173,11 +1296,11 @@
             "id": "ST-2",
             "name": "Стойка 2",
             "position": {
-              "x": 2.35,
+              "x": 2.4386266795372804,
               "y": 0,
-              "z": -0.3
+              "z": -0.14736819482666386
             },
-            "height": 0.52,
+            "height": 0.522072097035854,
             "yaw": 0,
             "price": null
           },
@@ -1185,11 +1308,11 @@
             "id": "ST-3",
             "name": "Стойка 3",
             "position": {
-              "x": 0,
+              "x": -2.4419759767597173,
               "y": 0,
-              "z": 2.1500000000000004
+              "z": 0.192
             },
-            "height": 1.2400000000000002,
+            "height": 1.2421023080402223,
             "yaw": 0,
             "price": null
           },
@@ -1197,11 +1320,11 @@
             "id": "ST-4",
             "name": "Стойка 4",
             "position": {
-              "x": 2.35,
+              "x": 2.4419759767597173,
               "y": 0,
-              "z": 0
+              "z": 0.168
             },
-            "height": 1.2400000000000002,
+            "height": 1.2421023080402223,
             "yaw": 0,
             "price": null
           },
@@ -1209,11 +1332,11 @@
             "id": "ST-5",
             "name": "Стойка 5",
             "position": {
-              "x": 0.3,
+              "x": -2.4386266795372804,
               "y": 0,
-              "z": 2.1500000000000004
+              "z": 0.507368194826664
             },
-            "height": 1.96,
+            "height": 1.962072097035854,
             "yaw": 0,
             "price": null
           },
@@ -1221,11 +1344,11 @@
             "id": "ST-6",
             "name": "Стойка 6",
             "position": {
-              "x": 2.35,
+              "x": 2.442681811099941,
               "y": 0,
-              "z": 0.30000000000000004
+              "z": 0.4837132607111455
             },
-            "height": 1.96,
+            "height": 1.962072097035854,
             "yaw": 0,
             "price": null
           }

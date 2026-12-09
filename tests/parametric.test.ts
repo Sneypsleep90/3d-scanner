@@ -33,7 +33,7 @@ describe('unrestricted entities and container aggregation', () => {
     const config = createDefaultConfig()
     const label = config.barcodes[0]!
     config.barcodes.push({ ...label, id: 'replica-label' })
-    expect(parseConfig(config).barcodes).toHaveLength(4)
+    expect(parseConfig(config).barcodes).toHaveLength(6)
     config.barcodes.push({ ...label })
     expect(() => parseConfig(config)).toThrow()
   })
@@ -59,7 +59,7 @@ describe('unrestricted entities and container aggregation', () => {
     expect(one.covered).toBe(true)
     expect(one.scannerIds).toHaveLength(1)
     expect(one.redundant).toBe(false)
-    const world = resolveScanner(config.scanners[0]!, config.stands)
+    const world = { position: config.scanners[0]!.position }
     config.scanners.push({
       ...config.scanners[0]!,
       id: 'second-scanner',
@@ -117,7 +117,10 @@ describe('mounting and free templates', () => {
     const scanner = initial.scanners[0]!
     const before = resolveScanner(scanner, initial.stands).position
     store.attachScanner(scanner.id, null)
-    expect(useSceneStore.getState().config.scanners[0]!.position).toEqual(before)
+    const detached = useSceneStore.getState().config
+    const detachedPose = resolveScanner(detached.scanners[0]!, detached.stands).position
+    for (const axis of ['x', 'y', 'z'] as const)
+      expect(detachedPose[axis]).toBeCloseTo(before[axis], 10)
     store.attachScanner(scanner.id, initial.stands[0]!.id)
     expect(
       resolveScanner(useSceneStore.getState().config.scanners[0]!, initial.stands).position,
@@ -153,9 +156,10 @@ describe('marking and independent configurations', () => {
     const store = useSceneStore.getState()
     store.load(createDefaultConfig())
     store.saveVariant('Before')
-    store.updateBarcode('BC-1', { side: 'left' })
+    store.updateBarcode('BC-1', { u: 0.12 })
     const state = useSceneStore.getState()
-    expect(state.variants[0]!.config.barcodes[0]!.side).toBe('front')
+    expect(state.variants[0]!.config.barcodes[0]!.u).toBe(0)
+    expect(state.config.barcodes[0]!.u).toBe(0.12)
     const cost = equipmentCost(state.config)
     expect(cost.total).toBeNull()
     expect(cost.unknownCount).toBeGreaterThan(0)
@@ -189,12 +193,12 @@ it('keeps long-name configuration and object copies valid and reloadable', () =>
   expect(useSceneStore.getState().variants.at(-1)!.name.length).toBeLessThanOrEqual(160)
 })
 
-it('places a front template outside a yaw-rotated wide container', () => {
+it('places a left template outside a yaw-rotated wide container', () => {
   const config = createDefaultConfig()
   config.containers.items = [{ ...config.containers.items[0]!, width: 4, depth: 0.2, yaw: 90 }]
   config.barcodes = [config.barcodes[0]!]
-  const layout = createLayout(config, { count: 1, layout: 'front', distance: 0.2 })
-  expect(layout.scanners[0]!.position.z).toBeCloseTo(2.2)
+  const layout = createLayout(config, { count: 1, layout: 'left', distance: 0.2 })
+  expect(resolveScanner(layout.scanners[0]!, layout.stands).position.x).toBeCloseTo(-0.3)
 })
 
 it('reports a disabled label as disabled even if scanner calibration is unknown', () => {

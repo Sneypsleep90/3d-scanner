@@ -196,10 +196,17 @@ export const configSchema = z
       height: size,
       gap: z.number().finite().nonnegative(),
       stackOffset: vec3Schema.default({ x: 0, y: 0, z: 0.575 }),
-      markingTemplates: z.preprocess((value) => {
-        if (typeof value === 'object' && value !== null && 'front' in value && !('left' in value)) return { ...value, left: value.front }
-        return value
-      }, z.object({ left: barcodeTemplateSchema, right: barcodeTemplateSchema }).nullable().default(null)),
+      markingTemplates: z.preprocess(
+        (value) => {
+          if (typeof value === 'object' && value !== null && 'front' in value && !('left' in value))
+            return { ...value, left: value.front }
+          return value
+        },
+        z
+          .object({ left: barcodeTemplateSchema, right: barcodeTemplateSchema })
+          .nullable()
+          .default(null),
+      ),
       items: z.array(containerSchema),
     }),
     barcodes: z.array(barcodeSchema),
@@ -245,15 +252,55 @@ export const configSchema = z
       ['scannerProfiles'],
     )
     if (config.modelRevision === 3) {
-      if (config.containers.items.length !== 3) ctx.addIssue({ code: 'custom', message: 'Рабочая сцена содержит ровно три контейнера', path: ['containers', 'items'] })
+      if (config.containers.items.length !== 3)
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Рабочая сцена содержит ровно три контейнера',
+          path: ['containers', 'items'],
+        })
       const first = config.containers.items[0]
-      if (first && config.containers.items.some((item) => item.width !== first.width || item.height !== first.height || item.depth !== first.depth)) ctx.addIssue({ code: 'custom', message: 'Размеры трёх контейнеров должны совпадать', path: ['containers', 'items'] })
+      if (
+        first &&
+        config.containers.items.some(
+          (item) =>
+            item.width !== first.width ||
+            item.height !== first.height ||
+            item.depth !== first.depth,
+        )
+      )
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Размеры трёх контейнеров должны совпадать',
+          path: ['containers', 'items'],
+        })
       const values = new Set<string>()
       for (const container of config.containers.items) {
         const labels = config.barcodes.filter((label) => label.containerId === container.id)
-        if (labels.length !== 2 || labels.filter((label) => label.side === 'left').length !== 1 || labels.filter((label) => label.side === 'right').length !== 1) ctx.addIssue({ code: 'custom', message: 'Каждому контейнеру нужны ровно две этикетки: LEFT и RIGHT', path: ['barcodes'] })
-        if (labels[0] && labels.some((label) => label.value !== labels[0]!.value)) ctx.addIssue({ code: 'custom', message: 'Обе этикетки контейнера должны содержать одинаковый идентификатор', path: ['barcodes'] })
-        if (labels[0]) { if (values.has(labels[0].value)) ctx.addIssue({ code: 'custom', message: 'Идентификаторы трёх контейнеров должны различаться', path: ['barcodes'] }); values.add(labels[0].value) }
+        if (
+          labels.length !== 2 ||
+          labels.filter((label) => label.side === 'left').length !== 1 ||
+          labels.filter((label) => label.side === 'right').length !== 1
+        )
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Каждому контейнеру нужны ровно две этикетки: LEFT и RIGHT',
+            path: ['barcodes'],
+          })
+        if (labels[0] && labels.some((label) => label.value !== labels[0]!.value))
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Обе этикетки контейнера должны содержать одинаковый идентификатор',
+            path: ['barcodes'],
+          })
+        if (labels[0]) {
+          if (values.has(labels[0].value))
+            ctx.addIssue({
+              code: 'custom',
+              message: 'Идентификаторы трёх контейнеров должны различаться',
+              path: ['barcodes'],
+            })
+          values.add(labels[0].value)
+        }
       }
     }
     const profiles = new Set(config.scannerProfiles.map((item) => item.id))

@@ -49,15 +49,20 @@ it('rejects invalid scene edits without corrupting the last valid configuration'
   expect(useSceneStore.getState().notice).toBeTruthy()
 })
 
-it('reassigns a barcode without exchanging owners or changing other labels', () => {
+it('rejects moving a fixed-side label to another container without changing either pair', () => {
   const store = useSceneStore.getState()
   store.load(createDefaultConfig())
   const before = structuredClone(useSceneStore.getState().config.barcodes)
   store.updateBarcode('BC-1', { containerId: 'C2' })
   const barcodes = useSceneStore.getState().config.barcodes
-  expect(barcodes.find((barcode) => barcode.id === 'BC-1')?.containerId).toBe('C2')
-  expect(barcodes.find((barcode) => barcode.id === 'BC-2')).toEqual(before[1])
-  expect(barcodes.find((barcode) => barcode.id === 'BC-3')).toEqual(before[2])
+  expect(barcodes).toEqual(before)
+  expect(barcodes.find((barcode) => barcode.id === 'BC-1')?.containerId).toBe('C1')
+  expect(barcodes.find((barcode) => barcode.id === 'BC-2')).toEqual(
+    before.find((item) => item.id === 'BC-2'),
+  )
+  expect(barcodes.find((barcode) => barcode.id === 'BC-3')).toEqual(
+    before.find((item) => item.id === 'BC-3'),
+  )
   expect(barcodes.filter((barcode) => barcode.containerId === 'C2')).toHaveLength(2)
-  expect(barcodes.filter((barcode) => barcode.containerId === 'C1')).toHaveLength(0)
+  expect(barcodes.filter((barcode) => barcode.containerId === 'C1')).toHaveLength(2)
 })

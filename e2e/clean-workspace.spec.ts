@@ -173,14 +173,18 @@ test('поворот кронштейна в 3D сохраняет наклон 
 test('кадр сканера показывает перекрывающий чужой корпус', async ({ page }) => {
   const config = createDefaultConfig()
   config.stands = []
-  config.barcodes = [config.barcodes[0]!]
+  config.barcodes.forEach((label, index) => {
+    label.enabled = index === 0
+  })
   const target = buildSceneGeometry(config).barcodes[0]!.center
   config.scanners = config.scanners.map((scanner, i) => ({
     ...scanner,
     mountId: null,
     color: i ? '#cc33aa' : scanner.color,
-    position: { ...target, z: target.z + (i ? 0.75 : 1.5) },
-    yaw: 0,
+    position: { ...target, x: target.x - (i ? 0.75 : 1.5) },
+    bracketOffset: { x: 0, y: 0, z: 0 },
+    opticalOffset: { x: 0, y: 0, z: 0 },
+    yaw: -90,
     pitch: 0,
     roll: 0,
   }))
@@ -190,6 +194,7 @@ test('кадр сканера показывает перекрывающий ч
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(config)),
   })
+  await expect(page.getByRole('status').filter({ hasText: 'Конфигурация загружена' })).toBeVisible()
   await page.getByRole('tab', { name: 'Кадр', exact: true }).click()
   const preview = page.getByTestId('scanner-preview')
   await expect(preview).toBeVisible()
