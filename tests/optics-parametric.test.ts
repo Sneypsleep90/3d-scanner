@@ -36,6 +36,8 @@ function scanner(): Scanner {
     yaw: 0,
     pitch: 0,
     roll: 0,
+    bracketOffset: { x: 0, y: 0, z: 0 },
+    opticalOffset: { x: 0, y: 0, z: 0 },
     dataSource: 'datasheet',
     datasheetReference: 'test fixture',
   }
@@ -57,7 +59,9 @@ describe('nullable optical inputs and data provenance', () => {
       const result = evaluatePair({ ...scanner(), [field]: null }, label, [], criteria)
       expect(result.status).toBe('unknown_optics')
       expect(result.dataStatus).toBe('incomplete')
-      expect(result.geometricPass).toBe(false)
+      expect(result.geometry.status).toBe('VISIBLE')
+      expect(result.geometricPass).toBe(true)
+      expect(result.optical.status).toBe('UNKNOWN')
       expect(result.eligible).toBe(false)
       for (const value of [
         result.distance,
@@ -69,8 +73,14 @@ describe('nullable optical inputs and data provenance', () => {
       ]) {
         expect(Number.isFinite(value)).toBe(true)
       }
-      expect(result.pixelWidth).toBe(0)
-      expect(result.pixelsPerModule).toBe(0)
+      if (field === 'resolutionWidth' || field === 'resolutionHeight') {
+        expect(result.pixelWidth).toBe(0)
+        expect(result.pixelsPerModule).toBe(0)
+      } else {
+        const complete = evaluatePair(scanner(), label, [], criteria)
+        expect(result.pixelWidth).toBeCloseTo(complete.pixelWidth)
+        expect(result.pixelsPerModule).toBeCloseTo(complete.pixelsPerModule)
+      }
     },
   )
 
@@ -113,23 +123,25 @@ describe('nullable optical inputs and data provenance', () => {
     expect(result.eligible).toBe(false)
   })
 
-  it('can show provisional geometry from explicit FOV when passport sensor data is missing', () => {
+  it('uses explicit FOV without requiring duplicated passport sensor data', () => {
     const result = evaluatePair({ ...scanner(), sensorWidth: null }, label, [], criteria)
     expect(result.geometricPass).toBe(true)
-    expect(result.dataStatus).toBe('incomplete')
-    expect(result.eligible).toBe(false)
+    expect(result.optical.status).toBe('PASS')
+    expect(result.dataStatus).toBe('confirmed')
+    expect(result.eligible).toBe(true)
   })
 
   it.each(['maxCodes', 'supportsMulticode', 'supportsInverse'] as const)(
-    'does not confirm a frame when the passport field %s is unknown',
+    'does not require %s for a single normally printed code',
     (field) => {
       const config = singleContainerScene()
       config.scanners[0] = { ...config.scanners[0]!, [field]: null }
       const result = evaluateScene(config)[0]!
       expect(result.geometricPass).toBe(true)
-      expect(result.dataStatus).toBe('incomplete')
-      expect(result.eligible).toBe(false)
-      expect(summarize([result], config.containers.items).covered).toBe(0)
+      expect(result.compatibility.status).toBe('PASS')
+      expect(result.dataStatus).toBe('confirmed')
+      expect(result.eligible).toBe(true)
+      expect(summarize([result], config.containers.items).covered).toBe(1)
     },
   )
 })
@@ -154,6 +166,8 @@ describe.each(['qr', 'datamatrix'] as const)('%s matrix-code optics', (symbology
       expect(result.pixelHeight).toBeGreaterThan(criteria.minPixelHeight)
       expect(result.pixelsPerModule).toBe(limiting)
       expect(result.status).toBe('too_small')
+      expect(result.geometry.status).toBe('VISIBLE')
+      expect(result.optical.status).toBe('FAIL')
       expect(result.eligible).toBe(false)
     },
   )
@@ -162,7 +176,7 @@ describe.each(['qr', 'datamatrix'] as const)('%s matrix-code optics', (symbology
     'requires explicit decoder support instead of 1D support (%s)',
     (support) => {
       const config = singleContainerScene()
-      config.barcodes = [createBarcode('C1', 0, symbology)]
+      config.barcodes = [{ ...createBarcode('C1', 0, symbology), side: 'front' }]
       expect(evaluateScene(config)[0]!.eligible).toBe(true)
       config.scanners[0]!.supportedCodes[symbology] = support
       const result = evaluateScene(config)[0]!
@@ -231,7 +245,7 @@ describe('conservative frame capacity and container coverage', () => {
   it('does not turn absent labels, scanners or containers into a successful empty result', () => {
     const config = singleContainerScene()
     config.barcodes = []
-    expect(parseConfig(config).barcodes).toEqual([])
+    expect(() => parseConfig(config)).toThrow()
     expect(summarize(evaluateScene(config), config.containers.items)).toMatchObject({
       covered: 0,
       total: 1,
@@ -243,7 +257,7 @@ describe('conservative frame capacity and container coverage', () => {
       covered: false,
     })
     config.containers.items = []
-    expect(parseConfig(config).containers.items).toEqual([])
+    expect(() => parseConfig(config)).toThrow()
     expect(summarize(evaluateScene(config), [])).toMatchObject({
       covered: 0,
       total: 0,
@@ -264,7 +278,12 @@ describe('conservative frame capacity and container coverage', () => {
       enabled: false,
     })
     config.scanners[0]!.enabled = false
-    config.scanners.push({ ...scanner(), id: 'unknown-scanner', resolutionWidth: null })
+    config.scanners.push({
+      ...config.scanners[0]!,
+      id: 'unknown-scanner',
+      enabled: true,
+      resolutionWidth: null,
+    })
     const results = evaluateScene(config)
     expect(results).toHaveLength(4)
     expect(new Set(results.map((result) => `${result.scannerId}/${result.barcodeId}`)).size).toBe(4)
@@ -291,6 +310,9 @@ it('evaluates a mounted scanner at its resolved world pose, independent of its s
     position: { x: 10, y: 10, z: -10 },
     mountId: 'mount',
     mountOffset: { x: 0.2, y: 0.12, z: 0.1 },
+    // The stand contributes +90°, so -90° locally preserves this test's
+    // original world optical direction toward the front plane.
+    yaw: -90,
   }
   config.stands = [
     {

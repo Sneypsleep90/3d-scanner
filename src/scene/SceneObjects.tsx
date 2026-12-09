@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { Grid, Line, RoundedBox } from '@react-three/drei'
 import {
   BufferGeometry,
@@ -7,11 +7,13 @@ import {
   Color,
   InstancedMesh,
   Object3D,
+  type Group,
 } from 'three'
 import type { SceneConfig, Scanner, Selection, Barcode, CalibratedScanner } from '../types/config'
-import type { BarcodeGeometry, SceneGeometry } from '../engine/geometry'
+import { barcodeIndicatorLayout, bracketArmGeometry, type BarcodeGeometry, type SceneGeometry } from '../engine/geometry'
 import type { PairResult } from '../engine/visibility'
-import { COVERAGE_STYLES, pairVisualStatus } from '../engine/coverageAnalysis'
+import { COVERAGE_STYLES, pairVisualStatus, geometryVisualStatus } from '../engine/coverageAnalysis'
+import { resolveAssembly } from '../engine/mounts'
 import { radians, tuple } from '../engine/math'
 import {
   analysisLabelTexture,
@@ -26,9 +28,11 @@ type ObjectProps = {
   geometry: SceneGeometry
   selection?: Selection
   labels?: boolean
+  labelMode?: 'compact' | 'selected' | 'hidden'
   onSelect?: (selection: Selection) => void
   scannerView?: boolean
   bestByBarcode?: ReadonlyMap<string, PairResult>
+  geometryByBarcode?: ReadonlyMap<string, PairResult>
   onBarcodeHover?: (id: string | null) => void
 }
 
@@ -246,9 +250,11 @@ export const SceneObjects = memo(
     geometry,
     selection,
     labels = false,
+    labelMode = 'compact',
     onSelect,
     scannerView = false,
     bestByBarcode,
+    geometryByBarcode,
     onBarcodeHover,
   }: ObjectProps) {
     const panelTexture = useMemo(containerPanelTexture, [])
@@ -259,7 +265,6 @@ export const SceneObjects = memo(
     )
     return (
       <>
-        {labels && !scannerView ? <SceneDimensions geometry={geometry} /> : null}
         {geometry.forkliftParts.map((part) => (
           <group
             key={part.id}
@@ -324,7 +329,7 @@ export const SceneObjects = memo(
               selection?.kind === 'containers' ||
               (selection?.kind === 'container' && selection.id === box.id)
             }
-            labels={labels}
+            labels={labels && selection?.kind === 'container' && selection.id === box.id}
             onSelect={onSelect}
           />
         ))}
@@ -337,11 +342,17 @@ export const SceneObjects = memo(
               barcode={barcode}
               label={barcodesById.get(barcode.id)!}
               color={style.color}
+              borderColor={COVERAGE_STYLES[geometryVisualStatus(geometryByBarcode?.get(barcode.id) ?? result)].color}
               icon={style.icon}
               onHover={onBarcodeHover}
               selected={selection?.kind === 'barcode' && selection.id === barcode.id}
               onSelect={onSelect}
-              showBorder={!scannerView}
+              showBorder={
+                !scannerView &&
+                labelMode !== 'hidden' &&
+                (labelMode === 'compact' ||
+                  (selection?.kind === 'barcode' && selection.id === barcode.id))
+              }
             />
           )
         })}
@@ -356,9 +367,11 @@ export const SceneObjects = memo(
     (previous.selection && 'id' in previous.selection ? previous.selection.id : undefined) ===
       (next.selection && 'id' in next.selection ? next.selection.id : undefined) &&
     previous.labels === next.labels &&
+    previous.labelMode === next.labelMode &&
     previous.onSelect === next.onSelect &&
     previous.scannerView === next.scannerView &&
     previous.bestByBarcode === next.bestByBarcode &&
+    previous.geometryByBarcode === next.geometryByBarcode &&
     previous.onBarcodeHover === next.onBarcodeHover,
 )
 
@@ -366,6 +379,7 @@ const BarcodeMesh = memo(function BarcodeMesh({
   barcode,
   label,
   color,
+  borderColor,
   icon,
   onHover,
   selected,
@@ -375,6 +389,7 @@ const BarcodeMesh = memo(function BarcodeMesh({
   barcode: BarcodeGeometry
   label: Barcode
   color: string
+  borderColor: string
   icon: string
   onHover?: (id: string | null) => void
   selected: boolean
@@ -401,6 +416,17 @@ const BarcodeMesh = memo(function BarcodeMesh({
   }, [barcode.corners])
   useEffect(() => () => texture.dispose(), [texture])
   useEffect(() => () => geometry.dispose(), [geometry])
+  const overlay = useMemo(() => barcodeIndicatorLayout(barcode), [barcode])
+  const badgeTexture = useMemo(() => sceneLabelTexture(icon, '', color, selected), [icon, color, selected])
+  const badgeGeometry = useMemo(() => {
+    const value = new BufferGeometry()
+    value.setAttribute('position', new Float32BufferAttribute(overlay.icon.flatMap(tuple), 3))
+    value.setAttribute('uv', new Float32BufferAttribute([0,0,1,0,1,1,0,1],2))
+    value.setIndex([0,1,2,0,2,3]); value.computeVertexNormals()
+    return value
+  }, [overlay])
+  useEffect(() => () => { badgeTexture.dispose() }, [badgeTexture])
+  useEffect(() => () => { badgeGeometry.dispose() }, [badgeGeometry])
   return (
     <group>
       <mesh
@@ -421,21 +447,86 @@ const BarcodeMesh = memo(function BarcodeMesh({
       </mesh>
       {showBorder ? (
         <Line
-          points={[...barcode.corners.map(tuple), tuple(barcode.corners[0])]}
-          color={color}
+          points={[...overlay.frame.map(tuple), tuple(overlay.frame[0]!)]}
+          color={borderColor}
           lineWidth={selected ? 4 : 2}
-          depthTest={false}
+          depthTest
           raycast={() => null}
         />
       ) : null}
       {showBorder ? (
-        <SceneLabel
-          id={icon}
-          color={color}
-          position={[barcode.center.x, barcode.center.y + 0.1, barcode.center.z]}
-        />
+        <mesh geometry={badgeGeometry} onPointerOver={(event) => { event.stopPropagation(); onHover?.(barcode.id) }} onPointerOut={() => onHover?.(null)} onClick={(event) => { event.stopPropagation(); onSelect?.({ kind: 'barcode', id: barcode.id }) }}>
+          <meshBasicMaterial map={badgeTexture} transparent depthTest depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-1} />
+        </mesh>
       ) : null}
     </group>
+  )
+})
+
+export function ScannerAssembly({ scanner, position, mountYaw = 0, selected = false, selectedPart, refs, onSelect }: {
+  scanner: Scanner
+  position: Scanner['position']
+  mountYaw?: number
+  selected?: boolean
+  selectedPart?: 'mount' | 'bracket' | 'scanner'
+  refs?: { mount: RefObject<Group>; yaw: RefObject<Group>; pitch: RefObject<Group>; body: RefObject<Group> }
+  onSelect?: (additive: boolean) => void
+}) {
+  const arm = useMemo(() => bracketArmGeometry(scanner.bracketOffset), [scanner.bracketOffset])
+  return <group name={`mount:${scanner.id}`} ref={refs?.mount} position={tuple(position)} rotation={[0,radians(mountYaw),0]} onClick={(event) => { if (onSelect) { event.stopPropagation(); onSelect(event.shiftKey) } }}>
+    <mesh position={[0,-0.18,0]}><cylinderGeometry args={[0.07,0.07,0.035,16]}/><meshStandardMaterial color={selected ? '#6088bd' : '#697b8c'} metalness={0.65} roughness={0.4}/></mesh>
+    <mesh position={[0,-0.105,0]}><boxGeometry args={[0.055,0.15,0.055]}/><meshStandardMaterial color="#7b8998" metalness={0.6} roughness={0.45}/></mesh>
+    <group name={`bracket-yaw:${scanner.id}`} ref={refs?.yaw} rotation={[0,radians(scanner.bracketYaw),0,'YXZ']}>
+      <group name={`bracket-pitch:${scanner.id}`} ref={refs?.pitch} rotation={[radians(scanner.bracketPitch),0,0,'YXZ']}>
+        <mesh position={tuple(arm.center)} rotation={[radians(arm.pitch ?? 0),radians(arm.yaw),0,'YXZ']}><boxGeometry args={tuple(arm.size)}/><meshStandardMaterial color={selectedPart === 'bracket' ? '#e5ad4f' : '#7b8998'} metalness={0.6} roughness={0.4}/></mesh>
+        <group position={tuple(scanner.bracketOffset)}>
+          <mesh rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.046,0.046,0.23,16]}/><meshStandardMaterial color="#647587" metalness={0.6} roughness={0.4}/></mesh>
+          <group name={`body:${scanner.id}`} ref={refs?.body} rotation={[radians(scanner.pitch),radians(scanner.yaw),radians(scanner.roll),'YXZ']}>
+            <ScannerBody scanner={{ ...scanner, yaw:0,pitch:0,roll:0 }} selected={selected}/>
+            <group name={`optical:${scanner.id}`} position={tuple(scanner.opticalOffset)}/>
+          </group>
+        </group>
+      </group>
+    </group>
+  </group>
+}
+
+export const PreviewHardware = memo(function PreviewHardware({
+  config,
+  geometry,
+  scannerId,
+}: {
+  config: SceneConfig
+  geometry: SceneGeometry
+  scannerId: string
+}) {
+  const ownMount = config.scanners.find((scanner) => scanner.id === scannerId)?.mountId
+  return (
+    <>
+      {geometry.obstacles
+        .filter(
+          (box) =>
+            (box.id.startsWith('stand:') || box.id.startsWith('stand-base:')) &&
+            box.id !== `stand:${ownMount}` &&
+            box.id !== `stand-base:${ownMount}`,
+        )
+        .map((box) => (
+          <mesh key={box.id} position={tuple(box.center)} rotation={[0, radians(box.yaw), 0]}>
+            <boxGeometry args={tuple(box.size)} />
+            <meshStandardMaterial color="#81909f" roughness={0.5} metalness={0.5} />
+          </mesh>
+        ))}
+      {config.scanners
+        .filter((scanner) => scanner.id !== scannerId)
+        .map((scanner) => (
+          <ScannerAssembly
+            key={scanner.id}
+            scanner={scanner}
+            position={resolveAssembly(scanner, config.stands).mountPosition}
+          mountYaw={resolveAssembly(scanner, config.stands).mountRotation.yaw}
+          />
+        ))}
+    </>
   )
 })
 
@@ -621,43 +712,6 @@ export function FrustumMesh({
   )
 }
 
-function SceneDimensions({ geometry }: { geometry: SceneGeometry }) {
-  const boxes = geometry.containers
-  if (!boxes.length) return null
-  const box = boxes[0]!
-  const low = Math.min(...boxes.map((item) => item.center.y - item.size.y / 2))
-  const high = Math.max(...boxes.map((item) => item.center.y + item.size.y / 2))
-  return (
-    <group position={[box.center.x, 0, box.center.z]} rotation={[0, radians(box.yaw), 0]}>
-      <SceneLabel id="А · +Z" position={[0, low + 0.12, box.size.z / 2 + 0.18]} />
-      <SceneLabel id="Б · +X" position={[box.size.x / 2 + 0.18, low + 0.12, 0]} />
-      <Line
-        points={[
-          [-box.size.x / 2 - 0.22, low, box.size.z / 2],
-          [-box.size.x / 2 - 0.22, high, box.size.z / 2],
-        ]}
-        color="#7c91a9"
-        lineWidth={1}
-      />
-      {[low, high].map((y) => (
-        <Line
-          key={y}
-          points={[
-            [-box.size.x / 2 - 0.3, y, box.size.z / 2],
-            [-box.size.x / 2 - 0.14, y, box.size.z / 2],
-          ]}
-          color="#7c91a9"
-          lineWidth={1}
-        />
-      ))}
-      <SceneLabel
-        id={`${Math.round((high - low) * 1000)} мм`}
-        position={[-box.size.x / 2 - 0.37, (low + high) / 2, box.size.z / 2]}
-      />
-    </group>
-  )
-}
-
 export function SceneLabel({
   id,
   subtitle = '',
@@ -691,13 +745,7 @@ export function SceneLabel({
         }
       }}
     >
-      <spriteMaterial
-        map={texture}
-        transparent
-        depthTest={false}
-        depthWrite={false}
-        toneMapped={false}
-      />
+      <spriteMaterial map={texture} transparent depthTest depthWrite={false} toneMapped={false} />
     </sprite>
   )
 }
@@ -730,13 +778,7 @@ export function SceneAnalysisLabel({
         onClick()
       }}
     >
-      <spriteMaterial
-        map={texture}
-        transparent
-        depthTest={false}
-        depthWrite={false}
-        toneMapped={false}
-      />
+      <spriteMaterial map={texture} transparent depthTest depthWrite={false} toneMapped={false} />
     </sprite>
   )
 }

@@ -80,6 +80,7 @@ test('catalog profiles update linked devices, fork independently and retain snap
   expect(copies).toHaveLength(2)
   expect(copies[0]!.profileId).toBe(copies[1]!.profileId)
   const positions = copies.map((scanner) => scanner.position)
+  await page.getByText('Варианты конфигурации', { exact: true }).click()
   await page.getByRole('button', { name: 'Сохранить вариант', exact: true }).click()
   await page.getByRole('tab', { name: 'Профиль', exact: true }).click()
   await expect(
@@ -218,6 +219,7 @@ test('scanner frame, selected pair and mobile editors preserve geometry without 
   const frame = (await preview.locator('.preview-image').boundingBox())!
   expect(frame.width / frame.height).toBeCloseTo(1, 2)
   await expect(preview.getByText(/px · .*px\/мод\./).first()).toBeVisible()
+  await page.getByText('Подробная таблица расчётов', { exact: true }).click()
   await page.getByRole('tab', { name: 'Все пары с этикетками', exact: false }).click()
   const pairs = page.getByTestId('results-pairs-table')
   await page.getByLabel('Фильтр результатов', { exact: true }).selectOption('unknown')

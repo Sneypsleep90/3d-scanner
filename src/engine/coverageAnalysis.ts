@@ -22,20 +22,51 @@ export const COVERAGE_STYLES: Record<VisualStatus, { color: string; icon: string
 export function pairVisualStatus(pair?: PairResult): VisualStatus {
   if (!pair) return 'unavailable'
   if (pair.status === 'disabled') return 'unavailable'
-  if (pair.status === 'out_of_fov') return 'outside'
-  if (pair.eligible && pair.verdict === 'PASS') return pair.marginal ? 'review' : 'pass'
+  if (pair.eligible && pair.verdict === 'PASS') return 'pass'
   if (pair.verdict === 'UNKNOWN') return 'review'
   return 'fail'
+}
+
+/** Surface outlines communicate geometry independently of read eligibility. */
+export function geometryVisualStatus(pair?: PairResult): VisualStatus {
+  if (!pair || pair.status === 'disabled') return 'unavailable'
+  switch (pair.geometry.status) {
+    case 'VISIBLE':
+      return 'pass'
+    case 'OUT_OF_FOV':
+      return 'outside'
+    case 'UNKNOWN':
+      return 'unavailable'
+    default:
+      return 'fail'
+  }
 }
 
 const bestRank = (pair: PairResult) =>
   pair.eligible
     ? 100 + (pair.marginal ? 0 : 20) + (pair.geometricPass ? 1 : 0)
     : pair.verdict === 'UNKNOWN' && pair.geometricPass
-      ? 50
-      : pair.status === 'out_of_fov'
-        ? 0
-        : 10
+      ? 80
+      : pair.verdict === 'UNKNOWN'
+        ? 60
+        : pair.geometry.status === 'VISIBLE'
+          ? 40
+          : pair.status === 'out_of_fov'
+            ? 0
+            : 10
+
+const geometryRank = (pair: PairResult) => {
+  if (pair.status === 'disabled') return -1
+  const ranks: Record<PairResult['geometry']['status'], number> = {
+    VISIBLE: 6,
+    PARTIALLY_VISIBLE: 5,
+    UNKNOWN: 4,
+    OCCLUDED: 3,
+    BACK_FACING: 2,
+    OUT_OF_FOV: 1,
+  }
+  return ranks[pair.geometry.status]
+}
 
 const recommendationFor = (pair: PairResult) => {
   if (pair.status === 'disabled') return null
@@ -74,6 +105,7 @@ export type CoverageAnalysis = {
   summary: ReturnType<typeof summarize>
   results: PairResult[]
   bestByBarcode: ReadonlyMap<string, PairResult>
+  bestGeometryByBarcode: ReadonlyMap<string, PairResult>
   verdict: 'pass' | 'review' | 'fail'
   eligibleLabelCount: number
   recommendations: string[]
@@ -103,6 +135,7 @@ export function buildCoverageAnalysis(
     config.criteria.coverageMode,
   )
   const bestByBarcode = new Map<string, PairResult>()
+  const bestGeometryByBarcode = new Map<string, PairResult>()
   const pairsByContainer = new Map<string, PairResult[]>()
   for (const pair of filtered) {
     const containerBucket = pairsByContainer.get(pair.containerId) ?? []
@@ -115,6 +148,9 @@ export function buildCoverageAnalysis(
       (bestRank(pair) === bestRank(previous) && pair.pixelsPerModule > previous.pixelsPerModule)
     )
       bestByBarcode.set(pair.barcodeId, pair)
+    const previousGeometry = bestGeometryByBarcode.get(pair.barcodeId)
+    if (!previousGeometry || geometryRank(pair) > geometryRank(previousGeometry))
+      bestGeometryByBarcode.set(pair.barcodeId, pair)
   }
 
   const labelsByContainer = new Map<string, (typeof config.barcodes)[number][]>()
@@ -127,7 +163,7 @@ export function buildCoverageAnalysis(
     const labels = labelsByContainer.get(container.id) ?? []
     const pairs = pairsByContainer.get(container.id) ?? []
     const eligible = pairs.filter((pair) => pair.eligible)
-    const unknown = pairs.filter((pair) => pair.verdict === 'UNKNOWN' && pair.geometricPass)
+    const unknown = pairs.filter((pair) => pair.verdict === 'UNKNOWN')
     const eligibleIds = [...new Set(eligible.map((pair) => pair.scannerId))]
     const covered = eligibleIds.length > 0
     const possiblePairs = [...eligible, ...unknown]
@@ -135,13 +171,13 @@ export function buildCoverageAnalysis(
       config.criteria.coverageMode === 'two_sides'
         ? possiblePairs.some(
             (a) =>
-              a.side === 'front' &&
+              a.side === 'left' &&
               possiblePairs.some((b) => b.side === 'right' && b.scannerId !== a.scannerId),
           )
         : possiblePairs.length > 0
     const actualTwoSides = eligible.some(
       (a) =>
-        a.side === 'front' &&
+        a.side === 'left' &&
         eligible.some((b) => b.side === 'right' && b.scannerId !== a.scannerId),
     )
     const actual = config.criteria.coverageMode === 'two_sides' ? actualTwoSides : covered
@@ -174,7 +210,7 @@ export function buildCoverageAnalysis(
             .filter((pair) => pair.side === side && pair.eligible)
             .map((pair) => pair.scannerId),
         )
-      const front = eligibleBySide('front')
+      const front = eligibleBySide('left')
       const right = eligibleBySide('right')
       if (
         front.size &&
@@ -186,10 +222,10 @@ export function buildCoverageAnalysis(
         )
       } else {
         const missingSides = new Set<string>()
-        if (!front.size) missingSides.add('front')
+        if (!front.size) missingSides.add('left')
         if (!right.size) missingSides.add('right')
         const labelSides = new Set(labels.map((label) => label.side))
-        if (!front.size && !labelSides.has('front'))
+        if (!front.size && !labelSides.has('left'))
           recommendations.push(
             `Контейнер ${container.id}. Добавьте этикетку стороны А для режима «А и Б».`,
           )
@@ -222,6 +258,7 @@ export function buildCoverageAnalysis(
     summary,
     results: filtered,
     bestByBarcode,
+    bestGeometryByBarcode,
     verdict,
     eligibleLabelCount: new Set(
       filtered.filter((pair) => pair.eligible).map((pair) => pair.barcodeId),

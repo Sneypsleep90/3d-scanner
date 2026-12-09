@@ -105,6 +105,7 @@ test('demo geometry is useful but cannot pass without passport data', async ({ p
 
 test('arbitrary scanner count and side layouts survive JSON round trip', async ({ page }) => {
   await page.goto('/')
+  await page.getByText('Шаблоны размещения', { exact: true }).click()
   await page.getByLabel('Количество сканеров в шаблоне').fill('7')
   await page.getByLabel('Количество сканеров в шаблоне').press('Tab')
   await page.getByLabel('Стороны установки', { exact: true }).selectOption('opposite')
@@ -128,6 +129,7 @@ test('mount height, detach and Look At target preserve the correct world pose', 
   await page.getByLabel('Высота стойки', { exact: true }).fill(String((stand.height + 0.4) * 1000))
   await page.getByLabel('Высота стойки', { exact: true }).press('Tab')
   await page.getByRole('button', { name: 'Сканер S01 · Сканер 01', exact: true }).click()
+  await page.getByText('Расширенные параметры', { exact: true }).click()
   await expect
     .poll(async () => Number(await page.getByLabel('Позиция Y сканера').inputValue()))
     .toBeCloseTo(1200, 3)
@@ -147,7 +149,8 @@ test('scanner gizmo updates state during dragging and persists after mouse up', 
 }) => {
   await page.goto('/')
   await expect(page.getByTestId('scene-ready')).toBeVisible({ timeout: 30000 })
-  await page.getByRole('button', { name: 'Переместить объект', exact: true }).click()
+  await page.getByRole('button', { name: 'Инструмент перемещения', exact: true }).click()
+  await page.getByText('Расширенные параметры', { exact: true }).click()
   const before = await page.getByLabel('Позиция X сканера').inputValue()
   const point = await pixel(page, new Vector3(0.1, 0.8, 2.15))
   await page.mouse.move(point.x, point.y)
@@ -157,6 +160,7 @@ test('scanner gizmo updates state during dragging and persists after mouse up', 
   const during = await page.getByLabel('Позиция X сканера').inputValue()
   await page.mouse.up()
   await page.reload()
+  await page.getByText('Расширенные параметры', { exact: true }).click()
   await expect(page.getByLabel('Позиция X сканера')).toHaveValue(during)
 })
 
@@ -164,7 +168,7 @@ test('scanner rotation is live, forms one undo action and persists after reload'
   page,
 }) => {
   await expect(page.getByTestId('scene-ready')).toBeVisible({ timeout: 30000 })
-  await page.getByRole('button', { name: 'Повернуть объект', exact: true }).click()
+  await page.getByRole('button', { name: 'Инструмент вращения', exact: true }).click()
   const point = await page.evaluate(async () => {
     const url = performance
       .getEntriesByType('resource')
@@ -218,6 +222,7 @@ test('configuration copy is independent and report and CSV are downloadable', as
   await page.goto('/')
   await load(page, fixture(true))
   await expect(page.getByTestId('coverage-count')).toHaveText('3 / 3')
+  await page.getByText('Варианты конфигурации', { exact: true }).click()
   await page.getByRole('button', { name: 'Дублировать конфигурацию', exact: true }).click()
   expect((await save(page)).name).toContain('копия')
   await page.getByRole('button', { name: 'Сравнение', exact: true }).click()
@@ -232,6 +237,7 @@ test('configuration copy is independent and report and CSV are downloadable', as
   expect(pngBase64).toBeTruthy()
   expect(await pngColorCount(page, Buffer.from(pngBase64!, 'base64'))).toBeGreaterThan(30)
   expect(html).toContain('Резерв')
+  await page.getByText('Подробная таблица расчётов', { exact: true }).click()
   const csvPending = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Скачать CSV', exact: true }).click()
   await csvPending

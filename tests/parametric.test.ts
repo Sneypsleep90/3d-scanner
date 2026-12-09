@@ -59,7 +59,13 @@ describe('unrestricted entities and container aggregation', () => {
     expect(one.covered).toBe(true)
     expect(one.scannerIds).toHaveLength(1)
     expect(one.redundant).toBe(false)
-    config.scanners.push({ ...config.scanners[0]!, id: 'second-scanner' })
+    const world = resolveScanner(config.scanners[0]!, config.stands)
+    config.scanners.push({
+      ...config.scanners[0]!,
+      id: 'second-scanner',
+      mountId: null,
+      position: { ...world.position, x: world.position.x - 0.3 },
+    })
     expect(aggregateContainerResults(config, evaluateScene(config))[0]!.redundant).toBe(true)
   })
   it('leaves a container with no labels uncovered even if other containers have many labels', () => {

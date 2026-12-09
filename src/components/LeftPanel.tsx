@@ -1,3 +1,4 @@
+import { BARCODE_SIDE_NAMES } from '../types/config'
 import { Fragment, memo, useEffect, useMemo, useState } from 'react'
 import {
   Barcode as BarcodeIcon,
@@ -11,6 +12,7 @@ import {
   Settings2,
   SlidersHorizontal,
   ChevronDown,
+  Power,
 } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useSceneStore } from '../store/sceneStore'
@@ -87,6 +89,7 @@ function SceneFields() {
 }
 
 const TITLES: Record<Selection['kind'], string> = {
+  none: 'Обзор конфигурации',
   scanner: 'Параметры сканера',
   stand: 'Параметры стойки',
   forklift: 'Параметры погрузчика',
@@ -99,9 +102,11 @@ const TITLES: Record<Selection['kind'], string> = {
 export const LeftPanel = memo(function LeftPanel({
   treeOnly = false,
   results = [],
+  onAddScanner,
 }: {
   treeOnly?: boolean
   results?: PairResult[]
+  onAddScanner?: () => void
 }) {
   const {
     containers,
@@ -113,8 +118,6 @@ export const LeftPanel = memo(function LeftPanel({
     select,
     addScanner,
     addStand,
-    addContainer,
-    addBarcode,
     showGrid,
     showLabels,
     toggle,
@@ -131,8 +134,6 @@ export const LeftPanel = memo(function LeftPanel({
       select: state.select,
       addScanner: state.addScanner,
       addStand: state.addStand,
-      addContainer: state.addContainer,
-      addBarcode: state.addBarcode,
       showGrid: state.showGrid,
       showLabels: state.showLabels,
       toggle: state.toggle,
@@ -208,35 +209,17 @@ export const LeftPanel = memo(function LeftPanel({
         </span>
       </div>
       <nav className="object-tree" aria-label="Дерево объектов сцены">
+        <button
+          className={`tree-row ${selection.kind === 'none' ? 'selected' : ''}`}
+          onClick={() => select({ kind: 'none' })}
+        >
+          Обзор конфигурации
+        </button>
         <div className="scene-add-actions" role="group" aria-label="Добавить объект сцены">
           <button
             type="button"
             className="add-object"
-            onClick={addContainer}
-            aria-label="Добавить контейнер"
-          >
-            <Plus size={13} aria-hidden="true" />
-            <span>Контейнер</span>
-          </button>
-          <button
-            type="button"
-            className="add-object"
-            onClick={() => addBarcode()}
-            disabled={!containers.length}
-            aria-label="Добавить этикетку"
-            title={
-              containers.length
-                ? 'На выбранный контейнер или контейнер выбранной этикетки'
-                : 'Сначала добавьте контейнер'
-            }
-          >
-            <Plus size={13} aria-hidden="true" />
-            <span>Этикетка</span>
-          </button>
-          <button
-            type="button"
-            className="add-object"
-            onClick={() => addScanner()}
+            onClick={() => (onAddScanner ? onAddScanner() : addScanner())}
             aria-label="Добавить сканер"
           >
             <Plus size={13} aria-hidden="true" />
@@ -338,12 +321,7 @@ export const LeftPanel = memo(function LeftPanel({
                           className="tree-object-name"
                           title={barcode.value || 'Пустое содержимое'}
                         >
-                          {barcode.side === 'front'
-                            ? 'А'
-                            : barcode.side === 'right'
-                              ? 'Б'
-                              : barcode.side}{' '}
-                          · {barcode.id}
+                          {BARCODE_SIDE_NAMES[barcode.side]} · {barcode.id}
                           <small>{barcode.value || 'Пустое содержимое'}</small>
                         </span>
                         <span className="tree-meta">
@@ -402,9 +380,20 @@ export const LeftPanel = memo(function LeftPanel({
                 </span>
                 <span className="tree-meta" title={scanner.model}>
                   {scanner.enabled
-                    ? `${coverageByScanner.get(scanner.id)?.size ?? 0}/${containers.length}`
+                    ? `${containers.length > 0 && coverageByScanner.get(scanner.id)?.size === containers.length ? '✓' : results.some((pair) => pair.scannerId === scanner.id && pair.verdict === 'UNKNOWN') ? '?' : '×'} ${coverageByScanner.get(scanner.id)?.size ?? 0}/${containers.length}`
                     : 'выкл.'}
                 </span>
+              </button>
+              <button
+                className="scanner-power"
+                aria-label={`${scanner.enabled ? 'Отключить' : 'Включить'} сканер ${scanner.id}`}
+                aria-pressed={scanner.enabled}
+                title={`${scanner.enabled ? 'Отключить' : 'Включить'} сканер ${scanner.id}`}
+                onClick={() =>
+                  useSceneStore.getState().updateScanner(scanner.id, { enabled: !scanner.enabled })
+                }
+              >
+                <Power size={12} />
               </button>
             </div>
           ))}
@@ -482,7 +471,11 @@ export const LeftPanel = memo(function LeftPanel({
           </div>
         </>
       ) : null}
-      <PanelSection title="Отображение" badge={<Settings2 size={13} aria-hidden="true" />}>
+      <PanelSection
+        title="Отображение"
+        defaultOpen={false}
+        badge={<Settings2 size={13} aria-hidden="true" />}
+      >
         <Toggle label="Координатная сетка" checked={showGrid} onChange={() => toggle('showGrid')} />
         <Toggle
           label="Подписи объектов"

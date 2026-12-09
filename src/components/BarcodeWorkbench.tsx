@@ -55,7 +55,6 @@ function BarcodeWorkbench() {
       linkBarcodeTemplate: state.linkBarcodeTemplate,
       beginHistoryGroup: state.beginHistoryGroup,
       endHistoryGroup: state.endHistoryGroup,
-      addBarcode: state.addBarcode,
     })),
   )
   const initial = state.barcodes.find(
@@ -64,7 +63,7 @@ function BarcodeWorkbench() {
   const [containerId, setContainer] = useState(
     initial?.containerId ?? state.containers.items[0]?.id ?? '',
   )
-  const [side, setSide] = useState<'front' | 'right'>(initial?.side === 'right' ? 'right' : 'front')
+  const [side, setSide] = useState<'left' | 'right'>(initial?.side === 'right' ? 'right' : 'left')
   const [chosenLabel, setChosenLabel] = useState(initial?.id ?? '')
   const container =
     state.containers.items.find((item) => item.id === containerId) ?? state.containers.items[0]
@@ -76,45 +75,26 @@ function BarcodeWorkbench() {
     initial && !initial.templateLinked ? 'instance' : 'template',
   )
   const marking = label ? getMarking(label) : null
-  const template = state.containers.markingTemplates?.[side]
   const templateLinked = state.barcodes.filter(
-    (item) => item.side === side && item.templateLinked,
+    (item) => item.side === side,
   ).length
   const update = (patch: Partial<BarcodeTemplate>) => {
     if (!label) return
-    if (scope === 'template' && label.templateLinked) state.updateBarcodeTemplate(side, patch)
+    if (scope === 'template') state.updateBarcodeTemplate(side, patch)
     else state.updateBarcode(label.id, patch)
   }
   const selectScope = (next: 'template' | 'instance') => {
     if (next === 'template' && label && !label.templateLinked) state.linkBarcodeTemplate(label.id)
     setScope(next)
   }
-  const switchSide = (next: 'front' | 'right') => {
+  const switchSide = (next: 'left' | 'right') => {
     setSide(next)
     setChosenLabel('')
     setScope('template')
   }
-  const add = () => {
-    if (!container) return
-    state.beginHistoryGroup()
-    state.addBarcode(container.id, 'ean13')
-    const selection = useSceneStore.getState().selection
-    if (selection.kind === 'barcode') {
-      state.updateBarcode(selection.id, {
-        ...(template ?? {}),
-        side,
-        value:
-          state.barcodes.find((item) => item.containerId === container.id)?.value ??
-          '2005127121971',
-        templateLinked: !!template,
-      })
-      setChosenLabel(selection.id)
-    }
-    state.endHistoryGroup()
-  }
   return (
     <>
-      <h2 id="marking-dialog-title">Штрихкоды · стороны А и Б</h2>
+      <h2 id="marking-dialog-title">Штрихкоды · слева и справа</h2>
       <p className="dialog-description">
         Перемещайте маркировку на плоскости грани. Точные значения и основная 3D-сцена обновляются
         сразу.
@@ -123,11 +103,11 @@ function BarcodeWorkbench() {
         <section className="face-workspace" aria-label="Плоский редактор маркировки">
           <div className="face-toolbar">
             <div className="face-side-tabs" role="group" aria-label="Сторона маркировки">
-              <button aria-pressed={side === 'front'} onClick={() => switchSide('front')}>
-                <strong>А</strong> Передняя · +Z
+              <button aria-pressed={side === 'left'} onClick={() => switchSide('left')}>
+                <strong>Слева</strong> LEFT · −X
               </button>
               <button aria-pressed={side === 'right'} onClick={() => switchSide('right')}>
-                <strong>Б</strong> Правая · +X
+                <strong>Справа</strong> RIGHT · +X
               </button>
             </div>
             <SelectField
@@ -147,7 +127,7 @@ function BarcodeWorkbench() {
           {container && label ? (
             <FaceCanvas
               label={label}
-              width={side === 'front' ? container.width : container.depth}
+              width={container.depth}
               height={container.height}
               side={side}
               update={update}
@@ -158,10 +138,7 @@ function BarcodeWorkbench() {
               <p>
                 {container ? 'На этой стороне пока нет маркировки.' : 'Сначала добавьте контейнер.'}
               </p>
-              <button className="primary-button" disabled={!container} onClick={add}>
-                <Plus size={14} />
-                Добавить код на стороне {side === 'front' ? 'А' : 'Б'}
-              </button>
+
             </div>
           )}
           <div className="face-instructions">
@@ -206,7 +183,7 @@ function BarcodeWorkbench() {
               </div>
               <p className="helper-text">
                 {scope === 'template' && label.templateLinked
-                  ? `Изменятся связанные этикетки стороны ${side === 'front' ? 'А' : 'Б'}: ${templateLinked}. ID, содержимое и владельцы сохранятся.`
+                  ? `Изменятся все три этикетки стороны ${side === 'left' ? 'Слева' : 'Справа'}: ${templateLinked}. ID, содержимое и владельцы сохранятся.`
                   : `Индивидуальные изменения ${label.id}. При первой правке связь с шаблоном отключается.`}
               </p>
               <TextField
@@ -260,11 +237,11 @@ function BarcodeWorkbench() {
                 <NumberField
                   label="Центр от левого края"
                   value={
-                    ((side === 'front' ? container.width : container.depth) / 2 + label.u) * 1000
+                    ((container.depth) / 2 + label.u) * 1000
                   }
                   onChange={(v) =>
                     update({
-                      u: v / 1000 - (side === 'front' ? container.width : container.depth) / 2,
+                      u: v / 1000 - (container.depth) / 2,
                     })
                   }
                 />
@@ -369,7 +346,7 @@ type FaceProps = {
   label: Barcode
   width: number
   height: number
-  side: 'front' | 'right'
+  side: 'left' | 'right'
   update: (patch: Partial<BarcodeTemplate>) => void
 }
 function FaceCanvas({ label, width, height, side, update }: FaceProps) {
@@ -423,7 +400,7 @@ function FaceCanvas({ label, width, height, side, update }: FaceProps) {
         data-testid="face-editor"
         viewBox={`${-w * 0.13} ${-h * 0.17} ${w * 1.26} ${h * 1.34}`}
         role="img"
-        aria-label={`Плоская проекция стороны ${side === 'front' ? 'А' : 'Б'}`}
+        aria-label={`Плоская проекция стороны ${side === 'left' ? 'Слева' : 'Справа'}`}
         style={{ fontSize: font }}
         onPointerMove={(event) => {
           const current = drag.current
@@ -474,7 +451,7 @@ function FaceCanvas({ label, width, height, side, update }: FaceProps) {
           <rect key={y} y={h * y - 6} width={w} height={12} fill="#8d9aa2" />
         ))}
         <text x={w * 0.07} y={h * 0.15} fill="#4e606a" fontSize={font * 2.4} fontWeight={700}>
-          {side === 'front' ? 'А' : 'Б'}
+          {side === 'left' ? 'Слева' : 'Справа'}
         </text>
         <g
           className="face-code"

@@ -1,3 +1,4 @@
+import { BARCODE_SIDE_NAMES } from '../types/config'
 import {
   Component,
   memo,
@@ -7,6 +8,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type ComponentRef,
 } from 'react'
 import { Canvas, useFrame, useThree, type GLProps } from '@react-three/fiber'
 import { useShallow } from 'zustand/react/shallow'
@@ -27,20 +29,14 @@ import {
   type WebGLRendererParameters,
 } from 'three'
 import {
-  ArrowDownToLine,
   Box,
   Camera,
-  Check,
   ChevronDown,
-  Eye,
   Focus,
   Grid2X2,
   Hand,
   Maximize,
   MousePointer2,
-  Move3D,
-  Rotate3D,
-  ScanLine,
   TriangleAlert,
   X,
 } from 'lucide-react'
@@ -49,23 +45,22 @@ import { radians, tuple } from '../engine/math'
 import { summarize, type PairResult } from '../engine/visibility'
 import {
   COVERAGE_STYLES,
-  COVERAGE_VERDICTS,
   pairVisualStatus,
   type CoverageAnalysis,
   type CoverageAnalysisMode,
 } from '../engine/coverageAnalysis'
 import './analysis.css'
 import { calibrateScanner } from '../engine/calibration'
-import { resolveScanner } from '../engine/mounts'
+import { resolveScanner, resolveAssembly } from '../engine/mounts'
 import { useSceneStore } from '../store/sceneStore'
 import type { CameraView, SceneConfig, Scanner, Stand, CalibratedScanner } from '../types/config'
 import { IconButton } from '../components/ui'
 import {
   FrustumMesh,
   Ground,
-  ScannerBody,
+  ScannerAssembly,
+  PreviewHardware,
   SceneLabel,
-  SceneAnalysisLabel,
   SceneLighting,
   SceneObjects,
 } from './SceneObjects'
@@ -286,104 +281,167 @@ function CameraRig({
   )
 }
 
-const ScannerNode = memo(function ScannerNode({ scanner }: { scanner: Scanner }) {
+const ScannerNode = memo(function ScannerNode({
+  scanner,
+  result,
+}: {
+  scanner: Scanner
+  result?: PairResult
+}) {
   const {
     active,
     selected,
     select,
-    setScannerSelection,
     updateScanner,
     transformMode,
+    mountPart,
+    labelMode,
     showLabels,
     snapEnabled,
     translationStep,
     rotationStep,
-    beginHistoryGroup,
-    endHistoryGroup,
   } = useSceneStore(
     useShallow((state) => ({
       active: state.selection.kind === 'scanner' && state.selection.id === scanner.id,
       selected:
         (state.selection.kind === 'scanner' && state.selection.id === scanner.id) ||
         state.selectedScannerIds.includes(scanner.id),
-      select: state.select,
-      setScannerSelection: state.setScannerSelection,
+      select: state.setScannerSelection,
       updateScanner: state.updateScanner,
       transformMode: state.transformMode,
+      mountPart: state.mountPart,
+      labelMode: state.labelMode,
       showLabels: state.showLabels,
       snapEnabled: state.snapEnabled,
       translationStep: state.translationStep,
       rotationStep: state.rotationStep,
-      beginHistoryGroup: state.beginHistoryGroup,
-      endHistoryGroup: state.endHistoryGroup,
     })),
   )
-  const group = useRef<Group>(null!)
+  const stands = useSceneStore((state) => state.config.stands)
+  const assembly = useMemo(() => resolveAssembly(scanner, stands), [scanner, stands])
+  const position = assembly.mountPosition
+  const mount = useRef<Group>(null!)
+  const bracket = useRef<Group>(null!)
+  const tilt = useRef<Group>(null!)
+  const body = useRef<Group>(null!)
+  // Drei exposes enabled as a prop; three-stdlib marks the runtime property private.
+  const primaryControl = useRef<ComponentRef<typeof TransformControls>>(null)
+  const pitchControl = useRef<ComponentRef<typeof TransformControls>>(null)
   const dragging = useRef(false)
+  const control = mountPart === 'mount' ? mount : mountPart === 'bracket' ? bracket : body
   useEffect(
     () => () => {
       if (dragging.current) {
         dragging.current = false
+        if (primaryControl.current) Object.assign(primaryControl.current, { enabled: true })
+        if (pitchControl.current) Object.assign(pitchControl.current, { enabled: true })
         useSceneStore.getState().endHistoryGroup()
         useSceneStore.getState().setTransformDragging(false)
       }
     },
-    [active, transformMode],
+    [active, transformMode, mountPart],
   )
-  const commit = () => {
-    if (!group.current || !dragging.current) return
-    const object = group.current
+  const commit = (pitchJoint = false) => {
+    const object = pitchJoint ? tilt.current : control.current
+    if (!object || !dragging.current) return
     const rotation = new Euler().setFromQuaternion(object.quaternion, 'YXZ')
-    updateScanner(scanner.id, {
-      position: { x: object.position.x, y: object.position.y, z: object.position.z },
-      yaw: (rotation.y * 180) / Math.PI,
-      pitch: (rotation.x * 180) / Math.PI,
-      roll: (rotation.z * 180) / Math.PI,
-    })
+    const yaw = (rotation.y * 180) / Math.PI,
+      pitch = (rotation.x * 180) / Math.PI,
+      roll = (rotation.z * 180) / Math.PI
+    updateScanner(
+      scanner.id,
+      mountPart === 'mount'
+        ? { position: { x: object.position.x, y: object.position.y, z: object.position.z } }
+        : mountPart === 'bracket'
+          ? pitchJoint
+            ? {
+                bracketPitch:
+                  (2 * Math.atan2(object.quaternion.x, object.quaternion.w) * 180) / Math.PI,
+              }
+            : {
+                bracketYaw:
+                  (2 * Math.atan2(object.quaternion.y, object.quaternion.w) * 180) / Math.PI,
+              }
+          : { yaw, pitch, roll },
+    )
   }
+  const style = COVERAGE_STYLES[pairVisualStatus(result)]
   return (
     <>
-      <group
-        ref={group}
-        position={tuple(scanner.position)}
-        rotation={[radians(scanner.pitch), radians(scanner.yaw), radians(scanner.roll), 'YXZ']}
-        onClick={(event) => {
-          event.stopPropagation()
-          setScannerSelection(scanner.id, event.shiftKey)
-        }}
-      >
-        <ScannerBody scanner={{ ...scanner, yaw: 0, pitch: 0, roll: 0 }} selected={selected} />
-      </group>
+      <ScannerAssembly
+        scanner={scanner}
+        position={position}
+        mountYaw={assembly.mountRotation.yaw}
+        selected={selected}
+        selectedPart={active ? mountPart : undefined}
+        refs={{ mount, yaw: bracket, pitch: tilt, body }}
+        onSelect={(additive) => select(scanner.id, additive)}
+      />
       {active && transformMode !== 'inspect' ? (
         <TransformControls
-          object={group}
-          mode={transformMode}
+          ref={primaryControl}
+          object={control}
+          mode={mountPart === 'mount' ? 'translate' : 'rotate'}
           size={0.75}
-          space={transformMode === 'rotate' ? 'local' : 'world'}
+          space={mountPart === 'mount' ? 'world' : 'local'}
+          showX={mountPart !== 'bracket'}
+          showZ={mountPart !== 'bracket'}
           translationSnap={snapEnabled ? translationStep : null}
           rotationSnap={snapEnabled ? radians(rotationStep) : null}
           onMouseDown={() => {
+            if (pitchControl.current) Object.assign(pitchControl.current, { enabled: false })
             dragging.current = true
-            useSceneStore.getState().setTransformDragging(true)
-            beginHistoryGroup()
+            const state = useSceneStore.getState()
+            state.setTransformDragging(true)
+            state.beginHistoryGroup()
           }}
-          onObjectChange={commit}
+          onObjectChange={() => commit()}
           onMouseUp={() => {
             commit()
             dragging.current = false
-            endHistoryGroup()
-            useSceneStore.getState().setTransformDragging(false)
+            if (pitchControl.current) Object.assign(pitchControl.current, { enabled: true })
+            const state = useSceneStore.getState()
+            state.endHistoryGroup()
+            state.setTransformDragging(false)
           }}
         />
       ) : null}
-      {showLabels ? (
+      {active && transformMode !== 'inspect' && mountPart === 'bracket' ? (
+        <TransformControls
+          ref={pitchControl}
+          object={tilt}
+          mode="rotate"
+          size={0.75}
+          space="local"
+          showX
+          showY={false}
+          showZ={false}
+          rotationSnap={snapEnabled ? radians(rotationStep) : null}
+          onMouseDown={() => {
+            if (primaryControl.current) Object.assign(primaryControl.current, { enabled: false })
+            dragging.current = true
+            const state = useSceneStore.getState()
+            state.setTransformDragging(true)
+            state.beginHistoryGroup()
+          }}
+          onObjectChange={() => commit(true)}
+          onMouseUp={() => {
+            commit(true)
+            dragging.current = false
+            if (primaryControl.current) Object.assign(primaryControl.current, { enabled: true })
+            const state = useSceneStore.getState()
+            state.endHistoryGroup()
+            state.setTransformDragging(false)
+          }}
+        />
+      ) : null}
+      {showLabels && labelMode !== 'hidden' && (labelMode === 'compact' || selected) ? (
         <SceneLabel
-          id={scanner.id}
-          subtitle={scanner.model}
-          color={scanner.color}
+          id={`${scanner.id} ${style.icon}`}
+          color={style.color}
           selected={selected}
-          position={[scanner.position.x, scanner.position.y + 0.24, scanner.position.z]}
-          onClick={() => select({ kind: 'scanner', id: scanner.id })}
+          position={[assembly.bodyPosition.x, assembly.bodyPosition.y + 0.21, assembly.bodyPosition.z]}
+          onClick={() => select(scanner.id)}
         />
       ) : null}
     </>
@@ -624,6 +682,7 @@ export function ScannerPreview({
               <SceneLighting />
               <Ground config={config} grid={false} />
               <SceneObjects config={config} geometry={geometry} scannerView />
+              <PreviewHardware config={config} geometry={geometry} scannerId={scanner.id} />
               <PreviewCamera scanner={scanner} />
               <ContextMonitor onLost={onContextLost} onRestored={onContextRestored} />
             </Canvas>
@@ -805,7 +864,6 @@ export function SceneViewport({
     transformMode,
     setTransformMode,
     frustumMode,
-    setFrustumMode,
     pairSelection,
   } = useSceneStore(
     useShallow((state) => ({
@@ -821,11 +879,12 @@ export function SceneViewport({
       transformMode: state.transformMode,
       setTransformMode: state.setTransformMode,
       frustumMode: state.frustumMode,
-      setFrustumMode: state.setFrustumMode,
       pairSelection: state.pairSelection,
     })),
   )
   const [reset, setReset] = useState(0)
+  const cameraRevision = useSceneStore((state) => state.cameraRevision)
+  const labelMode = useSceneStore((state) => state.labelMode)
   const [ready, setReady] = useState(false)
   const [contextLost, setContextLost] = useState(false)
   const [initFailed, setInitFailed] = useState(false)
@@ -886,50 +945,24 @@ export function SceneViewport({
     [results, analysisScannerId],
   )
   const calibrated = previewScanner ? calibrateScanner(previewScanner) : null
-  const summary = analysis.summary
-  const passed = analysis.verdict === 'pass'
-  const covered = [...analysis.containerVerdicts.values()].filter((item) => item === 'pass').length
   const hoveredPair = hoveredBarcode ? analysis.bestByBarcode.get(hoveredBarcode) : undefined
   const hoveredScanner = scanners.find((item) => item.id === hoveredPair?.scannerId)
   const viewLabels = { perspective: 'Перспектива', top: 'Сверху', side: 'Сбоку', front: 'Спереди' }
   return (
     <section className="viewport-section" aria-label="Интерактивная 3D-сцена" ref={viewport}>
       <div className="viewport-toolbar">
-        <div className="tool-group">
-          <IconButton
-            icon={MousePointer2}
-            label="Выбор объектов"
-            active={transformMode === 'inspect'}
-            onClick={() => setTransformMode('inspect')}
-          />
-          <IconButton
-            icon={Move3D}
-            label="Переместить объект"
-            active={transformMode === 'translate'}
-            onClick={() => setTransformMode('translate')}
-          />
-          <IconButton
-            icon={Rotate3D}
-            label="Повернуть объект"
-            active={transformMode === 'rotate'}
-            onClick={() => setTransformMode('rotate')}
-          />
-        </div>
-        <div className="toolbar-divider" />
-        <div className="tool-group">
-          <IconButton
-            icon={Eye}
-            label="Поля зрения"
-            active={showFrustums}
-            onClick={() => setFrustumMode(showFrustums ? 'hidden' : 'all')}
-          />
-          <IconButton
-            icon={Grid2X2}
-            label="Сетка площадки"
-            active={showGrid}
-            onClick={() => toggle('showGrid')}
-          />
-        </div>
+        <IconButton
+          icon={MousePointer2}
+          label="Выбор объектов"
+          active={transformMode === 'inspect'}
+          onClick={() => setTransformMode('inspect')}
+        />
+        <IconButton
+          icon={Grid2X2}
+          label="Сетка площадки"
+          active={showGrid}
+          onClick={() => toggle('showGrid')}
+        />
         <div className="toolbar-view-label">
           <Box size={14} />
           {viewLabels[view]}
@@ -1019,6 +1052,9 @@ export function SceneViewport({
           >
             <Canvas
               key={canvasGeneration}
+              onPointerMissed={(event) => {
+                if (event.type === 'click') select({ kind: 'none' })
+              }}
               shadows={renderQuality === 'high'}
               frameloop="demand"
               dpr={Math.min(window.devicePixelRatio || 1, pixelRatio)}
@@ -1033,37 +1069,32 @@ export function SceneViewport({
                 config={config}
                 geometry={geometry}
                 bestByBarcode={analysis.bestByBarcode}
+                geometryByBarcode={analysis.bestGeometryByBarcode}
                 onBarcodeHover={setHoveredBarcode}
                 selection={
                   pairSelection ? { kind: 'barcode', id: pairSelection.barcodeId } : selection
                 }
-                labels={showLabels}
+                labels={showLabels && labelMode === 'selected'}
+                labelMode={showLabels ? labelMode : 'hidden'}
                 onSelect={select}
               />
               {showLines && scanner
                 ? geometry.barcodes.map((barcode) => {
                     const pair = scannerResults.get(barcode.id)
-                    if (!pair) return null
+                    if (!pair || pair.geometry.status !== 'VISIBLE') return null
                     const status = pairVisualStatus(pair)
-                    if (status === 'unavailable') return null
+                    if (status === 'unavailable' || status === 'outside') return null
                     const style = COVERAGE_STYLES[status]
                     return (
                       <group key={barcode.id}>
                         <Line
                           points={[tuple(scanner.position), tuple(barcode.center)]}
-                          color={status === 'outside' ? '#e26762' : style.color}
+                          color={style.color}
                           lineWidth={1.5}
-                          dashed={status === 'fail' || status === 'outside'}
+                          dashed={status === 'fail'}
                           dashSize={0.07}
                           gapSize={0.045}
                           raycast={() => null}
-                        />
-                        <SceneAnalysisLabel
-                          title={`${style.icon} ${barcode.containerId.length > 14 ? `${barcode.containerId.slice(0, 13)}…` : barcode.containerId}`}
-                          subtitle={`${(pair.distance * 1000).toFixed(0)} мм${pair.projectedCorners.length === 4 ? ` · ${pair.pixelsPerModule.toFixed(2)} PPM` : ''}`}
-                          color={style.color}
-                          position={[barcode.center.x, barcode.center.y + 0.22, barcode.center.z]}
-                          onClick={() => select({ kind: 'barcode', id: barcode.id })}
                         />
                       </group>
                     )
@@ -1072,8 +1103,19 @@ export function SceneViewport({
               {config.stands.map((stand) => (
                 <StandNode key={stand.id} stand={stand} scanners={scanners} />
               ))}
-              {scanners.map((scanner) => (
-                <ScannerNode key={scanner.id} scanner={scanner} />
+              {config.scanners.map((scanner) => (
+                <ScannerNode
+                  key={scanner.id}
+                  scanner={scanner}
+                  position={scanners[index]!.position}
+                  result={
+                    results.find((pair) => pair.scannerId === scanner.id && pair.eligible) ??
+                    results.find(
+                      (pair) => pair.scannerId === scanner.id && pair.verdict === 'UNKNOWN',
+                    ) ??
+                    results.find((pair) => pair.scannerId === scanner.id)
+                  }
+                />
               ))}
               {showFrustums
                 ? scanners
@@ -1092,7 +1134,7 @@ export function SceneViewport({
                     ))
                 : null}
               <CameraRig
-                key={`${view}-${reset}`}
+                key={`${view}-${reset}-${cameraRevision}`}
                 view={view}
                 geometry={geometry}
                 scanners={scanners}
@@ -1141,7 +1183,8 @@ export function SceneViewport({
       {hoveredBarcode ? (
         <div className="analysis-tooltip" role="status">
           <strong>
-            {hoveredBarcode} · {COVERAGE_STYLES[pairVisualStatus(hoveredPair)].label}
+            {hoveredPair?.containerId} / {hoveredPair ? BARCODE_SIDE_NAMES[hoveredPair.side] : ''} ·{' '}
+            {COVERAGE_STYLES[pairVisualStatus(hoveredPair)].label}
           </strong>
           <span>
             {hoveredScanner
@@ -1150,7 +1193,7 @@ export function SceneViewport({
           </span>
           {hoveredPair ? (
             <span>
-              {hoveredPair.reason} · расстояние {(hoveredPair.distance * 1000).toFixed(0)} мм
+              Дистанция {(hoveredPair.distance * 1000).toFixed(0)} мм
               {hoveredPair.projectedCorners.length === 4
                 ? ` · ${hoveredPair.pixelsPerModule.toFixed(2)} PPM (порог ${hoveredPair.ppmThreshold})`
                 : ''}
@@ -1170,74 +1213,6 @@ export function SceneViewport({
         <span className="scene-coordinate">
           X / Y / Z <span>·</span> мм
         </span>
-      </div>
-      <div className="scene-views">
-        <IconButton
-          icon={Box}
-          label="Перспективный вид"
-          active={view === 'perspective'}
-          onClick={() => setView('perspective')}
-        />
-        <IconButton
-          icon={ArrowDownToLine}
-          label="Вид сверху"
-          active={view === 'top'}
-          onClick={() => setView('top')}
-        />
-        <button
-          className={`view-text-button ${view === 'side' ? 'is-active' : ''}`}
-          aria-label="Вид сбоку"
-          onClick={() => setView('side')}
-        >
-          Сбоку
-        </button>
-        <button
-          className={`view-text-button ${view === 'front' ? 'is-active' : ''}`}
-          aria-label="Вид спереди"
-          onClick={() => setView('front')}
-        >
-          Спереди
-        </button>
-      </div>
-      <div className={`coverage-overlay coverage-${analysis.verdict}`}>
-        <span className="coverage-icon">
-          {passed ? <Check size={17} /> : <ScanLine size={17} />}
-        </span>
-        <div>
-          <strong>
-            {mode === 'selected' && !analysisScannerId
-              ? 'Выберите активный сканер'
-              : COVERAGE_VERDICTS[analysis.verdict]}
-          </strong>
-          <span>
-            {mode === 'selected'
-              ? `Сканер ${analysisScannerId ?? 'не выбран'} · `
-              : 'Все сканеры · '}
-            {passed
-              ? `Резервирование: ${summary.redundant} / ${summary.total}`
-              : `Геометрическая оценка: ${summary.geometricCovered} / ${summary.total}`}
-          </span>
-        </div>
-        <span className="coverage-fraction">
-          {covered}
-          <small>/ {summary.total}</small>
-        </span>
-      </div>
-      <div className="analysis-container-summary" aria-label="Покрытие контейнеров">
-        {summary.byContainer.slice(0, 6).map((item) => {
-          const style = COVERAGE_STYLES[analysis.containerVerdicts.get(item.id) ?? 'fail']
-          return (
-            <span
-              key={item.id}
-              title={`${item.id}: ${style.label}`}
-              aria-label={`${item.id}: ${style.label}`}
-              style={{ color: style.color }}
-            >
-              {style.icon} {item.id}
-            </span>
-          )
-        })}
-        {summary.total > 6 ? <span>+{summary.total - 6}</span> : null}
       </div>
       {showPreview && calibrated ? (
         <ScannerPreview

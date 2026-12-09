@@ -1,0 +1,370 @@
+{
+  "version": 2,
+  "name": "Шарнирное крепление · кронштейн и корпус",
+  "currency": "RUB",
+  "forklift": {
+    "x": 0,
+    "z": -0.575,
+    "yaw": 0,
+    "forkHeight": 0.24
+  },
+  "containers": {
+    "width": 1.2,
+    "depth": 0.8,
+    "height": 0.72,
+    "gap": 0,
+    "stackOffset": {
+      "x": 0,
+      "y": 0,
+      "z": 0.575
+    },
+    "markingTemplates": {
+      "front": {
+        "symbology": "ean13",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true
+      },
+      "right": {
+        "symbology": "ean13",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true
+      }
+    },
+    "items": [
+      {
+        "id": "C1",
+        "name": "Контейнер 1",
+        "position": {
+          "x": 0,
+          "y": 0.36,
+          "z": 0.575
+        },
+        "width": 1.2,
+        "depth": 0.8,
+        "height": 0.72,
+        "yaw": 0
+      },
+      {
+        "id": "C2",
+        "name": "Контейнер 2",
+        "position": {
+          "x": 0,
+          "y": 1.08,
+          "z": 0.575
+        },
+        "width": 1.2,
+        "depth": 0.8,
+        "height": 0.72,
+        "yaw": 0
+      },
+      {
+        "id": "C3",
+        "name": "Контейнер 3",
+        "position": {
+          "x": 0,
+          "y": 1.7999999999999998,
+          "z": 0.575
+        },
+        "width": 1.2,
+        "depth": 0.8,
+        "height": 0.72,
+        "yaw": 0
+      }
+    ]
+  },
+  "barcodes": [
+    {
+      "id": "BC-1",
+      "containerId": "C1",
+      "value": "2005127121971",
+      "symbology": "ean13",
+      "side": "front",
+      "u": 0,
+      "v": 0,
+      "width": 0.09515789473684211,
+      "height": 0.035,
+      "rotation": 0,
+      "margin": 0.01,
+      "moduleWidth": 0.0008421052631578948,
+      "quietZone": {
+        "left": 11,
+        "right": 7,
+        "top": 0,
+        "bottom": 0
+      },
+      "inverted": true,
+      "enabled": true,
+      "templateLinked": true
+    },
+    {
+      "id": "BC-2",
+      "containerId": "C1",
+      "value": "2005127121971",
+      "symbology": "ean13",
+      "side": "right",
+      "u": 0,
+      "v": 0,
+      "width": 0.09515789473684211,
+      "height": 0.035,
+      "rotation": 0,
+      "margin": 0.01,
+      "moduleWidth": 0.0008421052631578948,
+      "quietZone": {
+        "left": 11,
+        "right": 7,
+        "top": 0,
+        "bottom": 0
+      },
+      "inverted": true,
+      "enabled": true,
+      "templateLinked": true
+    },
+    {
+      "id": "BC-3",
+      "containerId": "C2",
+      "value": "2005127121988",
+      "symbology": "ean13",
+      "side": "front",
+      "u": 0,
+      "v": 0,
+      "width": 0.09515789473684211,
+      "height": 0.035,
+      "rotation": 0,
+      "margin": 0.01,
+      "moduleWidth": 0.0008421052631578948,
+      "quietZone": {
+        "left": 11,
+        "right": 7,
+        "top": 0,
+        "bottom": 0
+      },
+      "inverted": true,
+      "enabled": true,
+      "templateLinked": true
+    },
+    {
+      "id": "BC-4",
+      "containerId": "C2",
+      "value": "2005127121988",
+      "symbology": "ean13",
+      "side": "right",
+      "u": 0,
+      "v": 0,
+      "width": 0.09515789473684211,
+      "height": 0.035,
+      "rotation": 0,
+      "margin": 0.01,
+      "moduleWidth": 0.0008421052631578948,
+      "quietZone": {
+        "left": 11,
+        "right": 7,
+        "top": 0,
+        "bottom": 0
+      },
+      "inverted": true,
+      "enabled": true,
+      "templateLinked": true
+    },
+    {
+      "id": "BC-5",
+      "containerId": "C3",
+      "value": "2005127121995",
+      "symbology": "ean13",
+      "side": "front",
+      "u": 0,
+      "v": 0,
+      "width": 0.09515789473684211,
+      "height": 0.035,
+      "rotation": 0,
+      "margin": 0.01,
+      "moduleWidth": 0.0008421052631578948,
+      "quietZone": {
+        "left": 11,
+        "right": 7,
+        "top": 0,
+        "bottom": 0
+      },
+      "inverted": true,
+      "enabled": true,
+      "templateLinked": true
+    },
+    {
+      "id": "BC-6",
+      "containerId": "C3",
+      "value": "2005127121995",
+      "symbology": "ean13",
+      "side": "right",
+      "u": 0,
+      "v": 0,
+      "width": 0.09515789473684211,
+      "height": 0.035,
+      "rotation": 0,
+      "margin": 0.01,
+      "moduleWidth": 0.0008421052631578948,
+      "quietZone": {
+        "left": 11,
+        "right": 7,
+        "top": 0,
+        "bottom": 0
+      },
+      "inverted": true,
+      "enabled": true,
+      "templateLinked": true
+    }
+  ],
+  "scanners": [
+    {
+      "id": "S01",
+      "name": "Сканер 01",
+      "profileId": "demo-square-5120",
+      "color": "#3675ee",
+      "position": {
+        "x": 0,
+        "y": 1.36,
+        "z": 2.1500000000000004
+      },
+      "yaw": -20,
+      "pitch": 8.69061018058944,
+      "roll": 0,
+      "mountId": "ST-1",
+      "mountOffset": {
+        "x": 0,
+        "y": 0.11999999999999988,
+        "z": 0
+      },
+      "enabled": true,
+      "showFrustum": true,
+      "bracketYaw": 20,
+      "bracketPitch": -10
+    },
+    {
+      "id": "S02",
+      "name": "Сканер 02",
+      "profileId": "demo-square-5120",
+      "color": "#9564d9",
+      "position": {
+        "x": 2.35,
+        "y": 1.36,
+        "z": 0
+      },
+      "yaw": 105,
+      "pitch": -9.30938981941056,
+      "roll": 0,
+      "mountId": "ST-2",
+      "mountOffset": {
+        "x": 0,
+        "y": 0.11999999999999988,
+        "z": 0
+      },
+      "enabled": true,
+      "showFrustum": true,
+      "bracketYaw": -15,
+      "bracketPitch": 8
+    }
+  ],
+  "scannerProfiles": [
+    {
+      "manufacturer": "",
+      "model": "Учебный 5120 × 5120",
+      "lensModel": "",
+      "resolutionWidth": 5120,
+      "resolutionHeight": 5120,
+      "sensorWidth": 14.13,
+      "sensorHeight": 14.13,
+      "pixelSize": null,
+      "focalLength": 14.5,
+      "horizontalFov": 51.95451967268513,
+      "verticalFov": 51.95451967268513,
+      "fovSource": "angles",
+      "fovReferenceDistance": null,
+      "fovTable": [],
+      "minDistance": 0.4,
+      "maxDistance": 4,
+      "focusDistance": null,
+      "depthOfFieldNear": 0.4,
+      "depthOfFieldFar": 4,
+      "minModuleWidth": 0.0001,
+      "minPixelsPerModule": 2,
+      "maxReadAngle": 55,
+      "maxCodes": 8,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": true,
+      "supportsInverse": true,
+      "dataSource": "demo",
+      "datasheetReference": "",
+      "price": null,
+      "priceCurrency": null,
+      "id": "demo-square-5120",
+      "name": "Учебный 5120 × 5120"
+    }
+  ],
+  "stands": [
+    {
+      "id": "ST-1",
+      "name": "Стойка 1",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 2.1500000000000004
+      },
+      "height": 1.2400000000000002,
+      "yaw": 0,
+      "price": null
+    },
+    {
+      "id": "ST-2",
+      "name": "Стойка 2",
+      "position": {
+        "x": 2.35,
+        "y": 0,
+        "z": 0
+      },
+      "height": 1.2400000000000002,
+      "yaw": 0,
+      "price": null
+    }
+  ],
+  "criteria": {
+    "maxAngle": 55,
+    "minPixelsPerModule": 2,
+    "minPixelHeight": 12,
+    "redundancyTarget": 2,
+    "coverageMode": "sufficient"
+  },
+  "scene": {
+    "floorSize": 12,
+    "stopWidth": 2.6,
+    "stopDepth": 4.4
+  }
+}

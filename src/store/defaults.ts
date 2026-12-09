@@ -8,7 +8,7 @@ import type {
   Vec3,
 } from '../types/config'
 import { opticalFov } from '../engine/calibration'
-import { add, rotateY } from '../engine/math'
+import { add, rotateY, sub, scale, scannerBasis } from '../engine/math'
 import { barcodeTemplateSchema, configSchema, scannerSchema } from '../types/config'
 export { opticalFov } from '../engine/calibration'
 
@@ -67,13 +67,7 @@ export const PROFILES = [
     supportsInverse: true,
   },
 ] as const
-export const LAYOUT_NAMES = {
-  front: 'Спереди',
-  side: 'Сбоку',
-  adjacent: 'Две смежные стороны',
-  opposite: 'Две противоположные стороны',
-  surround: 'Четыре стороны',
-} as const
+export const LAYOUT_NAMES = { left: 'Слева', right: 'Справа', opposite: 'Слева и справа' } as const
 export function aimAngles(position: Vec3, target: Vec3) {
   const d = { x: target.x - position.x, y: target.y - position.y, z: target.z - position.z }
   return {
@@ -132,7 +126,7 @@ export function createBarcode(
     containerId,
     value: symbology === 'ean13' ? '4006381333931' : containerId,
     symbology,
-    side: 'front',
+    side: 'left',
     u: 0,
     v: 0,
     width: 0.16,
@@ -183,18 +177,8 @@ export function createLayout(config: SceneConfig, options: LayoutOptions, templa
   const maxZ = items.length
     ? Math.max(...items.map((item) => item.position.z + halfDepth(item)))
     : 0.975
-  const centerX = (minX + maxX) / 2,
-    centerZ = (minZ + maxZ) / 2
-  const sides: ('front' | 'right' | 'left' | 'back')[] =
-    options.layout === 'front'
-      ? ['front']
-      : options.layout === 'side'
-        ? ['right']
-        : options.layout === 'adjacent'
-          ? ['front', 'right']
-          : options.layout === 'opposite'
-            ? ['right', 'left']
-            : ['front', 'right', 'back', 'left']
+  const centerZ = (minZ + maxZ) / 2
+  const sides: ('left' | 'right')[] = options.layout === 'left' || options.layout === 'front' ? ['left'] : options.layout === 'right' || options.layout === 'side' ? ['right'] : ['left', 'right']
   const heights = items
     .map((item) => item.position.y + config.forklift.forkHeight)
     .sort((a, b) => a - b)
@@ -215,26 +199,32 @@ export function createLayout(config: SceneConfig, options: LayoutOptions, templa
       ? group.reduce((a, b) => a + b, 0) / group.length
       : (heights[Math.min(level, heights.length - 1)] ?? 1)
     const target = {
-      x: side === 'right' ? maxX : side === 'left' ? minX : centerX,
+      x: side === 'right' ? maxX : minX,
       y,
-      z: side === 'front' ? maxZ : side === 'back' ? minZ : centerZ,
+      z: centerZ,
     }
     const tangent = (level - (levels - 1) / 2) * 0.3
     const position = world({
       x:
         target.x +
-        (side === 'right' ? options.distance : side === 'left' ? -options.distance : tangent),
+        (side === 'right' ? options.distance : -options.distance),
       y: Math.max(0.1, y + 0.04),
       z:
         target.z +
-        (side === 'front' ? options.distance : side === 'back' ? -options.distance : tangent),
+        tangent,
     })
+    const worldAngles = aimAngles(position, world(target))
+    const bracketOffset = { x: 0, y: 0, z: -0.18 }
+    const opticalOffset = { x: -0.012, y: 0, z: -0.092 }
+    const basis = scannerBasis(worldAngles)
+    const lensOffset = add(add(scale(basis.right, opticalOffset.x), scale(basis.up, opticalOffset.y)), scale(basis.forward, -opticalOffset.z))
+    const mountPosition = sub(sub(position, lensOffset), rotateY(bracketOffset, config.forklift.yaw))
     const base = createScanner(i)
-    const height = Math.max(0.01, position.y - 0.12)
+    const height = Math.max(0.01, mountPosition.y - 0.12)
     const stand: Stand = {
       id: `ST-${i + 1}`,
       name: `Стойка ${i + 1}`,
-      position: { x: position.x, y: 0, z: position.z },
+      position: { x: mountPosition.x, y: 0, z: mountPosition.z },
       height,
       yaw: config.forklift.yaw,
       price: null,
@@ -245,10 +235,15 @@ export function createLayout(config: SceneConfig, options: LayoutOptions, templa
       id: base.id,
       name: base.name,
       color: base.color,
-      position,
-      ...aimAngles(position, world(target)),
+      position: mountPosition,
+      ...worldAngles,
+      yaw: worldAngles.yaw - config.forklift.yaw,
+      bracketOffset,
+      opticalOffset,
+      bracketYaw: 0,
+      bracketPitch: 0,
       mountId: stand.id,
-      mountOffset: { x: 0, y: position.y - height, z: 0 },
+      mountOffset: { x: 0, y: mountPosition.y - height, z: 0 },
       enabled: true,
     })
   }
@@ -256,7 +251,7 @@ export function createLayout(config: SceneConfig, options: LayoutOptions, templa
 }
 /** Compatibility entry point; count is unrestricted and placement is explicitly selected. */
 export function createPreset(config: SceneConfig, count: number, template?: Scanner) {
-  return createLayout(config, { count, layout: 'front', distance: 1.75 }, template).scanners.map(
+  return createLayout(config, { count, layout: 'left', distance: 1.75 }, template).scanners.map(
     (scanner) => ({ ...scanner, mountId: null }),
   )
 }
@@ -268,7 +263,7 @@ export function demoContainerValue(index: number) {
 export function createDefaultConfig(): SceneConfig {
   const barcodes = Array.from({ length: 3 }, (_, i) => {
     const value = demoContainerValue(i)
-    return (['front', 'right'] as const).map((side, j) => ({
+    return (['left', 'right'] as const).map((side, j) => ({
       ...createBarcode(`C${i + 1}`, i * 2 + j, 'ean13'),
       value,
       side,
@@ -281,6 +276,7 @@ export function createDefaultConfig(): SceneConfig {
   }).flat()
   const config = configSchema.parse({
     version: 2,
+    modelRevision: 3,
     name: 'Зона контроля',
     currency: 'RUB',
     forklift: { x: 0, z: -0.575, yaw: 0, forkHeight: 0.24 },
@@ -290,7 +286,7 @@ export function createDefaultConfig(): SceneConfig {
       height: 0.72,
       gap: 0,
       markingTemplates: {
-        front: barcodeTemplateSchema.parse(barcodes[0]),
+        left: barcodeTemplateSchema.parse(barcodes[0]),
         right: barcodeTemplateSchema.parse(barcodes[1]),
       },
       items: Array.from({ length: 3 }, (_, i) => ({
@@ -320,7 +316,7 @@ export function createDefaultConfig(): SceneConfig {
   })
   Object.assign(
     config,
-    createLayout(config, { count: 2, layout: 'adjacent', distance: 1.75 }, template),
+    createLayout(config, { count: 2, layout: 'opposite', distance: 1.75 }, template),
   )
   return config
 }

@@ -24,7 +24,8 @@ export function interpolateFovTable(scanner: Pick<Scanner, 'fovTable'>, distance
         : a.minModule + (b.minModule - a.minModule) * t,
   }
 }
-export function calibrateScanner(scanner: Scanner): CalibratedScanner | null {
+/** FOV depends on the selected source, independently of resolution and working range. */
+export function scannerFov(scanner: Scanner) {
   let h =
     scanner.horizontalFov ??
     (scanner.sensorWidth && scanner.focalLength
@@ -48,23 +49,22 @@ export function calibrateScanner(scanner: Scanner): CalibratedScanner | null {
         ? opticalFov(scanner.sensorHeight, scanner.focalLength)
         : null
   } else if (scanner.fovSource === 'table') {
-    const point =
-      scanner.fovReferenceDistance === null
-        ? null
-        : interpolateFovTable(scanner, scanner.fovReferenceDistance)
     // A single perspective camera cannot reproduce a non-angular table at every depth.
     // The widest angular envelope gives a shared, conservative camera and PPM projection.
-    h = point
+    h = scanner.fovTable.length
       ? opticalFov(Math.max(...scanner.fovTable.map((row) => row.width / row.distance)), 1)
       : null
-    v = point
+    v = scanner.fovTable.length
       ? opticalFov(Math.max(...scanner.fovTable.map((row) => row.height / row.distance)), 1)
       : null
   }
+  return h && v ? { horizontalFov: h, verticalFov: v } : null
+}
+export function calibrateScanner(scanner: Scanner): CalibratedScanner | null {
+  const fov = scannerFov(scanner)
   const { resolutionWidth, resolutionHeight, minDistance, maxDistance } = scanner
   if (
-    !h ||
-    !v ||
+    !fov ||
     !resolutionWidth ||
     !resolutionHeight ||
     !minDistance ||
@@ -74,26 +74,22 @@ export function calibrateScanner(scanner: Scanner): CalibratedScanner | null {
     return null
   return {
     ...scanner,
-    horizontalFov: h,
-    verticalFov: v,
+    ...fov,
     resolutionWidth,
     resolutionHeight,
     minDistance,
     maxDistance,
   }
 }
-export function missingSpecifications(scanner: Scanner) {
+export function missingSpecifications(
+  scanner: Scanner,
+  depthRange?: { near: number; far: number },
+) {
   const names: Partial<Record<keyof Scanner, string>> = {
     resolutionWidth: 'разрешение W',
     resolutionHeight: 'разрешение H',
-    sensorWidth: 'сенсор W',
-    sensorHeight: 'сенсор H',
-    focalLength: 'фокус',
     minDistance: 'минимальная дистанция',
     maxDistance: 'максимальная дистанция',
-    maxCodes: 'лимит кодов',
-    supportsMulticode: 'MultiCode',
-    supportsInverse: 'инверсия',
     depthOfFieldNear: 'ближняя граница ГРИП',
     depthOfFieldFar: 'дальняя граница ГРИП',
     minPixelsPerModule: 'паспортный минимум PPM',
@@ -102,21 +98,33 @@ export function missingSpecifications(scanner: Scanner) {
   const missing = Object.entries(names)
     .filter(([key]) => scanner[key as keyof Scanner] === null)
     .map(([, name]) => name!)
+  const moduleRows = depthRange
+    ? [
+        interpolateFovTable(scanner, depthRange.near),
+        ...scanner.fovTable.filter(
+          (row) => row.distance > depthRange.near && row.distance < depthRange.far,
+        ),
+        interpolateFovTable(scanner, depthRange.far),
+      ]
+    : scanner.fovTable
   if (
     scanner.minModuleWidth === null &&
     !(
       scanner.fovSource === 'table' &&
-      scanner.fovTable.length &&
-      scanner.fovTable.every((point) => point.minModule !== null)
+      moduleRows.length &&
+      moduleRows.every((point) => point !== null && point.minModule !== null)
     )
   )
     missing.push('минимальный распознаваемый штрих')
-  if (!calibrateScanner(scanner)) missing.push('калибровка выбранного источника FOV')
+  if (!scannerFov(scanner)) missing.push('поле зрения выбранного источника FOV')
   return missing
 }
 
 export function specificationGaps(scanner: Scanner) {
   const missing = [...missingSpecifications(scanner)]
+  if (scanner.maxCodes === null) missing.push('лимит кодов')
+  if (scanner.supportsMulticode === null) missing.push('MultiCode')
+  if (scanner.supportsInverse === null) missing.push('инверсия')
   for (const code of Object.keys(CODE_NAMES) as (keyof typeof CODE_NAMES)[]) {
     if (scanner.supportedCodes[code] === null) missing.push(`поддержка ${CODE_NAMES[code]}`)
   }

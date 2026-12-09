@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { createFixtureConfig } from './fixtures/scenes'
-import { buildCoverageAnalysis, pairVisualStatus } from '../src/engine/coverageAnalysis'
+import {
+  buildCoverageAnalysis,
+  geometryVisualStatus,
+  pairVisualStatus,
+} from '../src/engine/coverageAnalysis'
 import { evaluatePair, evaluateScene, type PairResult } from '../src/engine/visibility'
 import type { BarcodeGeometry } from '../src/engine/geometry'
 
@@ -26,7 +30,7 @@ describe('coverage analysis', () => {
     expect(selected.verdict).toBe('fail')
   })
 
-  it('distinguishes confirmed pass, marginal review, known failure, outside FOV, and unavailable', () => {
+  it('uses the calculated verdict for pass, marginal pass, unknown, failure and unavailable', () => {
     const pair = evaluateScene(configWithOneBarcode())[0]!
     expect(pairVisualStatus(undefined)).toBe('unavailable')
     expect(
@@ -46,14 +50,21 @@ describe('coverage analysis', () => {
         status: 'visible',
         marginal: true,
       }),
-    ).toBe('review')
+    ).toBe('pass')
     expect(
       pairVisualStatus({ ...pair, eligible: false, verdict: 'FAIL', status: 'unknown_optics' }),
     ).toBe('fail')
     expect(pairVisualStatus({ ...pair, verdict: 'UNKNOWN', status: 'unknown_optics' })).toBe(
       'review',
     )
-    expect(pairVisualStatus({ ...pair, verdict: 'FAIL', status: 'out_of_fov' })).toBe('outside')
+    const outside = {
+      ...pair,
+      verdict: 'FAIL' as const,
+      status: 'out_of_fov' as const,
+      geometry: { status: 'OUT_OF_FOV' as const, reason: 'test outside plane' },
+    }
+    expect(pairVisualStatus(outside)).toBe('fail')
+    expect(geometryVisualStatus(outside)).toBe('outside')
     expect(pairVisualStatus({ ...pair, verdict: 'FAIL', status: 'disabled' })).toBe('unavailable')
   })
 
@@ -62,6 +73,8 @@ describe('coverage analysis', () => {
     const evaluated = evaluateScene(config)
     const unknown: PairResult[] = evaluated.map((pair) => ({
       ...pair,
+      geometry: { status: 'VISIBLE', reason: 'test visible plane' },
+      optical: { status: 'UNKNOWN', reasons: ['Порог PPM не подтверждён'] },
       geometricPass: true,
       eligible: false,
       verdict: 'UNKNOWN',
@@ -101,6 +114,7 @@ describe('coverage analysis', () => {
       ...base,
       verdict: 'FAIL' as const,
       status: 'out_of_fov' as const,
+      geometry: { status: 'OUT_OF_FOV' as const, reason: 'test outside plane' },
       inFrame: false,
     }
     const withOutside = buildCoverageAnalysis(config, [outside], 'all', null)
@@ -109,46 +123,65 @@ describe('coverage analysis', () => {
 
   it('requires independent scanner IDs for two-side coverage and reviews only a positive unknown alternative', () => {
     const config = configWithOneBarcode()
-    const front = config.barcodes[0]!
-    const right = { ...front, id: 'right-label', side: 'right' as const }
-    config.barcodes = [front, right]
+    const left = { ...config.barcodes[0]!, side: 'left' as const }
+    const right = { ...left, id: 'right-label', side: 'right' as const }
+    config.barcodes = [left, right]
     config.scanners.push({ ...config.scanners[0]!, id: 'scanner-b', name: 'Scanner B' })
     config.criteria.coverageMode = 'two_sides'
     const base = evaluateScene(config)
-    const frontPass = {
+    const leftPass: PairResult = {
       ...base.find(
-        (pair) => pair.scannerId === config.scanners[0]!.id && pair.barcodeId === front.id,
+        (pair) => pair.scannerId === config.scanners[0]!.id && pair.barcodeId === left.id,
       )!,
       eligible: true,
       geometricPass: true,
+      geometry: { status: 'VISIBLE', reason: 'test left coverage plane' },
+      optical: { status: 'PASS', reasons: [] },
+      compatibility: { status: 'PASS', reasons: [] },
       verdict: 'PASS' as const,
     }
-    const rightUnknown = {
+    const rightUnknown: PairResult = {
       ...base.find((pair) => pair.scannerId === 'scanner-b' && pair.barcodeId === right.id)!,
       eligible: false,
       geometricPass: true,
+      geometry: { status: 'VISIBLE', reason: 'test right coverage plane' },
+      optical: { status: 'UNKNOWN', reasons: ['test missing optical threshold'] },
+      compatibility: { status: 'PASS', reasons: [] },
       verdict: 'UNKNOWN' as const,
     }
-    expect(buildCoverageAnalysis(config, [frontPass, rightUnknown], 'all', null).verdict).toBe(
+    expect(buildCoverageAnalysis(config, [leftPass, rightUnknown], 'all', null).verdict).toBe(
       'review',
     )
 
-    const rightFail = { ...rightUnknown, geometricPass: false, verdict: 'FAIL' as const }
-    expect(buildCoverageAnalysis(config, [frontPass, rightFail], 'all', null).verdict).toBe('fail')
+    const rightFail: PairResult = {
+      ...rightUnknown,
+      optical: { status: 'FAIL', reasons: ['test optical threshold failure'] },
+      verdict: 'FAIL',
+    }
+    expect(buildCoverageAnalysis(config, [leftPass, rightFail], 'all', null).verdict).toBe('fail')
 
-    const rightPass = { ...rightUnknown, eligible: true, verdict: 'PASS' as const }
-    expect(buildCoverageAnalysis(config, [frontPass, rightPass], 'all', null).verdict).toBe('pass')
+    const rightPass: PairResult = {
+      ...rightUnknown,
+      optical: { status: 'PASS', reasons: [] },
+      eligible: true,
+      verdict: 'PASS',
+    }
+    expect(buildCoverageAnalysis(config, [leftPass, rightPass], 'all', null).verdict).toBe('pass')
     expect(
-      buildCoverageAnalysis(config, [frontPass, rightPass], 'selected', config.scanners[0]!.id)
+      buildCoverageAnalysis(config, [leftPass, rightPass], 'selected', config.scanners[0]!.id)
         .verdict,
     ).toBe('fail')
 
     const onlyA = configWithOneBarcode()
+    onlyA.barcodes[0]!.side = 'left'
     onlyA.criteria.coverageMode = 'two_sides'
     const onlyAPair = {
       ...evaluateScene(onlyA)[0]!,
       eligible: true,
       geometricPass: true,
+      geometry: { status: 'VISIBLE' as const, reason: 'test left coverage plane' },
+      optical: { status: 'PASS' as const, reasons: [] },
+      compatibility: { status: 'PASS' as const, reasons: [] },
       verdict: 'PASS' as const,
     }
     const missingSide = buildCoverageAnalysis(onlyA, [onlyAPair], 'all', null)
@@ -163,6 +196,11 @@ describe('coverage analysis', () => {
       yaw: 0,
       pitch: 0,
       roll: 0,
+      mountId: null,
+      bracketYaw: 0,
+      bracketPitch: 0,
+      bracketOffset: { x: 0, y: 0, z: 0 },
+      opticalOffset: { x: 0, y: 0, z: 0 },
     }
     const crossing: BarcodeGeometry = {
       id: 'crossing',

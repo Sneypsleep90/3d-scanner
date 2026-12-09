@@ -1,3 +1,4 @@
+import { BARCODE_SIDE_NAMES } from '../types/config'
 import {
   CODE_NAMES,
   serializeConfig,
@@ -121,7 +122,7 @@ export function createCsv(config: SceneConfig, results: PairResult[]) {
       scanner?.datasheetReference ?? '',
       scanner ? scannerMissingData(scanner).join(', ') : 'Нет модели',
       result.reason,
-      result.side === 'front' ? 'А' : result.side === 'right' ? 'Б' : result.side,
+      BARCODE_SIDE_NAMES[result.side],
       result.verdict,
       result.ppmThreshold,
       result.ppmThresholdAssumed ? 'Да' : 'Нет',
@@ -166,13 +167,13 @@ export function createHtmlReport(
       ? `<img alt="Текущая 3D-сцена" src="${escapeHtml(screenshot)}"/>`
       : '<p>Снимок сцены недоступен. Доступны все расчётные параметры.</p>'
   const current: SavedConfiguration = { id: 'report-current', name: 'Текущая конфигурация', config }
-  const layout = options.layout ?? 'front'
+  const layout = options.layout ?? 'opposite'
   const distance = options.distance !== undefined && options.distance > 0 ? options.distance : 1.75
   const requested = [...new Set(options.counts ?? [])]
     .filter((count) => Number.isSafeInteger(count) && count >= 0)
     .map((count) => ({
       id: `report-count-${count}`,
-      name: `Сканеров: ${count} · ${LAYOUT_NAMES[layout]}`,
+      name: `Сканеров: ${count} · ${LAYOUT_NAMES[layout === 'left' || layout === 'right' ? layout : 'opposite']}`,
       config: {
         ...config,
         ...createLayout(config, { count, layout, distance }, template ?? config.scanners[0]),
@@ -415,7 +416,7 @@ body{font:14px/1.6 system-ui,sans-serif;color:#26324a;max-width:1500px;margin:40
 </style></head><body><small>SCANLAB / ИНЖЕНЕРНЫЙ ОТЧЁТ · ${escapeHtml(new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' }))} МСК</small><h1>${escapeHtml(config.name)}</h1>
 <p class="summary${summary.passed ? ' summary-pass' : ''}"><strong>${summary.covered} из ${summary.total} контейнеров имеют расчётный допуск.</strong> ${summary.redundant} из ${summary.total} контейнеров имеют резервирование минимум ${config.criteria.redundancyTarget} уникальными сканерами.${summary.marginal ? ' Есть чтение с малым запасом.' : ''}</p>
 <p class="geometry"><strong>Геометрическая оценка: ${summary.geometricCovered} / ${summary.total} контейнеров.</strong> Учебные и неполные данные дают только предварительную оценку. Расчётный допуск требует паспортных параметров, ссылки на источник, совместимого декодера и выполнения всех критериев. На контейнере достаточно одной подходящей этикетки; повторяющиеся значения не объединяют контейнеры или экземпляры этикеток.</p>
-<p>Режим оценки: ${config.criteria.coverageMode === 'two_sides' ? 'А и Б разными сканерами' : 'хотя бы одна пригодная сторона'}. Две этикетки у одного сканера не создают резерв. PASS — расчётный допуск, FAIL — известный отказ, UNKNOWN — недостаточно данных.</p><h2>Сцена</h2>${image}
+<p>Режим оценки: ${config.criteria.coverageMode === 'two_sides' ? 'Слева и справа разными сканерами' : 'хотя бы одна пригодная сторона'}. Две этикетки у одного сканера не создают резерв. PASS — расчётный допуск, FAIL — известный отказ, UNKNOWN — недостаточно данных.</p><h2>Сцена</h2>${image}
 <h2>Стоимость оборудования</h2><p><strong>${escapeHtml(formatCost(cost))}</strong>. Учтены включённые сканеры (${cost.scannerCount}) и все стойки (${cost.standCount}). ${cost.total === null ? 'Полная стоимость неизвестна: заполните отсутствующие цены.' : 'Все цены заполнены.'}</p>
 <h2>Сравнение конфигураций</h2><p>Текущая сцена${options.variants?.length ? ' и сохранённые варианты' : ''}${requested.length ? `; выбранная раскладка на расстоянии ${escapeHtml(distance)} м, шаблон ${escapeHtml((template ?? config.scanners[0])?.model ?? 'учебный Area 5 MP')}` : ''}. Числители покрытия и резервирования считаются по контейнерам каждого варианта.</p>${currenciesDiffer ? '<p>Валюты различаются: суммы показаны в исходных валютах без пересчёта и ранжирования по стоимости.</p>' : ''}${comparisonTable}
 <h2>Покрытие и резервирование контейнеров</h2>${containerTable}

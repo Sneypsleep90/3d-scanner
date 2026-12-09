@@ -1,6 +1,11 @@
 import { createFixtureConfig as createDefaultConfig } from './fixtures/scenes'
 import { describe, expect, it } from 'vitest'
-import { createScanner, createPreset, createLayout } from '../src/store/defaults'
+import {
+  createScanner,
+  createPreset,
+  createLayout,
+  createDefaultConfig as createWorkingConfig,
+} from '../src/store/defaults'
 import { buildSceneGeometry } from '../src/engine/geometry'
 import { evaluateScene, evaluatePair, comparePresets, summarize } from '../src/engine/visibility'
 import { intersectSegmentBox, scannerBasis, toCamera } from '../src/engine/math'
@@ -30,6 +35,8 @@ const scanner = () => ({
   yaw: 0,
   pitch: 0,
   roll: 0,
+  bracketOffset: { x: 0, y: 0, z: 0 },
+  opticalOffset: { x: 0, y: 0, z: 0 },
   dataSource: 'datasheet' as const,
   datasheetReference: 'test fixture',
 })
@@ -85,6 +92,20 @@ it('checks the angle between the surface normal and the camera direction', () =>
   expect(
     evaluatePair(scanner(), { ...barcode, normal: { x: 0, y: 0, z: -1 } }, [], criteria).status,
   ).toBe('invalid_angle')
+})
+
+it('does not exempt the label owner from line-of-sight blockers', () => {
+  const blocker: BoxObstacle = {
+    id: 'container:C1',
+    center: { x: 0, y: 1, z: 0.75 },
+    size: { x: 1, y: 1, z: 0.2 },
+    yaw: 25,
+  }
+  const result = evaluatePair(scanner(), barcode, [blocker], criteria)
+  expect(result.status).toBe('occluded')
+  expect(result.visibleSamples).toBe(0)
+  expect(result.geometricPass).toBe(false)
+  expect(result.eligible).toBe(false)
 })
 
 it('applies working distance to every corner, rather than only the centre', () => {
@@ -202,8 +223,12 @@ describe('scene geometry and configuration', () => {
   })
 
   it('compares explicit unrestricted quantities with consistent optics and deterministic layout', () => {
-    const config = verifiedConfig()
-    const comparison = comparePresets(config, config.scanners[0]!, [0, 1, 7, 27], 'front')
+    const config = createWorkingConfig()
+    config.scanners.forEach((item) => {
+      item.dataSource = 'datasheet'
+      item.datasheetReference = 'test fixture'
+    })
+    const comparison = comparePresets(config, config.scanners[0]!, [0, 1, 7, 27], 'left')
     expect(comparison.map((item) => item.count)).toEqual([0, 1, 7, 27])
     expect(comparison[0]!.covered).toBe(0)
     expect(comparePresets(config).map((item) => item.count)).toEqual([2])
@@ -212,13 +237,13 @@ describe('scene geometry and configuration', () => {
         (item) => item.resolutionWidth === 1234,
       ),
     ).toBe(true)
-    const options = { count: 7, layout: 'adjacent' as const, distance: 1.75 }
+    const options = { count: 7, layout: 'opposite' as const, distance: 1.75 }
     expect(createLayout(config, options)).toEqual(createLayout(config, options))
-    expect(comparePresets(config, config.scanners[0], [2], 'front')[0]!.covered).toBe(3)
+    expect(comparePresets(config, config.scanners[0], [2], 'left')[0]!.covered).toBe(3)
   })
 
-  it('validates v2 JSON, finite ranges and unique IDs while allowing an empty label collection', () => {
-    const config = createDefaultConfig()
+  it('validates v2 JSON, finite ranges and unique IDs while enforcing the fixed working scene', () => {
+    const config = createWorkingConfig()
     expect(parseConfig(JSON.parse(JSON.stringify(config)))).toEqual(config)
     expect(() => parseConfig({ ...config, version: 99 })).toThrow()
     expect(() =>
@@ -227,7 +252,10 @@ describe('scene geometry and configuration', () => {
     expect(() =>
       parseConfig({ ...config, scanners: [config.scanners[0], config.scanners[0]] }),
     ).toThrow()
-    expect(parseConfig({ ...config, barcodes: [] }).barcodes).toEqual([])
+    expect(() => parseConfig({ ...config, barcodes: [] })).toThrow()
+    expect(() =>
+      parseConfig({ ...config, containers: { ...config.containers, items: [] } }),
+    ).toThrow()
     expect(() => parseConfig({ ...config, forklift: { ...config.forklift, yaw: NaN } })).toThrow()
   })
 })
@@ -243,15 +271,22 @@ it('rejects a label with its centre too close even when all corners exceed the m
   expect(evaluatePair(closeScanner, barcode, [], criteria).status).toBe('out_of_distance')
 })
 
-it('distinguishes explicit front, adjacent and surround layouts for codes on three faces', () => {
-  const config = verifiedConfig()
-  config.barcodes[1]!.side = 'right'
-  config.barcodes[2]!.side = 'left'
-  expect([
-    comparePresets(config, config.scanners[0], [2], 'front')[0]!.covered,
-    comparePresets(config, config.scanners[0], [4], 'adjacent')[0]!.covered,
-    comparePresets(config, config.scanners[0], [8], 'surround')[0]!.covered,
-  ]).toEqual([1, 2, 3])
+it('distinguishes left, right and opposite layouts using physical visibility of fixed label faces', () => {
+  const config = createWorkingConfig()
+  const template = {
+    ...config.scanners[0]!,
+    dataSource: 'datasheet' as const,
+    datasheetReference: 'test fixture',
+  }
+  const visibleSides = (layout: 'left' | 'right' | 'opposite') => {
+    const placement = createLayout(config, { count: 4, layout, distance: 1.75 }, template)
+    const results = evaluateScene({ ...config, ...placement })
+    expect(summarize(results, config.containers.items).covered).toBe(3)
+    return [...new Set(results.filter((pair) => pair.eligible).map((pair) => pair.side))].sort()
+  }
+  expect(visibleSides('left')).toEqual(['left'])
+  expect(visibleSides('right')).toEqual(['right'])
+  expect(visibleSides('opposite')).toEqual(['left', 'right'])
 })
 
 it('uses the worst module scale under perspective instead of the average full-code width', () => {
@@ -274,7 +309,9 @@ it('uses the worst module scale under perspective instead of the average full-co
   }
   const result = evaluatePair(camera, label, [], criteria)
   expect(result.pixelsPerModule).toBeLessThan(1)
-  expect(result.status).toBe('too_small')
+  expect(result.geometry.status).toBe('VISIBLE')
+  expect(result.optical.status).toBe('FAIL')
+  expect(result.eligible).toBe(false)
 })
 
 it('does not count perspective shear along the bars as usable module resolution', () => {
@@ -298,11 +335,13 @@ it('does not count perspective shear along the bars as usable module resolution'
   }
   const result = evaluatePair(camera, label, [], criteria)
   expect(result.pixelsPerModule).toBeLessThan(2)
-  expect(result.status).toBe('too_small')
+  expect(result.geometry.status).toBe('VISIBLE')
+  expect(result.optical.status).toBe('FAIL')
+  expect(result.eligible).toBe(false)
 })
 
 it('keeps generated scanner presets valid when the forklift reaches the coordinate boundary', () => {
-  const config = createDefaultConfig()
+  const config = createWorkingConfig()
   config.forklift.x = 20
   config.forklift.z = 20
   const scanners = createPreset(config, 6)

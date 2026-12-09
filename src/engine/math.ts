@@ -34,6 +34,58 @@ export function scannerBasis(scanner: Pick<Scanner, 'yaw' | 'pitch' | 'roll'>) {
   }
 }
 
+export type Rotation = Pick<Scanner, 'yaw' | 'pitch' | 'roll'>
+
+/** Rotate a displacement in the scene's YXZ convention (local optical axis is −Z). */
+export function rotateVector(vector: Vec3, rotation: Rotation): Vec3 {
+  const basis = scannerBasis(rotation)
+  return add(
+    add(scale(basis.right, vector.x), scale(basis.up, vector.y)),
+    scale(basis.forward, -vector.z),
+  )
+}
+
+/** Express a world displacement in the rotated local coordinate system. */
+export function inverseRotateVector(vector: Vec3, rotation: Rotation): Vec3 {
+  const basis = scannerBasis(rotation)
+  return {
+    x: dot(vector, basis.right),
+    y: dot(vector, basis.up),
+    z: -dot(vector, basis.forward),
+  }
+}
+
+function rotationFromBasis({ right, up, forward }: ReturnType<typeof scannerBasis>): Rotation {
+  const horizontal = Math.hypot(forward.x, forward.z)
+  const pitch = Math.atan2(forward.y, horizontal)
+  const regular = horizontal > 1e-12
+  return {
+    yaw: degrees(regular ? Math.atan2(-forward.x, -forward.z) : Math.atan2(-right.z, right.x)),
+    pitch: degrees(pitch),
+    roll: regular ? degrees(Math.atan2(right.y, up.y)) : 0,
+  }
+}
+
+/** Compose parent × local rotations without adding Euler angles. */
+export function composeRotations(parent: Rotation, local: Rotation): Rotation {
+  const b = scannerBasis(local)
+  return rotationFromBasis({
+    right: rotateVector(b.right, parent),
+    up: rotateVector(b.up, parent),
+    forward: rotateVector(b.forward, parent),
+  })
+}
+
+/** Remove the parent transform from a desired world orientation: parent⁻¹ × world. */
+export function relativeRotation(parent: Rotation, world: Rotation): Rotation {
+  const basis = scannerBasis(world)
+  return rotationFromBasis({
+    right: inverseRotateVector(basis.right, parent),
+    up: inverseRotateVector(basis.up, parent),
+    forward: inverseRotateVector(basis.forward, parent),
+  })
+}
+
 export function toCamera(
   point: Vec3,
   scanner: Pick<Scanner, 'position' | 'yaw' | 'pitch' | 'roll'>,
@@ -46,10 +98,15 @@ export function toCamera(
 export function intersectSegmentBox(
   from: Vec3,
   to: Vec3,
-  box: { center: Vec3; size: Vec3; yaw: number },
+  box: { center: Vec3; size: Vec3; yaw: number; pitch?: number; roll?: number },
 ) {
-  const origin = rotateY(sub(from, box.center), -box.yaw)
-  const endpoint = rotateY(sub(to, box.center), -box.yaw)
+  const basis = scannerBasis({ yaw: box.yaw, pitch: box.pitch ?? 0, roll: box.roll ?? 0 })
+  const local = (point: Vec3) => {
+    const delta = sub(point, box.center)
+    return { x: dot(delta, basis.right), y: dot(delta, basis.up), z: -dot(delta, basis.forward) }
+  }
+  const origin = local(from)
+  const endpoint = local(to)
   const direction = sub(endpoint, origin)
   let near = 0.00001,
     far = 0.99999

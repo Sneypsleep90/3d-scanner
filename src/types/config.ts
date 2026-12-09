@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { legacyConfigSchema } from './legacy'
+import { migrateWorkingScene } from './workingScene'
 
 const coordinate = z.number().finite()
 const degree = z.number().finite()
@@ -116,6 +117,10 @@ export const scannerInstanceSchema = z.object({
   yaw: degree,
   pitch: degree,
   roll: degree,
+  bracketYaw: degree.default(0),
+  bracketPitch: degree.default(0),
+  bracketOffset: vec3Schema.default({ x: 0, y: 0, z: 0 }),
+  opticalOffset: vec3Schema.default({ x: 0, y: 0, z: 0 }),
   mountId: id.nullable().default(null),
   mountOffset: vec3Schema.default({ x: 0, y: 0, z: 0 }),
   enabled: z.boolean(),
@@ -176,6 +181,7 @@ export const standSchema = z.object({
 export const configSchema = z
   .object({
     version: z.literal(2),
+    modelRevision: z.literal(3).optional(),
     name: z.string().min(1).max(160),
     currency: z.string().regex(/^[A-Z]{3}$/),
     forklift: z.object({
@@ -190,10 +196,10 @@ export const configSchema = z
       height: size,
       gap: z.number().finite().nonnegative(),
       stackOffset: vec3Schema.default({ x: 0, y: 0, z: 0.575 }),
-      markingTemplates: z
-        .object({ front: barcodeTemplateSchema, right: barcodeTemplateSchema })
-        .nullable()
-        .default(null),
+      markingTemplates: z.preprocess((value) => {
+        if (typeof value === 'object' && value !== null && 'front' in value && !('left' in value)) return { ...value, left: value.front }
+        return value
+      }, z.object({ left: barcodeTemplateSchema, right: barcodeTemplateSchema }).nullable().default(null)),
       items: z.array(containerSchema),
     }),
     barcodes: z.array(barcodeSchema),
@@ -238,6 +244,18 @@ export const configSchema = z
       config.scannerProfiles.map((item) => item.id),
       ['scannerProfiles'],
     )
+    if (config.modelRevision === 3) {
+      if (config.containers.items.length !== 3) ctx.addIssue({ code: 'custom', message: 'Рабочая сцена содержит ровно три контейнера', path: ['containers', 'items'] })
+      const first = config.containers.items[0]
+      if (first && config.containers.items.some((item) => item.width !== first.width || item.height !== first.height || item.depth !== first.depth)) ctx.addIssue({ code: 'custom', message: 'Размеры трёх контейнеров должны совпадать', path: ['containers', 'items'] })
+      const values = new Set<string>()
+      for (const container of config.containers.items) {
+        const labels = config.barcodes.filter((label) => label.containerId === container.id)
+        if (labels.length !== 2 || labels.filter((label) => label.side === 'left').length !== 1 || labels.filter((label) => label.side === 'right').length !== 1) ctx.addIssue({ code: 'custom', message: 'Каждому контейнеру нужны ровно две этикетки: LEFT и RIGHT', path: ['barcodes'] })
+        if (labels[0] && labels.some((label) => label.value !== labels[0]!.value)) ctx.addIssue({ code: 'custom', message: 'Обе этикетки контейнера должны содержать одинаковый идентификатор', path: ['barcodes'] })
+        if (labels[0]) { if (values.has(labels[0].value)) ctx.addIssue({ code: 'custom', message: 'Идентификаторы трёх контейнеров должны различаться', path: ['barcodes'] }); values.add(labels[0].value) }
+      }
+    }
     const profiles = new Set(config.scannerProfiles.map((item) => item.id))
     const containers = new Set(config.containers.items.map((item) => item.id))
     const stands = new Set(config.stands.map((item) => item.id))
@@ -277,6 +295,13 @@ export type Stand = z.infer<typeof standSchema>
 export type SceneConfig = z.infer<typeof configSchema>
 export type Symbology = z.infer<typeof symbologySchema>
 export type BarcodeSide = Barcode['side']
+export const BARCODE_SIDE_NAMES: Record<BarcodeSide, string> = {
+  front: 'Передняя (старый файл)',
+  right: 'Справа',
+  back: 'Сзади',
+  left: 'Слева',
+  top: 'Сверху',
+}
 export type Criteria = SceneConfig['criteria']
 export type CameraIntrinsics = {
   horizontalFov: number
@@ -300,6 +325,7 @@ export type VisibilityStatus =
   | 'out_of_focus'
   | 'module_too_small'
 export type Selection =
+  | { kind: 'none' }
   | { kind: 'scanner'; id: string }
   | { kind: 'barcode'; id: string }
   | { kind: 'stand'; id: string }
@@ -308,13 +334,13 @@ export type Selection =
   | { kind: 'containers' }
   | { kind: 'scene' }
 export type CameraView = 'perspective' | 'top' | 'side' | 'front'
-export type LayoutKind = 'front' | 'side' | 'adjacent' | 'opposite' | 'surround'
+export type LayoutKind = 'left' | 'right' | 'front' | 'side' | 'adjacent' | 'opposite' | 'surround'
 export type LayoutOptions = { count: number; layout: LayoutKind; distance: number }
 export type LookAtTarget = { kind: 'container' | 'barcode'; id: string }
 export type SavedConfiguration = { id: string; name: string; config: SceneConfig }
 export type SavedModel = { id: string; name: string; scanner: Scanner }
 
-export function parseConfig(value: unknown): SceneConfig {
+function parseUnmigratedConfig(value: unknown): SceneConfig {
   if (typeof value === 'object' && value !== null && 'version' in value && value.version === 1) {
     const old = legacyConfigSchema.parse(value)
     const stands = old.scanners.map((scanner) => ({
@@ -395,6 +421,11 @@ export function parseConfig(value: unknown): SceneConfig {
     return applyProfile(instance, profile)
   })
   return configSchema.parse({ ...envelope, scanners })
+}
+
+export function parseConfig(value: unknown): SceneConfig {
+  const parsed = parseUnmigratedConfig(value)
+  return parsed.modelRevision === 3 ? parsed : configSchema.parse(migrateWorkingScene(parsed))
 }
 
 export function cloneConfig(config: SceneConfig): SceneConfig {

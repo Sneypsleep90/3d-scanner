@@ -13,8 +13,8 @@ import { useSceneStore } from '../store/sceneStore'
 import type { Barcode, BarcodeSide, SceneConfig } from '../types/config'
 
 const sideNames: Record<BarcodeSide, string> = {
-  front: 'А',
-  right: 'Б',
+  front: 'Передняя (старый файл)',
+  right: 'Справа',
   back: 'Сзади',
   left: 'Слева',
   top: 'Сверху',
@@ -142,7 +142,7 @@ export const ConfigurationSummary = memo(function ConfigurationSummary({
         </div>
         <div>
           <small>Коды · расчётный допуск</small>
-          <strong data-testid="eligible-label-count">
+          <strong>
             {eligibleLabelCount}
             <span> / {config.barcodes.length}</span>
           </strong>
@@ -156,15 +156,15 @@ export const ConfigurationSummary = memo(function ConfigurationSummary({
         <div className="insight-sides">
           <small>Контейнеры по сторонам</small>
           <strong>
-            <span>А</span>{' '}
+            <span>Слева</span>{' '}
             {
               new Set(
                 results
-                  .filter((pair) => pair.eligible && pair.side === 'front')
+                  .filter((pair) => pair.eligible && pair.side === 'left')
                   .map((pair) => pair.containerId),
               ).size
             }
-            <span>Б</span>{' '}
+            <span>Справа</span>{' '}
             {
               new Set(
                 results
@@ -173,7 +173,7 @@ export const ConfigurationSummary = memo(function ConfigurationSummary({
               ).size
             }
           </strong>
-          <small>Резерв А + Б: {summary.twoSideRedundant}</small>
+          <small>Резерв слева + справа: {summary.twoSideRedundant}</small>
         </div>
         <div>
           <small>Паспортные данные</small>
@@ -203,7 +203,7 @@ export const ConfigurationSummary = memo(function ConfigurationSummary({
             }
           >
             <option value="sufficient">Хотя бы одна сторона</option>
-            <option value="two_sides">А и Б · разные сканеры</option>
+            <option value="two_sides">Слева и справа · разные сканеры</option>
           </select>
         </label>
         {recommendations.length ? (
@@ -225,7 +225,7 @@ export const ConfigurationSummary = memo(function ConfigurationSummary({
               const name = containerNames.get(item.id) ?? item.id
               const sides = labelsByContainer.get(item.id)
               const displayedSides = (Object.keys(sideNames) as BarcodeSide[]).filter(
-                (side) => side === 'front' || side === 'right' || sides?.has(side),
+                (side) => side === 'left' || side === 'right' || sides?.has(side),
               )
               return (
                 <li key={item.id}>

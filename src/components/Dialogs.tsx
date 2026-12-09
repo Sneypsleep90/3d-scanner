@@ -34,13 +34,7 @@ export function applyScannerModel(installed: Scanner, model: Scanner): Scanner {
   return { ...installed, ...scannerModelSettings(model) }
 }
 
-const layouts: { value: LayoutKind; label: string }[] = [
-  { value: 'front', label: LAYOUT_NAMES.front },
-  { value: 'side', label: LAYOUT_NAMES.side },
-  { value: 'adjacent', label: LAYOUT_NAMES.adjacent },
-  { value: 'opposite', label: LAYOUT_NAMES.opposite },
-  { value: 'surround', label: LAYOUT_NAMES.surround },
-]
+const layouts: { value: LayoutKind; label: string }[] = Object.entries(LAYOUT_NAMES).map(([value,label]) => ({ value: value as LayoutKind, label }))
 const opticalValue = (value: number | null, digits = 0) =>
   value === null ? '—' : value.toFixed(digits)
 
@@ -80,7 +74,7 @@ function ComparisonContent({ close }: { close: () => void }) {
   )
   const [variantName, setVariantName] = useState('')
   const [countsText, setCountsText] = useState('2,4,6')
-  const [layout, setLayoutChoice] = useState<LayoutKind>('front')
+  const [layout, setLayoutChoice] = useState<LayoutKind>('opposite')
   const [distanceText, setDistanceText] = useState('1.75')
   const scanner =
     config.scanners.find((item) => selection.kind === 'scanner' && selection.id === item.id) ??

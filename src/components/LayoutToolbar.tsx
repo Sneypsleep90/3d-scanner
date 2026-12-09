@@ -16,7 +16,7 @@ export const LayoutToolbar = memo(function LayoutToolbar({ compare }: { compare:
     })),
   )
   const [count, setCount] = useState(() => useSceneStore.getState().config.scanners.length || 2)
-  const [layout, setType] = useState<LayoutKind>('adjacent')
+  const [layout, setType] = useState<LayoutKind>('opposite')
   const [profileId, setProfileId] = useState(
     () => useSceneStore.getState().config.scanners[0]?.profileId ?? '',
   )
@@ -45,16 +45,16 @@ export const LayoutToolbar = memo(function LayoutToolbar({ compare }: { compare:
         value={quick}
         options={[
           { value: 'custom', label: 'Произвольная конфигурация' },
-          { value: 'front-1', label: '1 сканер · сторона А' },
-          { value: 'side-1', label: '1 сканер · сторона Б' },
-          { value: 'adjacent-2', label: '2 сканера · А + Б' },
-          { value: 'adjacent-4', label: '4 сканера · по два на сторону' },
-          { value: 'adjacent-6', label: '6 сканеров · по уровням А + Б' },
+          { value: 'left-1', label: '1 сканер слева' },
+          { value: 'right-1', label: '1 сканер справа' },
+          { value: 'opposite-2', label: '2 сканера · по одному слева и справа' },
+          { value: 'opposite-4', label: '4 сканера · по два с каждой стороны' },
+          { value: 'opposite-6', label: '6 сканеров · по три с каждой стороны' },
         ]}
         onChange={(value) => {
           setQuick(value)
           const [kind, quantity] = value.split('-')
-          if (kind === 'front' || kind === 'side' || kind === 'adjacent') {
+          if (kind === 'left' || kind === 'right' || kind === 'opposite') {
             setType(kind)
             setCount(Number(quantity))
           }

@@ -25,7 +25,9 @@ test('visual quality changes leave engineering coverage unchanged and resize the
   }))
   await page.setViewportSize({ width: 1120, height: 900 })
   await expect
-    .poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.getBoundingClientRect().width))
+    .poll(() =>
+      canvas.evaluate((element: HTMLCanvasElement) => element.getBoundingClientRect().width),
+    )
     .not.toBe(initial.rectWidth)
   const resized = await canvas.evaluate((element: HTMLCanvasElement) => ({
     rectWidth: element.getBoundingClientRect().width,
@@ -65,27 +67,41 @@ test('lost WebGL context is restored and renders again', async ({ page }) => {
   })
   await expect(alert).toBeHidden()
   await expect(page.getByTestId('scene-ready')).toBeVisible()
+  await page.screenshot({ path: 'test-results/restored-context.png' })
   await expect
     .poll(() =>
       canvas.evaluate((element: HTMLCanvasElement) => {
         const gl = element.getContext('webgl2') ?? element.getContext('webgl')
-        if (!gl || gl.isContextLost()) return 0
+        return !!gl && !gl.isContextLost()
+      }),
+    )
+    .toBe(true)
+  // Check the composited image: a non-preserved WebGL drawing buffer can be
+  // cleared after presentation even when the visible canvas has rendered.
+  await expect
+    .poll(async () => {
+      const png = await canvas.screenshot()
+      return page.evaluate(async (base64) => {
+        const image = new Image()
+        image.src = `data:image/png;base64,${base64}`
+        await image.decode()
         const copy = document.createElement('canvas')
-        copy.width = 48
-        copy.height = 48
+        copy.width = copy.height = 48
         const context = copy.getContext('2d')!
-        context.drawImage(element, 0, 0, 48, 48)
+        context.drawImage(image, 0, 0, 48, 48)
         const pixels = context.getImageData(0, 0, 48, 48).data
         const colors = new Set<string>()
         for (let index = 0; index < pixels.length; index += 4)
           colors.add(`${pixels[index]},${pixels[index + 1]},${pixels[index + 2]}`)
         return colors.size
-      }),
-    )
+      }, png.toString('base64'))
+    })
     .toBeGreaterThan(30)
 })
 
-test('unavailable WebGL shows an explanatory message instead of a blank viewport', async ({ page }) => {
+test('unavailable WebGL shows an explanatory message instead of a blank viewport', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     const getContext = HTMLCanvasElement.prototype.getContext as (
       this: HTMLCanvasElement,

@@ -7,11 +7,12 @@ import type {
   Vec3,
   VisibilityStatus,
   BarcodeSide,
+  CameraIntrinsics,
 } from '../types/config'
 import { createLayout } from '../store/defaults'
-import { calibrateScanner, missingSpecifications } from './calibration'
+import { calibrateScanner, missingSpecifications, scannerFov } from './calibration'
 import { tableOptics } from './tableOptics'
-import { resolveScanners } from './mounts'
+import { resolveScanner, resolveScanners } from './mounts'
 import {
   buildSceneGeometry,
   createGeometrySelector,
@@ -26,7 +27,6 @@ import {
   degrees,
   distance,
   dot,
-  insideFov,
   intersectSegmentBox,
   normalize,
   projectPixel,
@@ -35,7 +35,17 @@ import {
   toCamera,
 } from './math'
 
+export type GeometryStatus =
+  'VISIBLE' | 'PARTIALLY_VISIBLE' | 'OUT_OF_FOV' | 'OCCLUDED' | 'BACK_FACING' | 'UNKNOWN'
+export type GeometryResult = { status: GeometryStatus; reason: string }
+export type CriterionStatus = 'PASS' | 'FAIL' | 'UNKNOWN'
+export type OpticalResult = { status: CriterionStatus; reasons: string[] }
+export type CompatibilityResult = { status: CriterionStatus; reasons: string[] }
+
 export type PairResult = {
+  geometry: GeometryResult
+  optical: OpticalResult
+  compatibility: CompatibilityResult
   scannerId: string
   barcodeId: string
   containerId: string
@@ -98,91 +108,101 @@ export const STATUS_COLORS: Record<VisibilityStatus, string> = {
 const pixelDistance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.hypot(a.x - b.x, a.y - b.y)
 
+function category(failures: string[], unknowns: string[]): OpticalResult {
+  return {
+    status: failures.length ? 'FAIL' : unknowns.length ? 'UNKNOWN' : 'PASS',
+    reasons: [...failures, ...unknowns],
+  }
+}
+
+function updateOutcome(result: PairResult, sourceConfirmed: boolean) {
+  const disabled = result.status === 'disabled'
+  const geometryFailure =
+    result.geometry.status !== 'VISIBLE' && result.geometry.status !== 'UNKNOWN'
+  const failed =
+    disabled ||
+    geometryFailure ||
+    result.optical.status === 'FAIL' ||
+    result.compatibility.status === 'FAIL'
+  const unknown =
+    result.geometry.status === 'UNKNOWN' ||
+    result.optical.status === 'UNKNOWN' ||
+    result.compatibility.status === 'UNKNOWN' ||
+    !sourceConfirmed
+  result.geometricPass = result.geometry.status === 'VISIBLE'
+  result.verdict = failed ? 'FAIL' : unknown ? 'UNKNOWN' : 'PASS'
+  result.eligible = result.verdict === 'PASS'
+  const reasons = [
+    ...(result.geometry.status !== 'VISIBLE' ? [result.geometry.reason] : []),
+    ...result.optical.reasons,
+    ...result.compatibility.reasons,
+    ...(!sourceConfirmed
+      ? ['Паспортные данные не подтверждены: доступна только расчётная оценка']
+      : []),
+  ]
+  result.reason = disabled
+    ? 'Этикетка или сканер отключены'
+    : reasons.length
+      ? [...new Set(reasons)].join('; ')
+      : 'Все геометрические и оптические критерии соблюдены'
+}
+
 function evaluatePairCalibrated(
   source: Scanner,
   barcode: BarcodeGeometry,
   obstacles: BoxObstacle[],
   criteria: Criteria,
-  scanner: CalibratedScanner | null,
+  calibrated: CalibratedScanner | null,
 ): PairResult {
   const ppmThreshold = source.minPixelsPerModule ?? criteria.minPixelsPerModule
   const ppmThresholdAssumed = source.minPixelsPerModule === null
   const maxAngle = Math.min(criteria.maxAngle, source.maxReadAngle ?? criteria.maxAngle)
-  const knownDecoderFailure =
-    source.supportedCodes[barcode.symbology ?? 'code128'] === false ||
-    (barcode.inverted && source.supportsInverse === false)
-  if (!scanner)
-    return {
-      scannerId: source.id,
-      barcodeId: barcode.id,
-      containerId: barcode.containerId,
-      distance: distance(source.position, barcode.center),
-      angle: degrees(
-        Math.acos(
-          Math.max(
-            -1,
-            Math.min(1, dot(barcode.normal, normalize(sub(source.position, barcode.center)))),
-          ),
-        ),
-      ),
-      pixelWidth: 0,
-      pixelHeight: 0,
-      pixelsPerModule: 0,
-      pixelsPerModuleX: 0,
-      pixelsPerModuleY: 0,
-      status: source.enabled && barcode.enabled !== false ? 'unknown_optics' : 'disabled',
-      eligible: false,
-      geometricPass: false,
-      marginal: false,
-      reason:
-        source.enabled && barcode.enabled !== false
-          ? knownDecoderFailure
-            ? 'Тип или инверсия маркировки не поддерживается сканером; оптика не калибрована'
-            : 'Не заданы разрешение, поле зрения или рабочая дистанция'
-          : 'Этикетка или сканер отключены',
-      inFrame: false,
-      visibleSamples: 0,
-      projectedCorners: [],
-      projectedFramePolygon: [],
-      cameraDepth: 0,
-      frameCount: 0,
-      dataStatus: 'incomplete',
-      value: '',
-      symbology: barcode.symbology ?? 'code128',
-      verdict:
-        source.enabled && barcode.enabled !== false && !knownDecoderFailure ? 'UNKNOWN' : 'FAIL',
-      ppmThreshold,
-      ppmThresholdAssumed,
-      side: barcode.side ?? 'front',
-    }
-  const cameraCorners = barcode.corners.map((corner) => toCamera(corner, scanner))
-  const clipped = clipToFrustum(cameraCorners, scanner.horizontalFov, scanner.verticalFov)
+  const enabled = source.enabled && barcode.enabled !== false
+  const fov = calibrated ?? scannerFov(source)
+  const camera: CameraIntrinsics | null =
+    fov && source.resolutionWidth !== null && source.resolutionHeight !== null
+      ? {
+          horizontalFov: fov.horizontalFov,
+          verticalFov: fov.verticalFov,
+          resolutionWidth: source.resolutionWidth,
+          resolutionHeight: source.resolutionHeight,
+        }
+      : null
+  const cameraCorners = barcode.corners.map((corner) => toCamera(corner, source))
+  const clipped = fov ? clipToFrustum(cameraCorners, fov.horizontalFov, fov.verticalFov) : []
   const table = source.fovSource === 'table' ? tableOptics(source, cameraCorners) : null
-  const inFrame = clipped.length >= 3 && (!table || table.missing || table.intersects)
+  const inFrame = !!fov && clipped.length >= 3 && (!table || table.missing || table.intersects)
   const allInside =
-    cameraCorners.every((corner) => insideFov(corner, scanner)) && (!table || table.full)
+    !!fov &&
+    cameraCorners.every(
+      (corner) =>
+        corner.z > 0 &&
+        Math.abs(corner.x) <= corner.z * Math.tan((fov.horizontalFov * Math.PI) / 360) + 1e-9 &&
+        Math.abs(corner.y) <= corner.z * Math.tan((fov.verticalFov * Math.PI) / 360) + 1e-9,
+    ) &&
+    (!table || (!table.missing && table.full))
   const angle = degrees(
     Math.acos(
       Math.max(
         -1,
-        Math.min(1, dot(barcode.normal, normalize(sub(scanner.position, barcode.center)))),
+        Math.min(1, dot(barcode.normal, normalize(sub(source.position, barcode.center)))),
       ),
     ),
   )
-  const projectedCorners = cameraCorners.every((corner) => corner.z > 1e-5)
-    ? cameraCorners.map((corner) => projectPixel(corner, scanner))
-    : []
+  const projectedCorners =
+    camera && cameraCorners.every((corner) => corner.z > 1e-5)
+      ? cameraCorners.map((corner) => projectPixel(corner, camera))
+      : []
   const projectedFramePolygon =
-    inFrame && clipped.length >= 3
+    camera && inFrame
       ? clipped.map((point) => {
-          const pixel = projectPixel(point, scanner)
+          const pixel = projectPixel(point, camera)
           return {
-            x: Math.max(0, Math.min(scanner.resolutionWidth, pixel.x)),
-            y: Math.max(0, Math.min(scanner.resolutionHeight, pixel.y)),
+            x: Math.max(0, Math.min(camera.resolutionWidth, pixel.x)),
+            y: Math.max(0, Math.min(camera.resolutionHeight, pixel.y)),
           }
         })
       : []
-  // Use the shorter opposite edge: perspective foreshortening must not be hidden by a bounding box.
   const pixelWidth =
     projectedCorners.length === 4
       ? Math.min(
@@ -197,20 +217,24 @@ function evaluatePairCalibrated(
           pixelDistance(projectedCorners[1]!, projectedCorners[2]!),
         )
       : 0
-  const pixelsPerModuleX = minimumPixelsPerModule(
-    cameraCorners,
-    scanner,
-    barcode.width,
-    barcode.height,
-    barcode.moduleWidth,
-  )
-  const pixelsPerModuleY = minimumPixelsPerModule(
-    [cameraCorners[0]!, cameraCorners[3]!, cameraCorners[2]!, cameraCorners[1]!],
-    scanner,
-    barcode.height,
-    barcode.width,
-    barcode.moduleWidth,
-  )
+  const pixelsPerModuleX = camera
+    ? minimumPixelsPerModule(
+        cameraCorners,
+        camera,
+        barcode.width,
+        barcode.height,
+        barcode.moduleWidth,
+      )
+    : 0
+  const pixelsPerModuleY = camera
+    ? minimumPixelsPerModule(
+        [cameraCorners[0]!, cameraCorners[3]!, cameraCorners[2]!, cameraCorners[1]!],
+        camera,
+        barcode.height,
+        barcode.width,
+        barcode.moduleWidth,
+      )
+    : 0
   const matrix = barcode.symbology === 'qr' || barcode.symbology === 'datamatrix'
   const pixelsPerModule = matrix ? Math.min(pixelsPerModuleX, pixelsPerModuleY) : pixelsPerModuleX
   const samples: Vec3[] = [
@@ -220,24 +244,79 @@ function evaluatePairCalibrated(
   ]
   const blockers = obstacles.filter(
     (obstacle) =>
-      obstacle.id !== barcode.containerId &&
-      obstacle.id !== `container:${barcode.containerId}` &&
-      obstacle.id !== `stand:${scanner.mountId}` &&
-      obstacle.id !== `stand-base:${scanner.mountId}`,
+      obstacle.id !== `scanner:${source.id}` &&
+      obstacle.id !== `bracket:${source.id}` &&
+      obstacle.id !== `mount:${source.id}` &&
+      obstacle.id !== `stand:${source.mountId}` &&
+      obstacle.id !== `stand-base:${source.mountId}`,
   )
   const blockerCounts = new Map<string, number>()
   let visibleSamples = 0
   for (const point of samples) {
     const blocker = blockers.find((obstacle) =>
-      intersectSegmentBox(scanner.position, point, obstacle),
+      intersectSegmentBox(source.position, point, obstacle),
     )
     if (blocker) blockerCounts.set(blocker.id, (blockerCounts.get(blocker.id) ?? 0) + 1)
     else visibleSamples += 1
   }
-  const distances = barcode.corners.map((corner) => distance(scanner.position, corner))
+  const obstacleDescription = [...blockerCounts]
+    .map(([id, count]) => {
+      const type = id.startsWith('scanner:')
+        ? 'корпус сканера'
+        : id.startsWith('bracket:')
+          ? 'кронштейн сканера'
+          : id.startsWith('mount:')
+            ? 'основание сканера'
+            : id.startsWith('container:')
+              ? 'контейнер'
+              : id.startsWith('forklift:')
+                ? 'погрузчик'
+                : id.startsWith('stand-base:')
+                  ? 'основание стойки'
+                  : id.startsWith('stand:')
+                    ? 'стойка'
+                    : 'объект'
+      return `${type} ${id.slice(id.indexOf(':') + 1)} (${count} луч.)`
+    })
+    .join(', ')
+  let geometry: GeometryResult
+  if (!enabled) geometry = { status: 'UNKNOWN', reason: 'Этикетка или сканер отключены' }
+  else if (angle >= 90)
+    geometry = {
+      status: 'BACK_FACING',
+      reason: 'Поверхность этикетки отвернута от сканера; чтение с обратной стороны невозможно',
+    }
+  else if (visibleSamples === 0)
+    geometry = {
+      status: 'OCCLUDED',
+      reason: `Все 9 контрольных лучей перекрыты: ${obstacleDescription || 'геометрия сцены'}`,
+    }
+  else if (!fov || table?.missing)
+    geometry = {
+      status: 'UNKNOWN',
+      reason: table?.missing
+        ? 'Неизвестно паспортное поле зрения на дистанции всей этикетки'
+        : 'Неизвестно поле зрения выбранного источника FOV',
+    }
+  else if (!inFrame)
+    geometry = { status: 'OUT_OF_FOV', reason: 'Площадь кода не пересекает поле зрения' }
+  else if (!allInside || visibleSamples < samples.length || !barcode.surfaceFits)
+    geometry = {
+      status: 'PARTIALLY_VISIBLE',
+      reason: !barcode.surfaceFits
+        ? 'Код или его защитное поле выходит за край контейнера'
+        : !allInside
+          ? source.fovSource === 'table'
+            ? 'Площадь кода выходит за паспортное поле зрения на одной из глубин'
+            : 'Один или несколько углов кода вне поля зрения'
+          : `Открыто ${visibleSamples} из 9 контрольных лучей; перекрытия: ${obstacleDescription}`,
+    }
+  else geometry = { status: 'VISIBLE', reason: 'Вся маркировка в поле зрения; перекрытий нет' }
+
+  const distances = barcode.corners.map((corner) => distance(source.position, corner))
   const u = normalize(sub(barcode.corners[1], barcode.corners[0]))
   const v = normalize(sub(barcode.corners[3], barcode.corners[0]))
-  const toScanner = sub(scanner.position, barcode.center)
+  const toScanner = sub(source.position, barcode.center)
   const closestPoint = add(
     barcode.center,
     add(
@@ -245,171 +324,149 @@ function evaluatePairCalibrated(
       scale(v, Math.max(-barcode.height / 2, Math.min(barcode.height / 2, dot(toScanner, v)))),
     ),
   )
-  const nearestDistance = distance(scanner.position, closestPoint)
+  const nearestDistance = distance(source.position, closestPoint)
   const farthestDistance = Math.max(...distances)
-  const obstacleDescription = () =>
-    [...blockerCounts]
-      .map(([id, count]) => {
-        const type = id.startsWith('container:')
-          ? 'контейнер'
-          : id.startsWith('forklift:')
-            ? 'погрузчик'
-            : id.startsWith('stand-base:')
-              ? 'основание стойки'
-              : id.startsWith('stand:')
-                ? 'стойка'
-                : 'объект'
-        return `${type} ${id.slice(id.indexOf(':') + 1)} (${count} луч.)`
-      })
-      .join(', ')
-  const moduleMinimum = Math.max(source.minModuleWidth ?? 0, table?.minModule ?? 0)
   const nearDepth = Math.min(...cameraCorners.map((corner) => corner.z))
   const farDepth = Math.max(...cameraCorners.map((corner) => corner.z))
-  let status: VisibilityStatus = 'visible'
-  let reason = 'Все геометрические и оптические критерии соблюдены'
-  if (barcode.enabled === false || !scanner.enabled) {
-    status = 'disabled'
-    reason = 'Этикетка или сканер отключены'
-  } else if (barcode.marking && !barcode.marking.valid) {
-    status = 'invalid_marking'
-    reason = barcode.marking.error ?? 'Маркировка не проходит проверку'
-  } else if (!inFrame) {
-    status = 'out_of_fov'
-    reason = 'Площадь кода не пересекает поле зрения'
-  } else if (angle > maxAngle) {
-    status = 'invalid_angle'
-    reason = `Угол ${angle.toFixed(1)}° превышает допустимые ${maxAngle.toFixed(1)}°`
-  } else if (visibleSamples === 0) {
-    status = 'occluded'
-    reason = `Все 9 контрольных лучей перекрыты: ${obstacleDescription() || 'геометрия сцены'}`
-  } else if (!allInside || visibleSamples < samples.length || !barcode.surfaceFits) {
-    status = 'partially_visible'
-    reason = !barcode.surfaceFits
-      ? 'Код или его защитное поле выходит за край контейнера'
-      : !allInside
-        ? source.fovSource === 'table'
-          ? 'Площадь кода выходит за паспортное поле зрения на одной из глубин'
-          : 'Один или несколько углов кода вне поля зрения'
-        : visibleSamples < samples.length
-          ? `Открыто ${visibleSamples} из 9 контрольных лучей; перекрытия: ${obstacleDescription()}`
-          : `Открыто ${visibleSamples} из 9 контрольных лучей`
-  } else if (nearestDistance < scanner.minDistance || farthestDistance > scanner.maxDistance) {
-    status = 'out_of_distance'
-    const violations = [
-      ...(nearestDistance < scanner.minDistance ? ['слишком близко'] : []),
-      ...(farthestDistance > scanner.maxDistance ? ['слишком далеко'] : []),
+  const opticalFailures: string[] = []
+  const opticalUnknowns = missingSpecifications(source, { near: nearDepth, far: farDepth }).map(
+    (field) => `Нет паспортных данных: ${field}`,
+  )
+  let opticalFailureStatus: VisibilityStatus | undefined
+  const failOptics = (status: VisibilityStatus, reason: string) => {
+    opticalFailures.push(reason)
+    opticalFailureStatus ??= status
+  }
+  if (barcode.marking && !barcode.marking.valid)
+    failOptics('invalid_marking', barcode.marking.error ?? 'Маркировка не проходит проверку')
+  if (
+    (source.minDistance !== null && nearestDistance < source.minDistance) ||
+    (source.maxDistance !== null && farthestDistance > source.maxDistance)
+  ) {
+    const limits = [
+      ...(source.minDistance !== null
+        ? [`минимум ${(source.minDistance * 1000).toFixed(1)} мм`]
+        : []),
+      ...(source.maxDistance !== null
+        ? [`максимум ${(source.maxDistance * 1000).toFixed(1)} мм`]
+        : []),
     ]
-    reason = `Дистанция до площади ${(nearestDistance * 1000).toFixed(
-      1,
-    )}–${(farthestDistance * 1000).toFixed(1)} мм; допустимо ${(scanner.minDistance * 1000).toFixed(
-      1,
-    )}–${(scanner.maxDistance * 1000).toFixed(1)} мм (${violations.join('; ')})`
-  } else if (
+    failOptics(
+      'out_of_distance',
+      `Дистанция до площади ${(nearestDistance * 1000).toFixed(1)}–${(farthestDistance * 1000).toFixed(1)} мм вне допустимой (${limits.join('; ')})`,
+    )
+  }
+  if (
     (source.depthOfFieldNear !== null && nearDepth < source.depthOfFieldNear) ||
     (source.depthOfFieldFar !== null && farDepth > source.depthOfFieldFar)
-  ) {
-    status = 'out_of_focus'
-    const focusViolations = [
-      ...(source.depthOfFieldNear !== null && nearDepth < source.depthOfFieldNear
-        ? ['ближе ближней границы']
-        : []),
-      ...(source.depthOfFieldFar !== null && farDepth > source.depthOfFieldFar
-        ? ['дальше дальней границы']
-        : []),
-    ]
-    reason = `Глубина резкости: участок кода ${(nearDepth * 1000).toFixed(1)}–${(
-      farDepth * 1000
-    ).toFixed(1)} мм; паспортная ГРИП ${
-      source.depthOfFieldNear === null
-        ? 'не задана'
-        : `${(source.depthOfFieldNear * 1000).toFixed(1)} мм`
-    }–${
-      source.depthOfFieldFar === null
-        ? 'не задана'
-        : `${(source.depthOfFieldFar * 1000).toFixed(1)} мм`
-    } (${focusViolations.join('; ')})`
-  } else if (barcode.moduleWidth + 1e-10 < moduleMinimum) {
-    status = 'module_too_small'
-    reason = `Штрих ${(barcode.moduleWidth * 1000).toFixed(3)} мм меньше паспортного минимума ${(moduleMinimum * 1000).toFixed(3)} мм`
-  } else if (pixelsPerModule < ppmThreshold || pixelHeight < criteria.minPixelHeight) {
-    status = 'too_small'
-    reason = `${pixelsPerModule.toFixed(2)} px/модуль при минимуме ${ppmThreshold.toFixed(2)}${ppmThresholdAssumed ? ' (инженерное допущение)' : ''}; высота ${pixelHeight.toFixed(0)} px при минимуме ${criteria.minPixelHeight.toFixed(0)} px`
-  }
-  const marginal =
-    status === 'visible' &&
-    (pixelsPerModule < ppmThreshold * 1.15 ||
-      angle > maxAngle * 0.85 ||
-      farthestDistance > scanner.maxDistance * 0.9 ||
-      nearestDistance < scanner.minDistance * 1.1)
-  const geometricPass = status === 'visible'
-  const missing = missingSpecifications(source)
-  if (table?.missing) missing.push('паспортная таблица на дистанции всей этикетки')
-  const sourceConfirmed = source.dataSource === 'datasheet' && !!source.datasheetReference.trim()
-  const dataStatus = missing.length ? 'incomplete' : sourceConfirmed ? 'confirmed' : 'unverified'
+  )
+    failOptics(
+      'out_of_focus',
+      `Глубина резкости: участок кода ${(nearDepth * 1000).toFixed(1)}–${(farDepth * 1000).toFixed(1)} мм; паспортная ГРИП ${source.depthOfFieldNear === null ? 'неизвестна' : `${(source.depthOfFieldNear * 1000).toFixed(1)} мм`}–${source.depthOfFieldFar === null ? 'неизвестна' : `${(source.depthOfFieldFar * 1000).toFixed(1)} мм`}`,
+    )
+  if (angle > maxAngle)
+    failOptics(
+      'invalid_angle',
+      `Угол ${angle.toFixed(1)}° превышает допустимые ${maxAngle.toFixed(1)}°`,
+    )
+  const moduleMinimum = Math.max(source.minModuleWidth ?? 0, table?.minModule ?? 0)
+  if (barcode.moduleWidth + 1e-10 < moduleMinimum)
+    failOptics(
+      'module_too_small',
+      `Штрих ${(barcode.moduleWidth * 1000).toFixed(3)} мм меньше паспортного минимума ${(moduleMinimum * 1000).toFixed(3)} мм`,
+    )
+  if (table?.missing)
+    opticalUnknowns.push('Нет паспортных данных: таблица FOV на дистанции всей этикетки')
+  if (camera && (pixelsPerModule < ppmThreshold || pixelHeight < criteria.minPixelHeight))
+    failOptics(
+      'too_small',
+      `${pixelsPerModule.toFixed(2)} px/модуль при минимуме ${ppmThreshold.toFixed(2)}${ppmThresholdAssumed ? ' (инженерное допущение)' : ''}; высота ${pixelHeight.toFixed(0)} px при минимуме ${criteria.minPixelHeight.toFixed(0)} px`,
+    )
+  const optical = category(opticalFailures, opticalUnknowns)
+
+  const compatibilityFailures: string[] = []
+  const compatibilityUnknowns: string[] = []
   const capability = source.supportedCodes[barcode.symbology ?? 'code128']
-  let eligible = geometricPass
-  if (eligible && missing.length) {
-    eligible = false
-    reason = `Нет паспортных данных: ${missing.join(', ')}`
-  } else if (eligible && !sourceConfirmed) {
-    eligible = false
-    reason = 'Паспортные данные не подтверждены: доступна только геометрическая оценка'
-  } else if (eligible && capability !== true) {
-    eligible = false
-    reason =
-      capability === false
-        ? 'Тип маркировки не поддерживается сканером'
-        : 'Поддержка типа маркировки неизвестна'
-  } else if (eligible && barcode.inverted && source.supportsInverse !== true) {
-    eligible = false
-    reason = 'Инверсные коды не поддерживаются или поддержка неизвестна'
+  if (capability === false) compatibilityFailures.push('Тип маркировки не поддерживается сканером')
+  else if (capability !== true)
+    compatibilityUnknowns.push('Поддержка используемого типа маркировки неизвестна')
+  if (barcode.inverted) {
+    if (source.supportsInverse === false)
+      compatibilityFailures.push('Инверсная маркировка не поддерживается сканером')
+    else if (source.supportsInverse !== true)
+      compatibilityUnknowns.push('Поддержка инверсной маркировки неизвестна')
   }
-  if (geometricPass && knownDecoderFailure) {
-    eligible = false
-    reason =
-      capability === false
-        ? 'Тип маркировки не поддерживается сканером'
-        : 'Инверсная маркировка не поддерживается сканером'
+  const compatibility = category(compatibilityFailures, compatibilityUnknowns)
+  const sourceConfirmed = source.dataSource === 'datasheet' && !!source.datasheetReference.trim()
+  const dataStatus =
+    opticalUnknowns.length || compatibilityUnknowns.length
+      ? 'incomplete'
+      : sourceConfirmed
+        ? 'confirmed'
+        : 'unverified'
+  const geometryLegacy: Record<GeometryStatus, VisibilityStatus> = {
+    VISIBLE: 'visible',
+    PARTIALLY_VISIBLE: 'partially_visible',
+    OUT_OF_FOV: 'out_of_fov',
+    OCCLUDED: 'occluded',
+    BACK_FACING: 'invalid_angle',
+    UNKNOWN: 'unknown_optics',
   }
-  return {
-    scannerId: scanner.id,
+  const status: VisibilityStatus = !enabled
+    ? 'disabled'
+    : geometry.status !== 'VISIBLE'
+      ? geometryLegacy[geometry.status]
+      : (opticalFailureStatus ?? (optical.status === 'UNKNOWN' ? 'unknown_optics' : 'visible'))
+  const result: PairResult = {
+    scannerId: source.id,
     barcodeId: barcode.id,
     containerId: barcode.containerId,
-    distance: distance(scanner.position, barcode.center),
+    geometry,
+    optical,
+    compatibility,
+    distance: distance(source.position, barcode.center),
     angle,
     pixelWidth,
     pixelHeight,
     pixelsPerModule,
     status,
-    eligible,
-    geometricPass,
+    eligible: false,
+    geometricPass: geometry.status === 'VISIBLE',
     dataStatus,
     pixelsPerModuleX,
     pixelsPerModuleY,
     value: '',
     symbology: barcode.symbology ?? 'code128',
-    marginal,
-    reason,
+    marginal:
+      geometry.status === 'VISIBLE' &&
+      optical.status === 'PASS' &&
+      (pixelsPerModule < ppmThreshold * 1.15 ||
+        angle > maxAngle * 0.85 ||
+        (source.maxDistance !== null && farthestDistance > source.maxDistance * 0.9) ||
+        (source.minDistance !== null && nearestDistance < source.minDistance * 1.1)),
+    reason: '',
     inFrame,
     visibleSamples,
     projectedCorners,
     projectedFramePolygon,
-    cameraDepth: toCamera(barcode.center, scanner).z,
+    cameraDepth: toCamera(barcode.center, source).z,
     frameCount: 0,
-    verdict: eligible ? 'PASS' : !geometricPass || knownDecoderFailure ? 'FAIL' : 'UNKNOWN',
+    verdict: 'UNKNOWN',
     ppmThreshold,
     ppmThresholdAssumed,
     side: barcode.side ?? 'front',
   }
+  updateOutcome(result, sourceConfirmed)
+  return result
 }
-
 export function evaluatePair(
   source: Scanner,
   barcode: BarcodeGeometry,
   obstacles: BoxObstacle[],
   criteria: Criteria,
 ): PairResult {
-  return evaluatePairCalibrated(source, barcode, obstacles, criteria, calibrateScanner(source))
+  const scanner = resolveScanner(source, [])
+  return evaluatePairCalibrated(scanner, barcode, obstacles, criteria, calibrateScanner(scanner))
 }
 
 type PairEvaluator = (
@@ -437,38 +494,43 @@ function evaluateSceneWith(
     )
     const frameCount = results.filter(
       (result) =>
-        result.inFrame &&
+        (result.geometry.status === 'VISIBLE' || result.geometry.status === 'PARTIALLY_VISIBLE') &&
         result.visibleSamples > 0 &&
         result.angle < 90 &&
         labels.get(result.barcodeId)?.enabled,
     ).length
-    const capacity =
-      scanner.supportsMulticode === true
-        ? scanner.maxCodes
-        : scanner.supportsMulticode === false
-          ? 1
-          : null
     for (const result of results) {
       result.value = labels.get(result.barcodeId)?.value ?? ''
       result.frameCount = frameCount
-      if (!scanner.enabled) {
-        result.eligible = false
-        result.geometricPass = false
-        result.reason = 'Сканер отключён'
-        result.status = 'disabled'
-        result.verdict = 'FAIL'
-      } else if (result.geometricPass && (capacity === null || frameCount > capacity)) {
-        result.eligible = false
-        const capacityReason =
-          capacity === null
-            ? 'Паспортные данные MultiCode или лимита кодов неизвестны'
-            : `${frameCount} этикеток в кадре при лимите MultiCode ${capacity}; считывание всего кадра не гарантируется`
-        if (result.verdict === 'FAIL') result.reason += `; ${capacityReason}`
-        else {
-          result.verdict = capacity === null ? 'UNKNOWN' : 'FAIL'
-          result.reason = capacityReason
+      if (scanner.enabled && result.status !== 'disabled' && frameCount > 1) {
+        const failures: string[] = []
+        const unknowns: string[] = []
+        if (scanner.supportsMulticode === false)
+          failures.push(`${frameCount} этикеток в кадре; MultiCode не поддерживается (лимит 1)`)
+        else if (scanner.supportsMulticode === null)
+          unknowns.push('Паспортная поддержка MultiCode для нескольких этикеток в кадре неизвестна')
+        if (scanner.maxCodes !== null && frameCount > scanner.maxCodes)
+          failures.push(
+            `${frameCount} этикеток в кадре при лимите MultiCode ${scanner.maxCodes}; считывание всего кадра не гарантируется`,
+          )
+        else if (scanner.maxCodes === null && scanner.supportsMulticode !== false)
+          unknowns.push('Паспортный лимит кодов в кадре неизвестен')
+        const frameCompatibility = category(failures, unknowns)
+        result.compatibility = {
+          status:
+            result.compatibility.status === 'FAIL' || frameCompatibility.status === 'FAIL'
+              ? 'FAIL'
+              : result.compatibility.status === 'UNKNOWN' || frameCompatibility.status === 'UNKNOWN'
+                ? 'UNKNOWN'
+                : 'PASS',
+          reasons: [...result.compatibility.reasons, ...frameCompatibility.reasons],
         }
+        if (unknowns.length) result.dataStatus = 'incomplete'
       }
+      updateOutcome(
+        result,
+        scanner.dataSource === 'datasheet' && !!scanner.datasheetReference.trim(),
+      )
     }
     return results
   })
@@ -591,7 +653,7 @@ export function summarize(
       ...new Set(pairs.filter((result) => result.eligible).map((result) => result.scannerId)),
     ]
     const sideA = pairs
-      .filter((pair) => pair.eligible && pair.side === 'front')
+      .filter((pair) => pair.eligible && pair.side === 'left')
       .map((pair) => pair.scannerId)
     const sideB = pairs
       .filter((pair) => pair.eligible && pair.side === 'right')
@@ -602,7 +664,7 @@ export function summarize(
       scannerIds,
       covered: scannerIds.length > 0,
       redundant: scannerIds.length >= redundancyTarget,
-      geometricCovered: pairs.some((result) => result.geometricPass),
+      geometricCovered: pairs.some((result) => result.geometry.status === 'VISIBLE'),
       twoSideRedundant,
     }
   })
@@ -651,7 +713,7 @@ export function aggregateContainerResults(
           .map((pair) => pair.scannerId),
       ),
     ]
-    const sideAScanners = sideScanners('front'),
+    const sideAScanners = sideScanners('left'),
       sideBScanners = sideScanners('right')
     const twoSideRedundant = sideAScanners.some((a) => sideBScanners.some((b) => b !== a))
     return {
@@ -662,7 +724,7 @@ export function aggregateContainerResults(
       scannerIds,
       covered: scannerIds.length > 0,
       redundant: scannerIds.length >= config.criteria.redundancyTarget,
-      geometricCovered: pairs.some((result) => result.geometricPass),
+      geometricCovered: pairs.some((result) => result.geometry.status === 'VISIBLE'),
       redundancyTarget: config.criteria.redundancyTarget,
       sideA: sideAScanners.length > 0,
       sideB: sideBScanners.length > 0,
@@ -679,7 +741,7 @@ export function comparePresets(
   config: SceneConfig,
   template?: Scanner,
   counts: number[] = [config.scanners.length],
-  layout: import('../types/config').LayoutKind = 'front',
+  layout: import('../types/config').LayoutKind = 'left',
 ) {
   return [...new Set(counts)].map((count) => {
     const preset = {

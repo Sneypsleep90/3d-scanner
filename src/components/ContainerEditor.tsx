@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Box, Copy, Layers3, Plus, Trash2 } from 'lucide-react'
+import { Box, Layers3 } from 'lucide-react'
 import { useSceneStore } from '../store/sceneStore'
 import { metres, NumberField, TextField } from './ui'
 
@@ -8,9 +8,6 @@ export function ContainerEditor({ id }: { id: string }) {
     state.config.containers.items.find((container) => container.id === id),
   )
   const update = useSceneStore((state) => state.updateContainerItem)
-  const duplicate = useSceneStore((state) => state.duplicateContainer)
-  const remove = useSceneStore((state) => state.removeContainer)
-  const addBarcode = useSceneStore((state) => state.addBarcode)
   if (!item)
     return <p className="helper-text">Контейнер удалён. Выберите другой объект в дереве.</p>
   return (
@@ -34,7 +31,7 @@ export function ContainerEditor({ id }: { id: string }) {
         ID уникален. При его изменении все этикетки остаются на этом контейнере.
       </p>
       <fieldset className="editor-fieldset">
-        <legend>Индивидуальные размеры</legend>
+        <legend>Размеры всех трёх контейнеров</legend>
         <NumberField
           label="Ширина"
           ariaLabel="Ширина выбранного контейнера"
@@ -86,27 +83,9 @@ export function ContainerEditor({ id }: { id: string }) {
         />
         <p className="helper-text">
           Y — высота центра над вилами, без высоты подъёма вил. X / Z и поворот заданы относительно
-          погрузчика. Размеры и положение соседних контейнеров не меняются.
+          погрузчика. Положение соседних контейнеров не меняется; габариты общие для всех трёх.
         </p>
       </fieldset>
-      <button type="button" className="editor-action" onClick={() => addBarcode(id)}>
-        <Plus size={14} aria-hidden="true" />
-        Добавить этикетку на контейнер
-      </button>
-      <div className="editor-action-group" aria-label="Действия с контейнером">
-        <button type="button" className="editor-action" onClick={() => duplicate(id)}>
-          <Copy size={14} aria-hidden="true" />
-          Дублировать контейнер
-        </button>
-        <button type="button" className="editor-action is-destructive" onClick={() => remove(id)}>
-          <Trash2 size={14} aria-hidden="true" />
-          Удалить контейнер
-        </button>
-      </div>
-      <p className="helper-text">
-        Копия создаётся рядом вместе с этикетками: содержимое сохраняется, все ID новые. При
-        удалении контейнера удаляются только его этикетки.
-      </p>
     </>
   )
 }
@@ -128,8 +107,7 @@ export function ContainerGroupEditor() {
   return (
     <>
       <p className="helper-text">
-        Каждый контейнер имеет собственные размеры и положение. Выберите его в дереве для точной
-        настройки.
+        Три контейнера имеют одинаковые размеры. Положения и повороты настраиваются отдельно.
       </p>
       <fieldset className="editor-fieldset">
         <legend>Размеры для всех контейнеров</legend>
@@ -175,7 +153,7 @@ export function ContainerGroupEditor() {
           Применить размеры ко всем
         </button>
         <p id="container-sizes-help" className="helper-text">
-          Применяет три размера ко всем существующим контейнерам и задаёт их для новых. Сохраняет
+          Применяет три размера ко всем существующим контейнерам при сохранении количества. Сохраняет
           ID, имена, позиции, повороты и этикетки.
         </p>
       </fieldset>
@@ -221,11 +199,11 @@ export function ContainerGroupEditor() {
       </button>
       <p id="restack-containers-help" className="helper-text">
         Ставит контейнеры над вилами по порядку дерева, с указанным зазором и смещением стопки;
-        повороты обнуляются. Индивидуальные размеры и этикетки сохраняются. Изменение зазора само по
+        повороты обнуляются. Размеры всех трёх контейнеров и этикетки сохраняются. Изменение зазора само по
         себе не перемещает контейнеры.
       </p>
       <button className="editor-action" onClick={() => openMarkingEditor(true)}>
-        Штрихкоды · общий шаблон А/Б
+        Штрихкоды · общий шаблон LEFT/RIGHT
       </button>
     </>
   )

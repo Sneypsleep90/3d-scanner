@@ -1,0 +1,468 @@
+/* The scene owns the workspace; controls and summaries stay outside its image. */
+.app-shell {
+  --border: #e2e7ec;
+}
+.app-shell .app-header {
+  height: 50px;
+  padding: 0 18px;
+  gap: 24px;
+}
+.app-shell .brand {
+  font-size: 21px;
+}
+.app-shell .brand-caption,
+.app-shell .brand-divider,
+.app-shell .avatar,
+.app-shell .local-badge {
+  display: none;
+}
+.app-shell .main-nav {
+  gap: 18px;
+}
+.app-shell .main-nav button {
+  font-size: 11px;
+}
+.app-shell .app-main {
+  max-width: none;
+  padding: 10px 14px;
+}
+.app-shell .editor-actions {
+  border: 1px solid var(--border);
+  border-radius: 9px 9px 0 0;
+  gap: 4px;
+  padding: 7px 10px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.app-shell .editor-actions > * {
+  flex-shrink: 0;
+}
+.app-shell .editor-actions .icon-button,
+.app-shell .editor-actions .primary-button {
+  width: 31px;
+  min-width: 31px;
+  height: 31px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-shell .editor-actions > select {
+  font-size: 10px;
+  background: #f7f9fb;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 7px 4px;
+  max-width: 132px;
+}
+.app-shell .quick-variants {
+  margin-left: auto;
+}
+.app-shell .quick-variants > span {
+  display: none;
+}
+.app-shell .quick-variants select {
+  max-width: 160px;
+}
+.app-shell .workspace {
+  grid-template-columns: 220px minmax(0, 1fr) 310px;
+  height: max(540px, calc(100dvh - 232px));
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+.app-shell .left-panel,
+.app-shell .right-panel {
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  max-height: none;
+  overflow-y: auto;
+}
+.app-shell .object-tree {
+  flex: 1;
+}
+.app-shell .panel-heading {
+  min-height: 39px;
+}
+.app-shell .tree-row {
+  padding-block: 6px;
+}
+.app-shell .tree-object-name small {
+  font-size: 9px;
+}
+.app-shell .scene-add-actions {
+  padding: 7px;
+  gap: 3px;
+}
+.app-shell .scene-add-actions .add-object {
+  font-size: 9px;
+}
+.app-shell .unit-note {
+  display: none;
+}
+.app-shell .viewport-section {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.app-shell .viewport-toolbar {
+  position: static;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 3px 8px;
+  justify-content: flex-end;
+  background: #f5f7fa;
+}
+.app-shell .analysis-controls {
+  position: static;
+  transform: none;
+  max-width: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 6px 9px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  background: #f5f7fa;
+}
+.app-shell .analysis-mode {
+  font-size: 10px;
+}
+.app-shell .analysis-mode select {
+  max-width: 158px;
+}
+.app-shell .scene-canvas {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 300px;
+}
+.app-shell .scene-canvas > div {
+  position: absolute !important;
+  inset: 0;
+}
+.app-shell .scene-topline {
+  top: auto;
+  left: auto;
+  right: 10px;
+  bottom: 10px;
+  width: auto;
+}
+.app-shell .scene-coordinate,
+.app-shell .scene-bottomline {
+  display: none;
+}
+.app-shell .scene-live-badge {
+  padding: 3px 7px;
+  font-size: 9px;
+  background: #ffffffa8;
+}
+.app-shell .analysis-tooltip {
+  top: 98px;
+  max-width: 245px;
+  padding: 7px 9px;
+  font-size: 10px;
+}
+.app-shell .compact-summary {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-top: 0;
+  background: #fff;
+  padding: 10px 14px;
+}
+.app-shell .compact-summary > span {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  font-size: 10px;
+  color: #748397;
+}
+.app-shell .compact-summary strong {
+  color: #263c50;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell .compact-summary small {
+  color: #748397;
+  font-size: 10px;
+}
+.app-shell .workspace-details {
+  border: 1px solid var(--border);
+  border-top: 0;
+  background: #fff;
+}
+.app-shell .workspace-details > summary {
+  cursor: pointer;
+  padding: 8px 14px;
+  color: #5a6e85;
+  font-size: 11px;
+}
+.app-shell .workspace-details > summary:hover {
+  background: #f7f9fc;
+}
+.app-shell .workspace-details .configuration-insight {
+  border: 0;
+  margin: 0;
+}
+.app-shell .app-footer {
+  margin-top: 8px;
+  padding: 0 2px;
+  min-height: 24px;
+  font-size: 10px;
+}
+.app-shell .scanner-identity {
+  padding: 11px 12px;
+}
+.app-shell .scanner-identity h3 {
+  font-size: 13px;
+}
+.app-shell .profile-fields {
+  padding: 8px 12px;
+}
+.app-shell .data-assessment {
+  font-size: 10px;
+  margin: 4px 0 0;
+}
+.app-shell .scanner-optical-summary {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 5px 12px 9px;
+  font-size: 10px;
+  color: #728297;
+}
+.app-shell .mount-controls {
+  padding: 10px 12px 0;
+}
+.app-shell .mount-controls .panel-section {
+  border-inline: 0;
+}
+.app-shell .mount-part-switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 6px;
+  background: #edf1f6;
+  margin-bottom: 10px;
+}
+.app-shell .mount-part-switch button {
+  flex: 1;
+  padding: 6px 2px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.app-shell .mount-part-switch button[aria-pressed='true'] {
+  background: #fff;
+  color: #3564eb;
+  box-shadow: 0 1px 3px #25334418;
+}
+.app-shell .placement-shortcuts {
+  padding: 8px 12px;
+}
+.app-shell [role='tabpanel'] > .select-field {
+  margin: 0 12px 9px;
+}
+.app-shell [role='tabpanel'] > .aim-button {
+  width: calc(100% - 24px);
+  margin: 0 12px 10px;
+}
+.app-shell .mount-controls .quick-actions {
+  gap: 5px;
+}
+.app-shell .mount-controls .text-button {
+  font-size: 10px;
+}
+.scanner-picker {
+  border: 1px solid #dfe5ec;
+  border-radius: 12px;
+  padding: 22px;
+  width: min(390px, calc(100vw - 28px));
+  color: #263c50;
+  box-shadow: 0 20px 80px #17304940;
+}
+.scanner-picker::backdrop {
+  background: #14283d55;
+}
+.picker-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.picker-heading h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.scanner-picker p {
+  color: #748397;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 16px 0;
+}
+@media (min-width: 1800px) {
+  .app-shell .workspace {
+    grid-template-columns: 240px minmax(0, 1fr) 330px;
+  }
+}
+@media (max-width: 1100px) {
+  .app-shell .workspace {
+    grid-template-columns: 185px minmax(0, 1fr) 280px;
+  }
+  .app-shell .main-nav {
+    gap: 10px;
+  }
+  .app-shell .compact-summary {
+    gap: 12px;
+  }
+}
+@media (max-width: 800px) {
+  .app-shell .app-header {
+    padding: 0 10px;
+    gap: 14px;
+  }
+  .app-shell .main-nav {
+    overflow-x: auto;
+  }
+  .app-shell .main-nav button {
+    font-size: 10px;
+  }
+  .app-shell .header-right {
+    display: none;
+  }
+  .app-shell .workspace {
+    grid-template-columns: 175px minmax(0, 1fr);
+    height: auto;
+    overflow: visible;
+  }
+  .app-shell .left-panel {
+    height: 540px;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .app-shell .viewport-section {
+    grid-column: 2;
+    grid-row: 1;
+    height: 540px;
+  }
+  .app-shell .right-panel {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: auto;
+    max-height: 560px;
+    border-top: 1px solid var(--border);
+  }
+  .app-shell .compact-summary {
+    gap: 9px 18px;
+  }
+  .app-shell .app-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+@media (max-width: 560px) {
+  .app-shell .app-main {
+    padding: 7px;
+  }
+  .app-shell .app-header {
+    height: auto;
+    min-height: 45px;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    padding-block: 6px;
+  }
+  .app-shell .brand {
+    font-size: 18px;
+  }
+  .app-shell .main-nav {
+    flex: 1;
+  }
+  .app-shell .main-nav button {
+    padding: 6px 0;
+  }
+  .app-shell .workspace {
+    display: flex;
+    flex-direction: column;
+  }
+  .app-shell .viewport-section {
+    order: 0;
+    height: 470px;
+    flex: none;
+  }
+  .app-shell .left-panel {
+    order: 1;
+    height: 220px;
+    flex: none;
+    border-top: 1px solid var(--border);
+  }
+  .app-shell .right-panel {
+    order: 2;
+    max-height: 560px;
+    flex: none;
+  }
+  .app-shell .viewport-toolbar {
+    justify-content: flex-start;
+  }
+  .app-shell .compact-summary {
+    gap: 10px 15px;
+    padding: 10px;
+  }
+  .app-shell .compact-summary > span {
+    flex: 1 1 42%;
+  }
+  .app-shell .quick-variants {
+    display: none;
+  }
+}
+.app-shell .compact-container-strip {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  margin-left: auto;
+}
+.app-shell .compact-container-strip button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 7px;
+  font-size: 9px;
+}
+.app-shell .compact-container-strip button strong {
+  font-size: 10px;
+}
+.app-shell .compact-container-strip button > span {
+  white-space: nowrap;
+}
+.app-shell .scanner-power {
+  flex: 0 0 20px;
+  display: flex;
+  justify-content: center;
+  padding: 5px 0;
+  color: #a4afbb;
+}
+.app-shell .scanner-power[aria-pressed='true'] {
+  color: #51937c;
+}
+.app-shell .configuration-actions {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  flex-wrap: wrap;
+}
+@media (max-width: 1400px) {
+  .app-shell .compact-container-strip {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}

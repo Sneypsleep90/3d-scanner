@@ -1,7 +1,7 @@
 ﻿import { describe, expect, it } from 'vitest'
 import { createGeometrySelector } from '../src/engine/geometry'
 import { createSceneEvaluator, evaluateScene } from '../src/engine/visibility'
-import { createScanner } from '../src/store/defaults'
+import { createDefaultConfig, createScanner } from '../src/store/defaults'
 import { useSceneStore } from '../src/store/sceneStore'
 import { createFixtureConfig } from './fixtures/scenes'
 
@@ -103,6 +103,8 @@ describe('incremental scene calculations', () => {
         yaw: 0,
         pitch: 0,
         roll: 0,
+        bracketOffset: { x: 0, y: 0, z: 0 },
+        opticalOffset: { x: 0, y: 0, z: 0 },
         dataSource: 'datasheet',
         datasheetReference: 'test fixture',
         maxCodes: 1,
@@ -122,7 +124,7 @@ describe('incremental scene calculations', () => {
     expect(evaluate(next)[0]!.eligible).toBe(true)
 
     const store = useSceneStore.getState()
-    store.load(createFixtureConfig())
+    store.load(createDefaultConfig())
     let config = useSceneStore.getState().config
     const scanner = config.scanners[0]!
     const stand = config.stands.find((item) => item.id === scanner.mountId)!
@@ -141,7 +143,7 @@ describe('incremental scene calculations', () => {
 
   it('retains unchanged validated branches when a scanner moves', () => {
     const store = useSceneStore.getState()
-    store.load(createFixtureConfig())
+    store.load(createDefaultConfig())
     const before = useSceneStore.getState().config
     const scanner = before.scanners[0]!
     useSceneStore.getState().updateScanner(scanner.id, {

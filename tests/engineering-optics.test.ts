@@ -4,11 +4,23 @@ import { buildSceneGeometry } from '../src/engine/geometry'
 import { evaluatePair, evaluateScene } from '../src/engine/visibility'
 import { add, rotateY, sub } from '../src/engine/math'
 import { compareConfigurations, equipmentCost, formatCost } from '../src/engine/comparison'
-import { parseConfig, parseWorkspace, serializeConfig } from '../src/types/config'
+import { parseConfig, parseWorkspace, serializeConfig, type SceneConfig } from '../src/types/config'
+
+const opticalScanner = () => ({
+  ...createScanner(0),
+  bracketOffset: { x: 0, y: 0, z: 0 },
+  opticalOffset: { x: 0, y: 0, z: 0 },
+})
+
+/** Preserve the original EAN module dimensions on an abstract front plane. */
+const frontLabel = (config: SceneConfig) => {
+  config.barcodes[0]!.side = 'front'
+  return buildSceneGeometry(config).barcodes[0]!
+}
 
 it('checks depth of field along the optical axis independently of Euclidean working distance', () => {
   const config = createDefaultConfig()
-  const original = buildSceneGeometry(config).barcodes[0]!
+  const original = frontLabel(config)
   const barcode = {
     ...original,
     center: { x: 0.5, y: 1, z: 0 },
@@ -25,7 +37,7 @@ it('checks depth of field along the optical axis independently of Euclidean work
     inverted: false,
   }
   const scanner = {
-    ...createScanner(0),
+    ...opticalScanner(),
     position: { x: 0, y: 1, z: 1.5 },
     horizontalFov: 80,
     verticalFov: 60,
@@ -44,7 +56,7 @@ it('checks depth of field along the optical axis independently of Euclidean work
 
 it('uses the worst passport module threshold inside a tilted label, including intermediate table rows', () => {
   const config = createDefaultConfig(),
-    label = buildSceneGeometry(config).barcodes[0]!
+    label = frontLabel(config)
   const tilted = {
     ...label,
     normal: rotateY(label.normal, 45),
@@ -53,7 +65,7 @@ it('uses the worst passport module threshold inside a tilted label, including in
     ) as typeof label.corners,
   }
   const scanner = {
-    ...createScanner(0),
+    ...opticalScanner(),
     position: { ...label.center, z: label.center.z + 2 },
     yaw: 0,
     pitch: 0,
@@ -72,15 +84,17 @@ it('uses the worst passport module threshold inside a tilted label, including in
     datasheetReference: 'Test fixture only',
   }
   const result = evaluatePair(scanner, tilted, [], config.criteria)
+  expect(result.geometry.status).toBe('VISIBLE')
+  expect(result.optical.status).toBe('FAIL')
   expect(result.status).toBe('module_too_small')
   expect(result.verdict).toBe('FAIL')
 })
 
 it('never overstates PPM when a table becomes wider than its reference-distance cone', () => {
   const config = createDefaultConfig(),
-    label = buildSceneGeometry(config).barcodes[0]!
+    label = frontLabel(config)
   const scanner = {
-    ...createScanner(0),
+    ...opticalScanner(),
     position: { ...label.center, z: label.center.z + 2 },
     yaw: 0,
     pitch: 0,
@@ -100,6 +114,8 @@ it('never overstates PPM when a table becomes wider than its reference-distance 
   }
   const result = evaluatePair(scanner, label, [], config.criteria)
   expect(result.pixelsPerModule).toBeCloseTo(2.155789, 5)
+  expect(result.geometry.status).toBe('VISIBLE')
+  expect(result.optical.status).toBe('FAIL')
   expect(result.verdict).toBe('FAIL')
 })
 
@@ -123,9 +139,9 @@ it('preserves a known unsupported-decoder FAIL even if MultiCode is unknown', ()
 
 it('marks a provisional PPM threshold as an assumption and never confirms it', () => {
   const config = createDefaultConfig(),
-    label = buildSceneGeometry(config).barcodes[0]!
+    label = frontLabel(config)
   const scanner = {
-    ...createScanner(0),
+    ...opticalScanner(),
     position: { ...label.center, z: label.center.z + 1.5 },
     yaw: 0,
     pitch: 0,

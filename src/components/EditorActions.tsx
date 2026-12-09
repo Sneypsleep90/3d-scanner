@@ -1,5 +1,17 @@
-import { memo, useEffect } from 'react'
-import { Copy, Move3D, Plus, Redo2, Rotate3D, Trash2, Undo2 } from 'lucide-react'
+import { memo, useEffect, type ReactNode } from 'react'
+import {
+  Copy,
+  Move3D,
+  Plus,
+  Redo2,
+  Rotate3D,
+  Trash2,
+  Undo2,
+  Focus,
+  ArrowDownToLine,
+  PanelLeft,
+  PanelBottom,
+} from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useSceneStore } from '../store/sceneStore'
 import { IconButton } from './ui'
@@ -20,7 +32,20 @@ function removeSelection() {
   else if (selection.kind === 'container') state.removeContainer(selection.id)
   else if (selection.kind === 'stand') state.removeStand(selection.id)
 }
-export const EditorActions = memo(function EditorActions({ catalog }: { catalog: () => void }) {
+export const EditorActions = memo(function EditorActions({
+  catalog,
+  children,
+}: {
+  catalog: () => void
+  children?: ReactNode
+}) {
+  const view = useSceneStore((state) => state.view)
+  const setView = useSceneStore((state) => state.setView)
+  const resetCamera = useSceneStore((state) => state.resetCamera)
+  const frustumMode = useSceneStore((state) => state.frustumMode)
+  const setFrustumMode = useSceneStore((state) => state.setFrustumMode)
+  const labelMode = useSceneStore((state) => state.labelMode)
+  const setLabelMode = useSceneStore((state) => state.setLabelMode)
   const {
     name,
     variants,
@@ -75,9 +100,13 @@ export const EditorActions = memo(function EditorActions({ catalog }: { catalog:
   }, [])
   return (
     <section className="editor-actions" aria-label="Действия редактора">
-      <button className="primary-button" onClick={catalog}>
+      <button
+        className="primary-button"
+        title="Добавить сканер"
+        aria-label="Добавить сканер"
+        onClick={catalog}
+      >
         <Plus size={14} />
-        Сканер из каталога
       </button>
       <IconButton
         icon={Copy}
@@ -107,7 +136,54 @@ export const EditorActions = memo(function EditorActions({ catalog }: { catalog:
       <span className="toolbar-divider" />
       <IconButton icon={Undo2} label="Отменить действие" disabled={!canUndo} onClick={undo} />
       <IconButton icon={Redo2} label="Повторить действие" disabled={!canRedo} onClick={redo} />
-      <span className="editor-history-hint">⌘/Ctrl Z · Shift Z</span>
+      <span className="toolbar-divider" />
+      {children}
+      <span className="toolbar-divider" />
+      <IconButton icon={Focus} label="Сброс камеры" onClick={resetCamera} />
+      <IconButton
+        icon={ArrowDownToLine}
+        label="Вид сверху"
+        active={view === 'top'}
+        onClick={() => setView('top')}
+      />
+      <IconButton
+        icon={PanelBottom}
+        label="Вид спереди"
+        active={view === 'front'}
+        onClick={() => setView('front')}
+      />
+      <IconButton
+        icon={PanelLeft}
+        label="Вид сбоку"
+        active={view === 'side'}
+        onClick={() => setView('side')}
+      />
+      <select
+        aria-label="Режим полей зрения"
+        title="Поля зрения"
+        value={frustumMode}
+        onChange={(event) => {
+          const mode = event.target.value
+          if (mode === 'all' || mode === 'selected' || mode === 'hidden') setFrustumMode(mode)
+        }}
+      >
+        <option value="selected">FOV: выбранный</option>
+        <option value="all">FOV: все</option>
+        <option value="hidden">FOV: скрыть</option>
+      </select>
+      <select
+        aria-label="Режим меток"
+        title="Метки объектов"
+        value={labelMode}
+        onChange={(event) => {
+          const mode = event.target.value
+          if (mode === 'compact' || mode === 'selected' || mode === 'hidden') setLabelMode(mode)
+        }}
+      >
+        <option value="compact">Метки: компактно</option>
+        <option value="selected">Метки: выбранные</option>
+        <option value="hidden">Метки: скрыть</option>
+      </select>
       <label className="quick-variants">
         <span>Конфигурация</span>
         <select

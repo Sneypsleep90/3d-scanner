@@ -73,11 +73,13 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
   await expect(labelResult).toContainText('LABEL-DUPLICATE-2')
   await expect(labelResult).not.toContainText('LABEL-DUPLICATE ·')
 
+  // Outside-frame links are intentionally hidden. Use the scanner with visible targets.
+  await page.getByRole('button', { name: 'Сканер S01 · Сканер 01', exact: true }).click()
   const lines = page.getByLabel('Линии к этикеткам', { exact: true })
   await expect(lines).toBeVisible()
   await expect(lines).toBeChecked()
-  const sceneImage = () =>
-    page.locator('.scene-canvas canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const sceneImage = async () =>
+    (await page.locator('.scene-canvas canvas').screenshot()).toString('base64')
   const withLines = await sceneImage()
   await lines.uncheck()
   await expect(lines).not.toBeChecked()
@@ -86,6 +88,7 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
   await lines.check()
   await expect.poll(sceneImage).not.toBe(withoutLines)
 
+  await page.getByRole('button', { name: 'Сканер S02 · Сканер 02', exact: true }).click()
   const preview = page.getByTestId('scanner-preview')
   await expect(preview).toBeHidden()
   await page.getByRole('button', { name: 'Посмотреть кадр', exact: true }).click()
@@ -120,20 +123,23 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
   await expect(annotation).not.toHaveText(firstAnnotation ?? '')
 
   await expect
-    .poll(() =>
-      page.locator('.scene-canvas canvas').evaluate((canvas: HTMLCanvasElement) => {
+    .poll(async () => {
+      const png = await page.locator('.scene-canvas canvas').screenshot()
+      return page.evaluate(async (base64) => {
+        const image = new Image()
+        image.src = `data:image/png;base64,${base64}`
+        await image.decode()
         const copy = document.createElement('canvas')
-        copy.width = 48
-        copy.height = 48
+        copy.width = copy.height = 48
         const context = copy.getContext('2d')!
-        context.drawImage(canvas, 0, 0, 48, 48)
+        context.drawImage(image, 0, 0, 48, 48)
         const pixels = context.getImageData(0, 0, 48, 48).data
         const colors = new Set<string>()
         for (let index = 0; index < pixels.length; index += 4)
           colors.add(`${pixels[index]},${pixels[index + 1]},${pixels[index + 2]}`)
         return colors.size
-      }),
-    )
+      }, png.toString('base64'))
+    })
     .toBeGreaterThan(20)
 
   expect(errors).toEqual([])

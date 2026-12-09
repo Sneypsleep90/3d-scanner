@@ -38,10 +38,9 @@ import {
   createScanner,
   PROFILES,
   opticalFov,
-  demoContainerValue,
 } from './defaults'
 import { buildSceneGeometry } from '../engine/geometry'
-import { offsetFromWorld, resolveScanner } from '../engine/mounts'
+import { offsetFromWorld, resolveScanner, resolveAssembly, scannerForMount, aimScannerAt } from '../engine/mounts'
 
 export const STORAGE_KEY = 'scanlab:scene:v2'
 export type TransformMode = 'inspect' | 'translate' | 'rotate'
@@ -168,14 +167,14 @@ type SceneStore = {
   importProfile: (value: unknown) => string
   forkScannerProfile: (id: string) => void
   assignProfile: (ids: string[], profileId: string) => void
-  updateBarcodeTemplate: (side: 'front' | 'right', patch: Partial<BarcodeTemplate>) => void
+  updateBarcodeTemplate: (side: 'left' | 'right', patch: Partial<BarcodeTemplate>) => void
   linkBarcodeTemplate: (id: string) => void
   selectedScannerIds: string[]
   setScannerSelection: (id: string, additive?: boolean) => void
   pairSelection: { scannerId: string; barcodeId: string } | null
   selectPair: (scannerId: string, barcodeId: string) => void
   shiftScannerGroup: (ids: string[], delta: Vec3) => void
-  placeScanner: (id: string, side: 'front' | 'right') => void
+  placeScanner: (id: string, side: 'left' | 'right') => void
   snapEnabled: boolean
   translationStep: number
   rotationStep: number
@@ -183,6 +182,12 @@ type SceneStore = {
     patch: Partial<Pick<SceneStore, 'snapEnabled' | 'translationStep' | 'rotationStep'>>,
   ) => void
   frustumMode: 'all' | 'selected' | 'hidden'
+  labelMode: 'compact' | 'selected' | 'hidden'
+  setLabelMode: (mode: SceneStore['labelMode']) => void
+  mountPart: 'mount' | 'bracket' | 'scanner'
+  setMountPart: (part: SceneStore['mountPart']) => void
+  cameraRevision: number
+  resetCamera: () => void
   setFrustumMode: (mode: SceneStore['frustumMode']) => void
   markingEditorOpen: boolean
   openMarkingEditor: (open: boolean) => void
@@ -210,7 +215,7 @@ type SceneStore = {
   addScanner: (profileId?: string) => void
   duplicateScanner: (id: string) => void
   removeScanner: (id: string) => void
-  aimScanner: (id: string, target?: LookAtTarget) => void
+  aimScanner: (id: string, target?: LookAtTarget, part?: 'assembly' | 'bracket') => void
   attachScanner: (scannerId: string, standId: string | null) => void
   addBarcode: (containerId?: string, symbology?: Symbology) => void
   duplicateBarcode: (id: string) => void
@@ -442,7 +447,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       const state = get()
       const scanners = state.config.scanners.map((scanner) => {
         if (!scannerIds.includes(scanner.id)) return scanner
-        const world = resolveScanner(scanner, state.config.stands).position
+        const world = resolveAssembly(scanner, state.config.stands).mountPosition
         const position = { x: world.x + delta.x, y: world.y + delta.y, z: world.z + delta.z }
         const stand = state.config.stands.find((item) => item.id === scanner.mountId)
         return {
@@ -457,23 +462,25 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       const state = get(),
         scanner = state.config.scanners.find((item) => item.id === id)
       if (!scanner) return
-      const placed = createLayout(
-        state.config,
-        { count: 1, layout: side === 'front' ? 'front' : 'side', distance: 1.75 },
-        scanner,
-      ).scanners[0]!
-      get().updateScanner(id, {
-        position: placed.position,
-        yaw: placed.yaw,
-        pitch: placed.pitch,
-        roll: placed.roll,
-      })
+      const placement = createLayout(state.config, { count: 1, layout: side, distance: 1.75 }, scanner)
+      const free = scannerForMount(placement.scanners[0]!, placement.stands, null)
+      const currentStand = state.config.stands.find((item) => item.id === scanner.mountId)
+      const installed = scannerForMount(free, [], currentStand ?? null)
+      get().updateScanner(id, { position: installed.position, bracketYaw: installed.bracketYaw, bracketPitch: installed.bracketPitch, yaw: installed.yaw, pitch: installed.pitch, roll: installed.roll, bracketOffset: installed.bracketOffset, opticalOffset: installed.opticalOffset })
     },
     snapEnabled: false,
     translationStep: 0.05,
     rotationStep: 5,
     setSnap: (patch) => set(patch),
-    frustumMode: 'all',
+    frustumMode: 'selected',
+    labelMode: 'compact',
+    setLabelMode: (labelMode) => set({ labelMode, showLabels: labelMode !== 'hidden' }),
+    mountPart: 'mount',
+    setMountPart: (mountPart) =>
+      set({ mountPart, transformMode: mountPart === 'mount' ? 'translate' : 'rotate' }),
+    cameraRevision: 0,
+    resetCamera: () =>
+      set((state) => ({ cameraRevision: state.cameraRevision + 1, view: 'perspective' })),
     setFrustumMode: (frustumMode) => set({ frustumMode, showFrustums: frustumMode !== 'hidden' }),
     markingEditorOpen: false,
     openMarkingEditor: (markingEditorOpen) => set({ markingEditorOpen }),
@@ -495,7 +502,16 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       }),
     setView: (view) => set({ view }),
     toggle: (key) => set((state) => ({ [key]: !state[key] })),
-    setTransformMode: (transformMode) => set({ transformMode }),
+    setTransformMode: (transformMode) =>
+      set((state) => ({
+        transformMode,
+        mountPart:
+          transformMode === 'translate'
+            ? 'mount'
+            : transformMode === 'rotate' && state.mountPart === 'mount'
+              ? 'scanner'
+              : state.mountPart,
+      })),
     notify: (notice) => set({ notice }),
     updateProject: (patch) => commit({ ...get().config, ...patch }),
     updateScanner: (id, patch) => {
@@ -546,13 +562,15 @@ export const useSceneStore = create<SceneStore>((set, get) => {
         : state.catalog
       commit({ ...config, scanners: synced, scannerProfiles }, catalog)
     },
-    updateBarcode: (id, patch) =>
-      commit({
-        ...get().config,
-        barcodes: get().config.barcodes.map((barcode) =>
-          barcode.id === id ? { ...barcode, templateLinked: false, ...patch } : barcode,
-        ),
-      }),
+    updateBarcode: (id, patch) => {
+      const config = get().config
+      const source = config.barcodes.find((barcode) => barcode.id === id)
+      if (!source) return
+      if ((patch.side && patch.side !== source.side) || (patch.containerId && patch.containerId !== source.containerId)) { set({ notice: 'Сторона LEFT/RIGHT и контейнер закреплены за экземпляром маркировки.' }); return }
+      commit({ ...config, barcodes: config.barcodes.map((barcode) => barcode.id === id
+        ? { ...barcode, templateLinked: false, ...patch }
+        : barcode.containerId === source.containerId && patch.value !== undefined ? { ...barcode, value: patch.value } : barcode) })
+    },
     updateBarcodeTemplate: (side, patch) => {
       const config = get().config
       const source =
@@ -565,8 +583,8 @@ export const useSceneStore = create<SceneStore>((set, get) => {
         return
       }
       const templates = config.containers.markingTemplates ?? {
-        front: barcodeTemplateSchema.parse(
-          config.barcodes.find((item) => item.side === 'front') ?? source,
+        left: barcodeTemplateSchema.parse(
+          config.barcodes.find((item) => item.side === 'left') ?? source,
         ),
         right: barcodeTemplateSchema.parse(
           config.barcodes.find((item) => item.side === 'right') ?? source,
@@ -576,7 +594,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
         ...config,
         containers: { ...config.containers, markingTemplates: { ...templates, [side]: next.data } },
         barcodes: config.barcodes.map((barcode) =>
-          barcode.side === side && barcode.templateLinked
+          barcode.side === side
             ? { ...barcode, ...structuredClone(next.data) }
             : barcode,
         ),
@@ -585,7 +603,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
     linkBarcodeTemplate: (id) => {
       const config = get().config,
         barcode = config.barcodes.find((item) => item.id === id)
-      if (!barcode || (barcode.side !== 'front' && barcode.side !== 'right')) return
+      if (!barcode || (barcode.side !== 'left' && barcode.side !== 'right')) return
       const template = config.containers.markingTemplates?.[barcode.side]
       get().updateBarcode(id, { ...(template ?? {}), templateLinked: true })
     },
@@ -606,13 +624,15 @@ export const useSceneStore = create<SceneStore>((set, get) => {
     },
     updateContainerItem: (id, patch) => {
       const config = get().config
+      const shared = { ...(patch.width === undefined ? {} : { width: patch.width }), ...(patch.depth === undefined ? {} : { depth: patch.depth }), ...(patch.height === undefined ? {} : { height: patch.height }) }
       if (
         commit({
           ...config,
           containers: {
             ...config.containers,
+            ...shared,
             items: config.containers.items.map((item) =>
-              item.id === id ? { ...item, ...patch } : item,
+              item.id === id ? { ...item, ...patch } : { ...item, ...shared },
             ),
           },
           barcodes: config.barcodes.map((barcode) =>
@@ -636,28 +656,16 @@ export const useSceneStore = create<SceneStore>((set, get) => {
         config.scannerProfiles.find((item) => item.id === config.scanners[0]?.profileId)
       const scanner = profile ? applyProfile(base, profile) : base
       const selected = get().selection
-      const neighbour =
-        config.scanners.find((item) => selected.kind === 'scanner' && item.id === selected.id) ??
-        config.scanners[0]
-      if (neighbour) {
-        const pose = resolveScanner(neighbour, config.stands)
-        let offset = 0.35
-        const occupied = [
-          ...config.stands.map((stand) => stand.position),
-          ...config.scanners.map((item) => resolveScanner(item, config.stands).position),
-        ]
-        while (
-          occupied.some(
-            (point) =>
-              Math.hypot(pose.position.x + offset - point.x, pose.position.z - point.z) < 0.25,
-          )
-        )
-          offset += 0.35
-        scanner.position = { ...pose.position, x: pose.position.x + offset }
-        scanner.yaw = pose.yaw
-        scanner.pitch = pose.pitch
-        scanner.roll = pose.roll
-      }
+      const neighbour = config.scanners.find((item) => selected.kind === 'scanner' && item.id === selected.id) ?? config.scanners[0]
+      const neighbourStand = config.stands.find((item) => item.id === neighbour?.mountId)
+      const mountPosition = neighbour ? resolveAssembly(neighbour, config.stands).mountPosition : { x: -2.35, y: 1.36, z: 0 }
+      let shift = neighbour ? 0.35 : 0
+      while (config.stands.some((item) => Math.hypot(item.position.x - mountPosition.x - shift, item.position.z - mountPosition.z) < 0.25)) shift += 0.35
+      const position = { ...mountPosition, x: mountPosition.x + shift }
+      const stand: Stand = neighbourStand ? { ...structuredClone(neighbourStand), id: ids(config.stands, 'ST-'), name: `Стойка ${scanner.id}`, position: { ...neighbourStand.position, x: neighbourStand.position.x + shift } } : { id: ids(config.stands, 'ST-'), name: `Стойка ${scanner.id}`, position: { x: position.x, y: 0, z: position.z }, height: Math.max(0.01, position.y - 0.12), yaw: 0, price: null }
+      Object.assign(scanner, neighbour ? { yaw: neighbour.yaw, pitch: neighbour.pitch, roll: neighbour.roll, bracketYaw: neighbour.bracketYaw, bracketPitch: neighbour.bracketPitch } : { yaw: -90, pitch: 0, roll: 0 }, {
+        position, mountId: stand.id, mountOffset: offsetFromWorld(position, stand), bracketOffset: { x: 0, y: 0, z: -0.18 }, opticalOffset: { x: -0.012, y: 0, z: -0.092 },
+      })
       scanner.id = ids(config.scanners, 'S')
       scanner.name = `Сканер ${scanner.id}`
       if (
@@ -670,6 +678,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
               ]
             : config.scannerProfiles,
           scanners: [...config.scanners, scanner],
+          stands: [...config.stands, stand],
         })
       )
         set({
@@ -677,23 +686,29 @@ export const useSceneStore = create<SceneStore>((set, get) => {
           selectedScannerIds: [scanner.id],
           pairSelection: null,
           transformMode: 'translate',
+          mountPart: 'mount',
         })
     },
     duplicateScanner: (id) => {
       const config = get().config,
         source = config.scanners.find((item) => item.id === id)
       if (!source) return
-      const scanner = structuredClone(resolveScanner(source, config.stands))
+      const sourceStand = config.stands.find((item) => item.id === source.mountId)
+      const scanner = sourceStand ? structuredClone(source) : scannerForMount(source, config.stands, null)
+      const worldMount = resolveAssembly(source, config.stands).mountPosition
       scanner.id = ids(config.scanners, 'S')
       scanner.name = copyName(source.name)
-      scanner.position.x += 0.25
-      scanner.mountId = null
-      if (commit({ ...config, scanners: [...config.scanners, scanner] }))
+      scanner.position = { ...worldMount, x: worldMount.x + 0.3 }
+      const stand: Stand = sourceStand ? { ...structuredClone(sourceStand), id: ids(config.stands, 'ST-'), name: copyName(sourceStand.name), position: { ...sourceStand.position, x: sourceStand.position.x + 0.3 } } : { id: ids(config.stands, 'ST-'), name: `Стойка ${scanner.id}`, position: { x: scanner.position.x, y: 0, z: scanner.position.z }, height: Math.max(0.01, scanner.position.y - 0.12), yaw: 0, price: null }
+      scanner.mountId = stand.id
+      scanner.mountOffset = offsetFromWorld(scanner.position, stand)
+      if (commit({ ...config, scanners: [...config.scanners, scanner], stands: [...config.stands, stand] }))
         set({
           selection: { kind: 'scanner', id: scanner.id },
           selectedScannerIds: [scanner.id],
           pairSelection: null,
           transformMode: 'translate',
+          mountPart: 'mount',
         })
     },
     removeScanner: (id) => {
@@ -707,21 +722,15 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       const config = get().config,
         scanner = config.scanners.find((item) => item.id === scannerId)
       if (!scanner) return
-      const world = resolveScanner(scanner, config.stands).position
       const stand = config.stands.find((item) => item.id === standId)
       if (standId && !stand) return
-      const next = {
-        ...scanner,
-        position: world,
-        mountId: standId,
-        mountOffset: stand ? offsetFromWorld(world, stand) : { x: 0, y: 0, z: 0 },
-      }
+      const next = scannerForMount(scanner, config.stands, stand ?? null)
       commit({
         ...config,
         scanners: config.scanners.map((item) => (item.id === scannerId ? next : item)),
       })
     },
-    aimScanner: (id, target) => {
+    aimScanner: (id, target, part = 'assembly') => {
       const config = get().config,
         scanner = config.scanners.find((item) => item.id === id)
       if (!scanner) return
@@ -746,50 +755,25 @@ export const useSceneStore = create<SceneStore>((set, get) => {
                   },
                 }
               : undefined
-      if (object)
-        get().updateScanner(
-          id,
-          aimAngles(resolveScanner(scanner, config.stands).position, object.center),
-        )
-    },
-    addBarcode: (containerId, symbology) => {
-      const config = get().config,
-        selection = get().selection
-      const target =
-        containerId ??
-        (selection.kind === 'container'
-          ? selection.id
-          : selection.kind === 'barcode'
-            ? config.barcodes.find((item) => item.id === selection.id)?.containerId
-            : undefined) ??
-        config.containers.items[0]?.id
-      if (!target) {
-        set({ notice: 'Сначала добавьте контейнер.' })
-        return
+      if (object) {
+        if (part === 'bracket') {
+          const pose = resolveAssembly(scanner, config.stands)
+          const angles = aimAngles(pose.mountPosition, object.center)
+          get().updateScanner(id, { bracketYaw: angles.yaw - pose.mountRotation.yaw, bracketPitch: angles.pitch })
+        } else {
+          const aimed = aimScannerAt(scanner, config.stands, object.center)
+          get().updateScanner(id, { yaw: aimed.yaw, pitch: aimed.pitch, roll: aimed.roll })
+        }
       }
-      const barcode = createBarcode(target, config.barcodes.length, symbology)
-      barcode.id = ids(config.barcodes, 'BC-')
-      if (commit({ ...config, barcodes: [...config.barcodes, barcode] }))
-        set({ selection: { kind: 'barcode', id: barcode.id } })
     },
-    duplicateBarcode: (id) => {
-      const config = get().config,
-        source = config.barcodes.find((item) => item.id === id)
-      if (!source) return
-      const barcode = { ...structuredClone(source), id: ids(config.barcodes, 'BC-') }
-      if (commit({ ...config, barcodes: [...config.barcodes, barcode] }))
-        set({ selection: { kind: 'barcode', id: barcode.id } })
-    },
-    removeBarcode: (id) => {
-      const config = get().config
-      commit({ ...config, barcodes: config.barcodes.filter((item) => item.id !== id) })
-      set({ selection: { kind: 'containers' } })
-    },
+    addBarcode: () => set({ notice: 'В рабочей сцене три контейнера и по две фиксированные этикетки LEFT/RIGHT. Количество сохраняется.' }),
+    duplicateBarcode: () => set({ notice: 'В рабочей сцене три контейнера и по две фиксированные этикетки LEFT/RIGHT. Количество сохраняется.' }),
+    removeBarcode: () => set({ notice: 'В рабочей сцене три контейнера и по две фиксированные этикетки LEFT/RIGHT. Количество сохраняется.' }),
     applyBarcodeToAll: (id) => {
       const config = get().config,
         source = config.barcodes.find((item) => item.id === id)
       if (!source) return
-      const { id: _id, containerId: _container, value: _value, ...settings } = source
+      const { id: _id, containerId: _container, value: _value, side: _side, ...settings } = source
       commit({
         ...config,
         barcodes: config.barcodes.map((barcode) => ({ ...barcode, ...structuredClone(settings) })),
@@ -798,23 +782,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
         notice: 'Настройки применены ко всем этикеткам. Содержимое и принадлежность сохранены.',
       })
     },
-    copyBarcodeToAll: (id) => {
-      const config = get().config,
-        source = config.barcodes.find((item) => item.id === id)
-      if (!source) return
-      const barcodes = [...config.barcodes]
-      config.containers.items
-        .filter((item) => item.id !== source.containerId)
-        .forEach((item) =>
-          barcodes.push({
-            ...structuredClone(source),
-            id: ids(barcodes, 'BC-'),
-            containerId: item.id,
-          }),
-        )
-      commit({ ...config, barcodes })
-      set({ notice: 'Копия этикетки добавлена на каждый другой контейнер.' })
-    },
+    copyBarcodeToAll: () => set({ notice: 'В рабочей сцене три контейнера и по две фиксированные этикетки LEFT/RIGHT. Количество сохраняется.' }),
     addStand: () => {
       const config = get().config,
         id = ids(config.stands, 'ST-')
@@ -849,101 +817,13 @@ export const useSceneStore = create<SceneStore>((set, get) => {
     },
     removeStand: (id) => {
       const config = get().config
-      const scanners = config.scanners.map((scanner) =>
-        scanner.mountId === id
-          ? { ...resolveScanner(scanner, config.stands), mountId: null }
-          : scanner,
-      )
+      const scanners = config.scanners.map((scanner) => scanner.mountId === id ? scannerForMount(scanner, config.stands, null) : scanner)
       commit({ ...config, scanners, stands: config.stands.filter((item) => item.id !== id) })
       set({ selection: { kind: 'containers' } })
     },
-    addContainer: () => {
-      const config = get().config,
-        id = ids(config.containers.items, 'C')
-      const maxY = Math.max(
-        config.containers.stackOffset.y,
-        ...config.containers.items.map((item) => item.position.y + item.height / 2),
-      )
-      const item: ContainerItem = {
-        id,
-        name: `Контейнер ${id}`,
-        position: {
-          x: config.containers.stackOffset.x,
-          y: maxY + config.containers.gap + config.containers.height / 2,
-          z: config.containers.stackOffset.z,
-        },
-        width: config.containers.width,
-        depth: config.containers.depth,
-        height: config.containers.height,
-        yaw: 0,
-      }
-      const barcodes = [...config.barcodes]
-      const templates = config.containers.markingTemplates
-      if (templates) {
-        let index = config.containers.items.length
-        while (barcodes.some((barcode) => barcode.value === demoContainerValue(index))) index++
-        const value = demoContainerValue(index)
-        for (const side of ['front', 'right'] as const)
-          barcodes.push({
-            ...createBarcode(id, barcodes.length, templates[side].symbology),
-            ...structuredClone(templates[side]),
-            id: ids(barcodes, 'BC-'),
-            containerId: id,
-            value,
-            side,
-            templateLinked: true,
-          })
-      }
-      if (
-        commit({
-          ...config,
-          containers: { ...config.containers, items: [...config.containers.items, item] },
-          barcodes,
-        })
-      )
-        set({ selection: { kind: 'container', id } })
-    },
-    duplicateContainer: (id) => {
-      const config = get().config,
-        source = config.containers.items.find((item) => item.id === id)
-      if (!source) return
-      const container = {
-        ...structuredClone(source),
-        id: ids(config.containers.items, 'C'),
-        name: copyName(source.name),
-        position: { ...source.position, x: source.position.x + source.width + 0.1 },
-      }
-      const barcodes = [...config.barcodes]
-      config.barcodes
-        .filter((item) => item.containerId === id)
-        .forEach((item) =>
-          barcodes.push({
-            ...structuredClone(item),
-            id: ids(barcodes, 'BC-'),
-            containerId: container.id,
-          }),
-        )
-      if (
-        commit({
-          ...config,
-          containers: { ...config.containers, items: [...config.containers.items, container] },
-          barcodes,
-        })
-      )
-        set({ selection: { kind: 'container', id: container.id } })
-    },
-    removeContainer: (id) => {
-      const config = get().config
-      commit({
-        ...config,
-        containers: {
-          ...config.containers,
-          items: config.containers.items.filter((item) => item.id !== id),
-        },
-        barcodes: config.barcodes.filter((item) => item.containerId !== id),
-      })
-      set({ selection: { kind: 'containers' } })
-    },
+    addContainer: () => set({ notice: 'В рабочей сцене три контейнера и по две фиксированные этикетки LEFT/RIGHT. Количество сохраняется.' }),
+    duplicateContainer: () => set({ notice: 'В рабочей сцене три контейнера и по две фиксированные этикетки LEFT/RIGHT. Количество сохраняется.' }),
+    removeContainer: () => set({ notice: 'В рабочей сцене три контейнера и по две фиксированные этикетки LEFT/RIGHT. Количество сохраняется.' }),
     restackContainers: () => {
       const config = get().config
       const offset = config.containers.stackOffset
@@ -987,7 +867,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
           notice: `Создана схема: ${options.count} устройств. Предыдущие сканеры и стойки заменены.`,
         })
     },
-    setPreset: (count) => get().setLayout({ count, layout: 'front', distance: 1.75 }),
+    setPreset: (count) => get().setLayout({ count, layout: 'left', distance: 1.75 }),
     saveVariant: (name) => {
       const config = cloneConfig(get().config),
         title = (name?.trim() || config.name).slice(0, 160)
@@ -1024,8 +904,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
     saveModel: (scannerId) => {
       const scanner = get().config.scanners.find((item) => item.id === scannerId)
       if (!scanner) return
-      const copy = structuredClone(resolveScanner(scanner, get().config.stands))
-      copy.mountId = null
+      const copy = scannerForMount(scanner, get().config.stands, null)
       const profile = profileFromScanner(copy, uid('model'), copy.model)
       const resolved = applyProfile(copy, profile)
       commit(get().config, [...get().catalog, profile])

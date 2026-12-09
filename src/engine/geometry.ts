@@ -1,8 +1,16 @@
-import type { SceneConfig, Vec3, BarcodeSide, Symbology, Barcode } from '../types/config'
-import { add, radians, rotateY, scale } from './math'
+import type { SceneConfig, Vec3, BarcodeSide, Symbology, Barcode, Scanner } from '../types/config'
+import { add, radians, rotateY, scale, sub, normalize, length, degrees, rotateVector, composeRotations } from './math'
+import { resolveAssembly } from './mounts'
 import { getMarking, type Marking } from './marking'
 
-export type BoxObstacle = { id: string; center: Vec3; size: Vec3; yaw: number }
+export type BoxObstacle = {
+  id: string
+  center: Vec3
+  size: Vec3
+  yaw: number
+  pitch?: number
+  roll?: number
+}
 export type ForkliftPart = BoxObstacle & { color: string; shape?: 'wheel'; radius?: number }
 export type ContainerGeometry = BoxObstacle & { index: number }
 export type BarcodeGeometry = {
@@ -22,10 +30,57 @@ export type BarcodeGeometry = {
   side?: BarcodeSide
 }
 export type SceneGeometry = ReturnType<typeof buildSceneGeometry>
+type GeometryConfig = Pick<SceneConfig, 'forklift' | 'containers' | 'barcodes' | 'stands'> &
+  Partial<Pick<SceneConfig, 'scanners'>>
 
-export function buildSceneGeometry(
-  config: Pick<SceneConfig, 'forklift' | 'containers' | 'barcodes' | 'stands'>,
-) {
+/** Same schematic dimensions as the rendered mount, bracket and scanner body. */
+function scannerObstacles(source: Scanner, config: GeometryConfig): BoxObstacle[] {
+  const pose = resolveAssembly(source, config.stands)
+  const arm = bracketArmGeometry(source.bracketOffset)
+  return [
+    {
+      id: `scanner:${source.id}`,
+      center: add(pose.bodyPosition, rotateVector({ x: 0, y: 0, z: 0.03 }, pose.bodyRotation)),
+      size: { x: 0.19, y: 0.145, z: 0.15 },
+      ...pose.bodyRotation,
+    },
+    {
+      id: `bracket:${source.id}`,
+      center: add(pose.mountPosition, rotateVector(arm.center, pose.bracketRotation)),
+      size: arm.size,
+      ...composeArmRotation(pose.bracketRotation, arm),
+    },
+    {
+      id: `mount:${source.id}`,
+      center: add(pose.mountPosition, { x: 0, y: -0.18, z: 0 }),
+      size: { x: 0.14, y: 0.035, z: 0.14 },
+      yaw: 0,
+    },
+  ]
+}
+
+/** Local box shared by the rendered bracket arm and the occlusion engine. */
+export function bracketArmGeometry(offset: Vec3): BoxObstacle {
+  const direction = normalize(offset)
+  return { id: 'arm', center: scale(offset, 0.5), size: { x: 0.045, y: 0.045, z: Math.max(0.001, length(offset)) }, yaw: degrees(Math.atan2(-direction.x, -direction.z)), pitch: degrees(Math.atan2(direction.y, Math.hypot(direction.x, direction.z))) }
+}
+
+function composeArmRotation(parent: { yaw: number; pitch: number; roll: number }, arm: BoxObstacle) {
+  return composeRotations(parent, { yaw: arm.yaw, pitch: arm.pitch ?? 0, roll: arm.roll ?? 0 })
+}
+
+/** A visual overlay only; the engine's physical barcode coordinates stay unchanged. */
+export function barcodeIndicatorLayout(barcode: BarcodeGeometry, surfaceOffset = 0.024) {
+  const outward = scale(barcode.normal, surfaceOffset)
+  const frame = barcode.corners.map((point) => add(point, outward))
+  const u = normalize(sub(barcode.corners[1], barcode.corners[0]))
+  const v = normalize(sub(barcode.corners[3], barcode.corners[0]))
+  const center = add(add(barcode.corners[2], outward), add(scale(u, 0.026), scale(v, 0.026)))
+  const corner = (x: number, y: number) => add(center, add(scale(u, x * 0.018), scale(v, y * 0.018)))
+  return { frame, icon: [corner(-1,-1), corner(1,-1), corner(1,1), corner(-1,1)] }
+}
+
+export function buildSceneGeometry(config: GeometryConfig) {
   const f = config.forklift
   const world = (point: Vec3) => add(rotateY(point, f.yaw), { x: f.x, y: 0, z: f.z })
   const containerBoxes: ContainerGeometry[] = config.containers.items.map((item, index) => ({
@@ -96,6 +151,7 @@ export function buildSceneGeometry(
     obstacles: [
       ...containerBoxes.map((box) => ({ ...box, id: `container:${box.id}` })),
       ...parts.map((part) => ({ ...part, id: `forklift:${part.id}` })),
+      ...(config.scanners?.flatMap((scanner) => scannerObstacles(scanner, config)) ?? []),
       ...config.stands.flatMap((stand) => [
         {
           id: `stand:${stand.id}`,
@@ -203,14 +259,34 @@ function buildBarcodeGeometry(barcode: Barcode, box: ContainerGeometry): Barcode
 
 /** Memoize geometry for immutable scene inputs. Each selector owns its own cache. */
 export function createGeometrySelector() {
-  let previous: Pick<SceneConfig, 'forklift' | 'containers' | 'barcodes' | 'stands'> | undefined
+  let previous: GeometryConfig | undefined
   let geometry: SceneGeometry
-  return (config: Pick<SceneConfig, 'forklift' | 'containers' | 'barcodes' | 'stands'>) => {
+  return (config: GeometryConfig) => {
+    const poseKeys = [
+      'id',
+      'yaw',
+      'pitch',
+      'roll',
+      'bracketYaw',
+      'bracketPitch',
+      'bracketOffset',
+      'opticalOffset',
+      'position',
+      'mountId',
+      'mountOffset',
+    ] as const
+    const scannersChanged =
+      previous?.scanners !== config.scanners &&
+      (previous?.scanners?.length !== config.scanners?.length ||
+        config.scanners?.some((scanner, i) =>
+          poseKeys.some((key) => scanner[key] !== previous?.scanners?.[i]?.[key]),
+        ))
     if (
       !previous ||
       previous.forklift !== config.forklift ||
       previous.containers !== config.containers ||
-      previous.stands !== config.stands
+      previous.stands !== config.stands ||
+      scannersChanged
     ) {
       geometry = buildSceneGeometry(config)
     } else if (previous.barcodes !== config.barcodes) {
@@ -236,6 +312,7 @@ export function createGeometrySelector() {
       containers: config.containers,
       barcodes: config.barcodes,
       stands: config.stands,
+      scanners: config.scanners,
     }
     return geometry
   }

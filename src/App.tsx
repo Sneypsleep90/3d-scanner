@@ -3,12 +3,10 @@ import {
   ArrowDownToLine,
   BookOpen,
   Check,
-  ChevronRight,
-  CircleHelp,
   Copy,
+  CircleHelp,
   FileDown,
   FolderOpen,
-  Layers3,
   RotateCcw,
   Save,
   ScanLine,
@@ -24,11 +22,7 @@ import { SceneViewport, captureScene } from './scene/SceneViewport'
 import { useSceneStore } from './store/sceneStore'
 import { createSceneEvaluator, evaluateScene } from './engine/visibility'
 import type { SceneConfig } from './types/config'
-import {
-  buildCoverageAnalysis,
-  COVERAGE_VERDICTS,
-  type CoverageAnalysisMode,
-} from './engine/coverageAnalysis'
+import { buildCoverageAnalysis, type CoverageAnalysisMode } from './engine/coverageAnalysis'
 import { equipmentCost, formatCost } from './engine/comparison'
 import { createHtmlReport, downloadText } from './reports/export'
 import { IconButton } from './components/ui'
@@ -36,6 +30,8 @@ import { EditorActions } from './components/EditorActions'
 import { ConfigurationSummary } from './components/ConfigurationSummary'
 import { BarcodeWorkbenchDialog } from './components/BarcodeWorkbench'
 import { serializeConfig } from './types/config'
+import { ScannerPicker } from './components/ScannerPicker'
+import { CompactSummary } from './components/CompactSummary'
 
 // Keep the last complete analysis visible during a drag and refresh at most ten
 // times per second. Releasing the control immediately uses the current scene.
@@ -74,8 +70,8 @@ function App() {
   const reset = useSceneStore((state) => state.reset)
   const notice = useSceneStore((state) => state.notice)
   const notify = useSceneStore((state) => state.notify)
-  const duplicateConfiguration = useSceneStore((state) => state.duplicateConfiguration)
   const saveVariant = useSceneStore((state) => state.saveVariant)
+  const duplicateConfiguration = useSceneStore((state) => state.duplicateConfiguration)
   const analysisConfig = useAnalysisConfig(config, transformDragging)
   const evaluateCached = useMemo(() => createSceneEvaluator(), [])
   const results = useMemo(() => evaluateCached(analysisConfig), [evaluateCached, analysisConfig])
@@ -92,11 +88,11 @@ function App() {
     () => buildCoverageAnalysis(analysisConfig, results, analysisMode, analysisScannerId),
     [analysisConfig, results, analysisMode, analysisScannerId],
   )
-  const { summary } = analysis
   const cost = useMemo(() => equipmentCost(config), [config])
   const [dialog, setDialog] = useState<'compare' | 'help' | 'catalog' | null>(null)
   const closeDialog = useCallback(() => setDialog(null), [])
-  const openCatalog = useCallback(() => setDialog('catalog'), [])
+  const [addingScanner, setAddingScanner] = useState(false)
+  const openCatalog = useCallback(() => setAddingScanner(true), [])
   const openComparison = useCallback(() => setDialog('compare'), [])
   const fileInput = useRef<HTMLInputElement>(null)
   const [resetPending, setResetPending] = useState(false)
@@ -165,134 +161,67 @@ function App() {
         </div>
       </header>
       <main className="app-main">
-        <div className="page-heading">
-          <div className="page-title">
-            <div className="breadcrumb">
-              <span>Рабочее пространство</span>
-              <ChevronRight size={12} />
-              <span>Параметрическая сцена</span>
-            </div>
-            <h1 aria-label="Зона сканирования">
-              Зона сканирования<span className="mvp-badge">ИНЖЕНЕРНАЯ МОДЕЛЬ</span>
-            </h1>
-            <p>Свободное размещение, оптика, покрытие и резервирование</p>
-          </div>
-          <div className="project-actions">
-            <input
-              ref={fileInput}
-              className="sr-only"
-              type="file"
-              accept=".json,application/json"
-              aria-label="Загрузить JSON"
-              onChange={async (event) => {
-                const input = event.currentTarget
-                const file = input.files?.[0]
-                if (!file) return
-                try {
-                  if (file.size > 10_000_000) throw new Error('Файл больше 10 МБ')
-                  load(JSON.parse(await file.text()))
-                } catch {
-                  notify(
-                    'Не удалось загрузить: нужен корректный JSON сцены v1/v2 или рабочего пространства, размером до 10 МБ.',
-                  )
-                } finally {
-                  input.value = ''
-                }
-              }}
-            />
-            <button className="outline-button" onClick={() => fileInput.current?.click()}>
-              <FolderOpen size={15} />
-              <span>Открыть</span>
-            </button>
-            <button
-              className="outline-button"
-              aria-label="Сохранить JSON"
-              onClick={() => {
-                downloadText(
-                  'scanlab-scene.json',
-                  JSON.stringify(serializeConfig(config), null, 2),
-                  'application/json',
-                )
-                notify('Конфигурация сохранена в JSON')
-              }}
-            >
-              <Save size={15} />
-              <span>Сохранить</span>
-            </button>
-            <button
-              className="outline-button"
-              aria-label="Дублировать конфигурацию"
-              onClick={duplicateConfiguration}
-            >
-              <Copy size={14} />
-            </button>
-            <button
-              className="primary-button"
-              aria-label="Экспорт отчёта"
-              onClick={() => {
-                downloadText(
-                  'scanlab-report.html',
-                  createHtmlReport(config, evaluateScene(config), captureScene(), scanner, {
-                    variants,
-                  }),
-                  'text/html;charset=utf-8',
-                )
-                notify('HTML-отчёт экспортирован')
-              }}
-            >
-              <FileDown size={15} />
-              <span>Экспорт отчёта</span>
-            </button>
-          </div>
-        </div>
-        <div className="workspace-summary">
-          <div className="workspace-name">
-            <span className="project-symbol">
-              <Layers3 size={16} />
-            </span>
-            <strong title={config.name}>{config.name}</strong>
-            <span className="summary-dimension">
-              {config.containers.items.length} конт. · {config.barcodes.length} этик. ·{' '}
-              {config.scanners.filter((item) => item.enabled).length}/{config.scanners.length} скан.
-            </span>
-          </div>
-          <div
-            className={`summary-coverage ${summary.passed ? 'text-green' : 'text-orange'}`}
-            title={COVERAGE_VERDICTS[analysis.verdict]}
-          >
-            <span className={`summary-check ${summary.passed ? 'checked' : ''}`}>
-              {summary.passed ? <Check size={12} /> : <ScanLine size={12} />}
-            </span>
-            <strong data-testid="coverage-count">
-              {summary.covered} / {summary.total}
-            </strong>
-            <span>контейнеров · допуск</span>
-          </div>
-          <div className="secondary-coverage" data-testid="geometric-coverage">
-            Геометрия{' '}
-            <strong>
-              {summary.geometricCovered} / {summary.total}
-            </strong>
-          </div>
-          <div className="secondary-coverage" data-testid="redundancy-count">
-            Резерв{' '}
-            <strong>
-              {summary.redundant} / {summary.total}
-            </strong>
-          </div>
-          <button
-            className="compare-button"
-            aria-label="Сохранить вариант"
-            onClick={() => saveVariant(config.name)}
-          >
-            <Save size={13} />
-            <span>Вариант</span>
-          </button>
-        </div>
-        <EditorActions catalog={openCatalog} />
-        <LayoutToolbar compare={openComparison} />
+        <h1 className="sr-only" aria-label="Зона сканирования">
+          Зона сканирования
+        </h1>
+        <input
+          ref={fileInput}
+          className="sr-only"
+          type="file"
+          accept=".json,application/json"
+          aria-label="Загрузить JSON"
+          onChange={async (event) => {
+            const input = event.currentTarget,
+              file = input.files?.[0]
+            if (!file) return
+            try {
+              if (file.size > 10_000_000) throw new Error('Файл больше 10 МБ')
+              load(JSON.parse(await file.text()))
+            } catch {
+              notify(
+                'Не удалось загрузить: нужен корректный JSON сцены v1/v2 или рабочего пространства, размером до 10 МБ.',
+              )
+            } finally {
+              input.value = ''
+            }
+          }}
+        />
+        <EditorActions catalog={openCatalog}>
+          <IconButton
+            icon={FolderOpen}
+            label="Открыть конфигурацию"
+            onClick={() => fileInput.current?.click()}
+          />
+          <IconButton
+            icon={Save}
+            label="Сохранить JSON"
+            onClick={() => {
+              downloadText(
+                'scanlab-scene.json',
+                JSON.stringify(serializeConfig(config), null, 2),
+                'application/json',
+              )
+              notify('Конфигурация сохранена в JSON')
+            }}
+          />
+          <IconButton
+            icon={FileDown}
+            label="Экспорт отчёта"
+            onClick={() => {
+              downloadText(
+                'scanlab-report.html',
+                createHtmlReport(config, evaluateScene(config), captureScene(), scanner, {
+                  variants,
+                }),
+                'text/html;charset=utf-8',
+              )
+              notify('HTML-отчёт экспортирован')
+            }}
+          />
+        </EditorActions>
+        <CompactSummary config={analysisConfig} analysis={analysis} />
         <div className="workspace">
-          <LeftPanel treeOnly results={results} />
+          <LeftPanel treeOnly results={results} onAddScanner={openCatalog} />
           <SceneViewport
             config={config}
             results={results}
@@ -304,13 +233,44 @@ function App() {
           />
           <Inspector results={results} analysis={analysis} />
         </div>
-        <ConfigurationSummary
-          config={analysisConfig}
-          analysis={analysis}
-          mode={analysisMode}
-          scannerId={analysisScannerId}
-        />
-        <ResultsTable config={analysisConfig} results={results} />
+        <details className="workspace-details">
+          <summary>Покрытие контейнеров и рекомендации</summary>
+          <ConfigurationSummary
+            config={analysisConfig}
+            analysis={analysis}
+            mode={analysisMode}
+            scannerId={analysisScannerId}
+          />
+        </details>
+        <details className="workspace-details">
+          <summary>Подробная таблица расчётов</summary>
+          <ResultsTable config={analysisConfig} results={results} />
+        </details>
+        <details className="workspace-details">
+          <summary>Шаблоны размещения</summary>
+          <LayoutToolbar compare={openComparison} />
+        </details>
+        <details className="workspace-details">
+          <summary>Варианты конфигурации</summary>
+          <div className="configuration-actions">
+            <button
+              className="outline-button"
+              aria-label="Сохранить вариант"
+              onClick={() => saveVariant(config.name)}
+            >
+              <Save size={14} />
+              Сохранить вариант
+            </button>
+            <button
+              className="outline-button"
+              aria-label="Дублировать конфигурацию"
+              onClick={duplicateConfiguration}
+            >
+              <Copy size={14} />
+              Дублировать конфигурацию
+            </button>
+          </div>
+        </details>
         <footer className="app-footer">
           <span>
             <ShieldCheck size={13} />
@@ -346,6 +306,7 @@ function App() {
           </div>
         </footer>
       </main>
+      <ScannerPicker open={addingScanner} close={() => setAddingScanner(false)} />
       <Dialogs mode={dialog} close={closeDialog} />
       <BarcodeWorkbenchDialog />
       {notice ? (

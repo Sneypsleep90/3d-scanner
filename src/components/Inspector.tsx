@@ -1,3 +1,4 @@
+import { BARCODE_SIDE_NAMES } from '../types/config'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Check,
@@ -17,12 +18,13 @@ import {
   pairVisualStatus,
   type CoverageAnalysis,
 } from '../engine/coverageAnalysis'
-import { resolveScanner } from '../engine/mounts'
+import { resolveScanner, resolveAssembly } from '../engine/mounts'
 import { createGeometrySelector } from '../engine/geometry'
 import { distance } from '../engine/math'
 import { calibrateScanner } from '../engine/calibration'
 import { availableProfiles, useSceneStore } from '../store/sceneStore'
 import { profileSettings, type LookAtTarget, type Scanner } from '../types/config'
+import { MountControls } from './MountControls'
 import { ScannerProfileEditor } from './ScannerProfileEditor'
 import { BarcodeEditor } from './BarcodeEditor'
 import { ContainerEditor, ContainerGroupEditor } from './ContainerEditor'
@@ -177,6 +179,29 @@ export const Inspector = memo(function Inspector({
       state.config.scanners.find((item) => item.id === selection.id) ?? state.config.scanners[0]
     )
   })
+  if (selection.kind === 'none')
+    return (
+      <aside className="right-panel surface-panel" aria-label="Обзор конфигурации">
+        <div className="panel-heading">
+          <ScanLine size={16} />
+          <h2>Конфигурация</h2>
+        </div>
+        <div className="properties-block">
+          <h3>
+            {analysis.summary.covered} / {analysis.summary.total} контейнеров · допуск
+          </h3>
+          <p className="helper-text">
+            Геометрия: {analysis.summary.geometricCovered} / {analysis.summary.total}. Резерв:{' '}
+            {analysis.summary.redundant} / {analysis.summary.total}.
+          </p>
+          <p className="helper-text">
+            Выберите объект в сцене или дереве для настройки. Подробности покрытия и причины отказов
+            — под сценой.
+          </p>
+        </div>
+        <CriteriaFields />
+      </aside>
+    )
   if (selection.kind === 'stand') return <StandInspector id={selection.id} />
   if (
     selection.kind === 'container' ||
@@ -377,6 +402,7 @@ const ScannerInspector = memo(function ScannerInspector({
     tab === 'preview' && !state.showPreview ? state.config : null,
   )
   const world = useMemo(() => resolveScanner(scanner, stands), [scanner, stands])
+  const installation = useMemo(() => resolveAssembly(scanner, stands), [scanner, stands])
   const selectGeometry = useMemo(createGeometrySelector, [])
   const geometry =
     tab === 'placement' || previewConfig
@@ -391,6 +417,7 @@ const ScannerInspector = memo(function ScannerInspector({
     () => (previewConfig ? calibrateScanner(world) : null),
     [!!previewConfig, world],
   )
+  const opticalSummary = useMemo(() => calibrateScanner(world), [world])
   const changingHeight = useRef(false)
   const beginHeightChange = () => {
     if (changingHeight.current) return
@@ -428,7 +455,7 @@ const ScannerInspector = memo(function ScannerInspector({
       })),
       ...barcodes.map((item) => ({
         value: `barcode:${item.id}`,
-        label: `${item.id} · ${item.containerId} · ${item.side === 'front' ? 'А' : item.side === 'right' ? 'Б' : item.side} · ${item.value}`,
+        label: `${item.id} · ${item.containerId} · ${BARCODE_SIDE_NAMES[item.side]} · ${item.value}`,
       })),
     ],
     [containers.items, barcodes],
@@ -449,10 +476,6 @@ const ScannerInspector = memo(function ScannerInspector({
     chosenTarget?.kind === 'barcode'
       ? geometry?.barcodes.find((item) => item.id === chosenTarget.id)
       : geometry?.containers.find((item) => item.id === chosenTarget?.id)
-  const ordered = useMemo(
-    () => [...containers.items].sort((a, b) => a.position.y - b.position.y),
-    [containers.items],
-  )
   const groupIds = state.selectedScannerIds.length ? state.selectedScannerIds : [scanner.id]
   return (
     <aside className="right-panel surface-panel" aria-label="Инспектор выбранного сканера">
@@ -511,6 +534,22 @@ const ScannerInspector = memo(function ScannerInspector({
           </span>
         </div>
       </div>
+      <div className="scanner-optical-summary">
+        <span>
+          FOV{' '}
+          {opticalSummary
+            ? `${opticalSummary.horizontalFov.toFixed(1)}° × ${opticalSummary.verticalFov.toFixed(1)}°`
+            : 'неизвестен'}
+        </span>
+        <span>
+          MultiCode:{' '}
+          {scanner.supportsMulticode === null
+            ? 'неизвестно'
+            : scanner.supportsMulticode
+              ? 'да'
+              : 'нет'}
+        </span>
+      </div>
       {selectedPair ? (
         <div className="properties-block">
           <CoverageResultDetails barcodeId={selectedPair.barcodeId} pair={selectedPair} />
@@ -539,15 +578,52 @@ const ScannerInspector = memo(function ScannerInspector({
       >
         {tab === 'placement' ? (
           <>
-            <PanelSection title="Положение и ориентация">
+            <MountControls
+              scanner={scanner}
+              position={world.position}
+              target={chosenTarget}
+              targetPoint={targetObject?.center}
+            />
+            <div className="quick-actions placement-shortcuts">
+              <button
+                className="outline-button"
+                onClick={() => state.placeScanner(scanner.id, 'left')}
+              >
+                Поставить слева
+              </button>
+              <button
+                className="outline-button"
+                onClick={() => state.placeScanner(scanner.id, 'right')}
+              >
+                Поставить справа
+              </button>
+              <button className="outline-button" onClick={() => aimScanner(scanner.id)}>
+                На центр стопки
+              </button>
+            </div>
+            <SelectField
+              label="Цель Look At"
+              value={targetKey}
+              onChange={setTargetValue}
+              options={targets.length ? targets : [{ value: '', label: 'Нет целей' }]}
+            />
+            <button
+              className="outline-button full-width aim-button"
+              disabled={!targetKey}
+              onClick={() => aimScanner(scanner.id, target())}
+            >
+              <Crosshair size={14} />
+              Направить на выбранный объект
+            </button>
+            <PanelSection title="Расширенные параметры" defaultOpen={false}>
               <div className="field-grid three">
                 {(['x', 'y', 'z'] as const).map((axis) => (
                   <NumberField
                     key={axis}
                     label={axis === 'y' ? 'Y · высота' : axis.toUpperCase()}
                     ariaLabel={`Позиция ${axis.toUpperCase()} сканера`}
-                    value={world.position[axis] * 1000}
-                    onChange={(v) => update({ position: { ...world.position, [axis]: v / 1000 } })}
+                    value={installation.mountPosition[axis] * 1000}
+                    onChange={(v) => update({ position: { ...installation.mountPosition, [axis]: v / 1000 } })}
                     compact
                   />
                 ))}
@@ -557,10 +633,10 @@ const ScannerInspector = memo(function ScannerInspector({
                 <input
                   type="range"
                   aria-label="Слайдер высоты сканера"
-                  min={Math.min(0, world.position.y)}
-                  max={Math.max(4, world.position.y + 1)}
+                  min={Math.min(0, installation.mountPosition.y)}
+                  max={Math.max(4, installation.mountPosition.y + 1)}
                   step={state.translationStep}
-                  value={world.position.y}
+                  value={installation.mountPosition.y}
                   onPointerDown={(event) => {
                     if (event.button !== 0) return
                     event.currentTarget.setPointerCapture(event.pointerId)
@@ -576,91 +652,19 @@ const ScannerInspector = memo(function ScannerInspector({
                   }}
                   onKeyUp={endHeightChange}
                   onChange={(event) =>
-                    update({ position: { ...world.position, y: Number(event.target.value) } })
+                    update({ position: { ...installation.mountPosition, y: Number(event.target.value) } })
                   }
                 />
               </label>
-              <div className="field-grid three">
-                {(['yaw', 'pitch', 'roll'] as const).map((angle) => (
-                  <NumberField
-                    key={angle}
-                    label={angle === 'yaw' ? 'Поворот' : angle === 'pitch' ? 'Наклон' : 'Крен'}
-                    ariaLabel={`${angle} сканера`}
-                    value={scanner[angle]}
-                    unit="°"
-                    onChange={(value) => update({ [angle]: value })}
-                    compact
-                  />
-                ))}
-              </div>
               <p className="helper-text">
                 Y ↑ · погрузчик смотрит вдоль +Z · оптическая ось −Z. Порядок поворотов YXZ.
               </p>
-              <div className="quick-actions">
-                <button
-                  className="outline-button"
-                  onClick={() => state.placeScanner(scanner.id, 'front')}
-                >
-                  Со стороны А
-                </button>
-                <button
-                  className="outline-button"
-                  onClick={() => state.placeScanner(scanner.id, 'right')}
-                >
-                  Со стороны Б
-                </button>
-                <button className="outline-button" onClick={() => aimScanner(scanner.id)}>
-                  На центр стопки
-                </button>
-                <button
-                  className="outline-button"
-                  onClick={() => {
-                    state.beginHistoryGroup()
-                    state.placeScanner(scanner.id, 'front')
-                    state.endHistoryGroup()
-                  }}
-                >
-                  Сбросить положение
-                </button>
-              </div>
-              <div className="quick-actions">
-                {[
-                  { name: 'На нижний', item: ordered[0] },
-                  { name: 'На средний', item: ordered[Math.floor(ordered.length / 2)] },
-                  { name: 'На верхний', item: ordered.at(-1) },
-                ].map(({ name, item }) => (
-                  <button
-                    key={name}
-                    className="text-button"
-                    disabled={!item}
-                    onClick={() =>
-                      item && aimScanner(scanner.id, { kind: 'container', id: item.id })
-                    }
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-              <SelectField
-                label="Цель Look At"
-                value={targetKey}
-                onChange={setTargetValue}
-                options={targets.length ? targets : [{ value: '', label: 'Нет целей' }]}
-              />
-              <button
-                className="outline-button full-width aim-button"
-                disabled={!targetKey}
-                onClick={() => aimScanner(scanner.id, target())}
-              >
-                <Crosshair size={14} />
-                Направить на выбранный объект
-              </button>
               <button
                 className="text-button"
                 disabled={!targetObject}
                 onClick={() =>
                   targetObject &&
-                  update({ position: { ...world.position, y: targetObject.center.y } })
+                  update({ position: { ...installation.mountPosition, y: installation.mountPosition.y + targetObject.center.y - world.position.y } })
                 }
               >
                 Выровнять по высоте цели
@@ -841,7 +845,7 @@ const ScannerInspector = memo(function ScannerInspector({
                     </strong>
                     <span>
                       {pair.verdict} ·{' '}
-                      {pair.side === 'front' ? 'А' : pair.side === 'right' ? 'Б' : pair.side}
+                      {BARCODE_SIDE_NAMES[pair.side]}
                     </span>
                     <small>{pair.reason}</small>
                   </div>

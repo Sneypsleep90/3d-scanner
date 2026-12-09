@@ -1,16 +1,9 @@
-import { Barcode as BarcodeIcon, Copy, Maximize2, Plus, Trash2 } from 'lucide-react'
+import { Barcode as BarcodeIcon, Maximize2 } from 'lucide-react'
 import { getMarking, QUIET_MINIMUMS } from '../engine/marking'
 import { useSceneStore } from '../store/sceneStore'
-import { CODE_NAMES, symbologySchema, type Barcode, type BarcodeSide } from '../types/config'
+import { CODE_NAMES, symbologySchema, type Barcode } from '../types/config'
 import { metres, NumberField, SelectField, TextField, Toggle } from './ui'
 
-const SIDES: { value: BarcodeSide; label: string }[] = [
-  { value: 'front', label: 'Передняя · +Z' },
-  { value: 'back', label: 'Задняя · −Z' },
-  { value: 'left', label: 'Левая · −X' },
-  { value: 'right', label: 'Правая · +X' },
-  { value: 'top', label: 'Верхняя · +Y' },
-]
 const QUIET_SIDES = [
   { key: 'left', label: 'Слева', ariaLabel: 'Свободная зона слева' },
   { key: 'right', label: 'Справа', ariaLabel: 'Свободная зона справа' },
@@ -34,10 +27,7 @@ export function BarcodeEditor({ id }: { id: string }) {
   const barcode = useSceneStore((state) => state.config.barcodes.find((item) => item.id === id))
   const containers = useSceneStore((state) => state.config.containers.items)
   const update = useSceneStore((state) => state.updateBarcode)
-  const duplicate = useSceneStore((state) => state.duplicateBarcode)
-  const remove = useSceneStore((state) => state.removeBarcode)
   const applyAll = useSceneStore((state) => state.applyBarcodeToAll)
-  const copyAll = useSceneStore((state) => state.copyBarcodeToAll)
   const select = useSceneStore((state) => state.select)
   const openEditor = useSceneStore((state) => state.openMarkingEditor)
   if (!barcode)
@@ -68,7 +58,7 @@ export function BarcodeEditor({ id }: { id: string }) {
       </div>
       <button className="editor-action" onClick={() => openEditor(true)}>
         <Maximize2 size={14} />
-        Открыть плоский редактор А/Б
+        Открыть плоский редактор сторон
       </button>
       {barcode.templateLinked ? (
         <p className="helper-text">
@@ -100,15 +90,9 @@ export function BarcodeEditor({ id }: { id: string }) {
         onChange={(value) => update(id, { value })}
       />
       <p className="helper-text">
-        ID уникален для экземпляра этикетки. Содержимое кодируется в символе и может повторяться на
-        любых этикетках.
+        ID уникален для экземпляра этикетки. Обе этикетки контейнера содержат один идентификатор; изменение значения обновляет пару.
       </p>
-      <SelectField
-        label="Контейнер этикетки"
-        value={barcode.containerId}
-        onChange={(containerId) => update(id, { containerId })}
-        options={containers.map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` }))}
-      />
+      <p className="helper-text">Контейнер: {barcode.containerId}. Сторона: {barcode.side === 'left' ? 'Слева · LEFT (−X)' : 'Справа · RIGHT (+X)'}.</p>
       <SelectField
         label="Тип кода"
         value={barcode.symbology}
@@ -121,15 +105,6 @@ export function BarcodeEditor({ id }: { id: string }) {
             })
         }}
         options={symbologySchema.options.map((value) => ({ value, label: CODE_NAMES[value] }))}
-      />
-      <SelectField
-        label="Сторона контейнера"
-        value={barcode.side}
-        onChange={(value) => {
-          const side = SIDES.find((option) => option.value === value)
-          if (side) update(id, { side: side.value })
-        }}
-        options={SIDES}
       />
       <fieldset className="editor-fieldset">
         <legend>Размер этикетки</legend>
@@ -267,16 +242,6 @@ export function BarcodeEditor({ id }: { id: string }) {
         сохраняется высота этикетки, если в ней помещается хотя бы один модуль. Положение и
         содержимое сохраняются.
       </p>
-      <div className="editor-action-group" aria-label="Действия с этикеткой">
-        <button type="button" className="editor-action" onClick={() => duplicate(id)}>
-          <Copy size={14} aria-hidden="true" />
-          Дублировать этикетку
-        </button>
-        <button type="button" className="editor-action is-destructive" onClick={() => remove(id)}>
-          <Trash2 size={14} aria-hidden="true" />
-          Удалить этикетку
-        </button>
-      </div>
       <div className="editor-bulk-actions">
         <button
           type="button"
@@ -287,24 +252,9 @@ export function BarcodeEditor({ id }: { id: string }) {
           Применить настройки ко всем этикеткам
         </button>
         <p id="apply-label-settings-help" className="helper-text">
-          Меняет тип кода, грань, U/V, размеры, поворот, отступ, модуль, свободные зоны, инверсию и
+          Меняет тип кода, U/V, размеры, поворот, отступ, модуль, свободные зоны, инверсию и
           включение у всех существующих этикеток. Сохраняет ID, содержимое и контейнер каждой. Новые
           этикетки не создаются.
-        </p>
-        <button
-          type="button"
-          className="editor-action"
-          onClick={() => copyAll(id)}
-          disabled={containers.length < 2}
-          aria-describedby="copy-label-help"
-        >
-          <Plus size={14} aria-hidden="true" />
-          Копировать этикетку на все контейнеры
-        </button>
-        <p id="copy-label-help" className="helper-text">
-          Добавляет по одной новой этикетке на каждый другой контейнер с тем же содержимым и
-          настройками, но новым ID. Существующие этикетки сохраняются; на исходном контейнере копия
-          не создаётся. Повторное нажатие добавит ещё копии.
         </p>
       </div>
     </>
