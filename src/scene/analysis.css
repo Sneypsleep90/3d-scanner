@@ -1,0 +1,140 @@
+.analysis-controls {
+  position: absolute;
+  z-index: 15;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: calc(100% - 16px);
+  padding: 5px 8px;
+  border: 1px solid #dde4ee;
+  border-radius: 7px;
+  background: #fffffff5;
+}
+.analysis-mode,
+.analysis-lines {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.analysis-mode select {
+  max-width: 165px;
+}
+.analysis-preview-button {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.scanner-preview .preview-image {
+  min-height: 0;
+  margin-inline: auto;
+  box-sizing: border-box;
+  border: 0;
+  outline: 1px solid #cbd6e4;
+}
+.preview-target-button {
+  color: #233d54;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.preview-target-button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.preview-target-button:focus-visible {
+  outline: 2px solid #3564eb;
+  outline-offset: 2px;
+}
+.viewport-section .scanner-preview {
+  max-height: min(65vh, 380px);
+  overflow-y: auto;
+}
+.viewport-section .preview-title {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.viewport-section .preview-title > strong,
+.viewport-section .preview-title > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewport-section .preview-title > button {
+  flex-shrink: 0;
+}
+.analysis-tooltip {
+  position: absolute;
+  z-index: 8;
+  top: 112px;
+  left: 16px;
+  max-width: 320px;
+  display: grid;
+  gap: 3px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 3px 14px #25334433;
+  font-size: 12px;
+  pointer-events: none;
+}
+.viewport-section .coverage-overlay {
+  display: flex;
+  top: auto;
+  bottom: 42px;
+  left: 105px;
+}
+.analysis-container-summary {
+  position: absolute;
+  z-index: 10;
+  bottom: 100px;
+  left: 105px;
+  max-width: 260px;
+  max-height: 58px;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11px;
+  pointer-events: none;
+}
+.coverage-review .coverage-icon {
+  color: #a87508;
+  background: #fff5df;
+}
+.viewport-section .coverage-fail .coverage-icon {
+  color: #c33f3f;
+  background: #fff0ef;
+}
+.analysis-container-summary span {
+  background: #fff;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+@media (max-width: 700px) {
+  .analysis-controls {
+    width: calc(100% - 16px);
+    flex-wrap: wrap;
+    gap: 3px 8px;
+  }
+  .analysis-mode select {
+    max-width: 135px;
+  }
+  .viewport-section .coverage-overlay {
+    left: 12px;
+    bottom: 125px;
+    max-width: calc(100% - 170px);
+    padding: 5px;
+  }
+  .analysis-container-summary {
+    left: 12px;
+    bottom: 185px;
+    max-width: calc(100% - 170px);
+  }
+}

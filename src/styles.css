@@ -1354,15 +1354,7 @@ summary::-webkit-details-marker {
   pointer-events: none;
 }
 .preview-image-meta {
-  position: absolute;
-  left: 8px;
-  bottom: 6px;
-  font: 7px var(--mono);
-  color: #edf4ff;
-  background: #394c6566;
-  padding: 3px 4px;
-  border-radius: 2px;
-  pointer-events: none;
+  color: #536782;
 }
 .preview-footer {
   display: flex;
@@ -1385,6 +1377,9 @@ summary::-webkit-details-marker {
   height: 4px;
 }
 .preview-footer > span:last-child {
+  display: grid;
+  text-align: end;
+  gap: 2px;
   font: 8px var(--mono);
 }
 .scene-error {

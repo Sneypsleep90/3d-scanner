@@ -22,7 +22,12 @@ import { Dialogs } from './components/Dialogs'
 import { LayoutToolbar } from './components/LayoutToolbar'
 import { SceneViewport, captureScene } from './scene/SceneViewport'
 import { useSceneStore } from './store/sceneStore'
-import { evaluateScene, summarize } from './engine/visibility'
+import { evaluateScene } from './engine/visibility'
+import {
+  buildCoverageAnalysis,
+  COVERAGE_VERDICTS,
+  type CoverageAnalysisMode,
+} from './engine/coverageAnalysis'
 import { equipmentCost, formatCost } from './engine/comparison'
 import { createHtmlReport, downloadText } from './reports/export'
 import { IconButton } from './components/ui'
@@ -44,21 +49,20 @@ function App() {
     saveVariant,
   } = useSceneStore()
   const results = useMemo(() => evaluateScene(config), [config])
-  const summary = useMemo(
-    () =>
-      summarize(
-        results,
-        config.containers.items,
-        config.criteria.redundancyTarget,
-        config.criteria.coverageMode,
-      ),
-    [
-      results,
-      config.containers.items,
-      config.criteria.redundancyTarget,
-      config.criteria.coverageMode,
-    ],
+  const [analysisMode, setAnalysisMode] = useState<CoverageAnalysisMode>('all')
+  const [lastScannerId, setLastScannerId] = useState<string | null>(null)
+  const selectedScannerId = selection.kind === 'scanner' ? selection.id : null
+  useEffect(() => {
+    if (selection.kind !== 'barcode') setLastScannerId(selectedScannerId)
+  }, [selection.kind, selectedScannerId])
+  const targetScannerId = selection.kind === 'barcode' ? lastScannerId : selectedScannerId
+  const analysisScannerId =
+    config.scanners.find((item) => item.enabled && item.id === targetScannerId)?.id ?? null
+  const analysis = useMemo(
+    () => buildCoverageAnalysis(config, results, analysisMode, analysisScannerId),
+    [config, results, analysisMode, analysisScannerId],
   )
+  const { summary } = analysis
   const cost = useMemo(() => equipmentCost(config), [config])
   const [dialog, setDialog] = useState<'compare' | 'help' | 'catalog' | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -219,7 +223,7 @@ function App() {
           </div>
           <div
             className={`summary-coverage ${summary.passed ? 'text-green' : 'text-orange'}`}
-            title="Только подтверждённые характеристики и поддерживаемая маркировка"
+            title={COVERAGE_VERDICTS[analysis.verdict]}
           >
             <span className={`summary-check ${summary.passed ? 'checked' : ''}`}>
               {summary.passed ? <Check size={12} /> : <ScanLine size={12} />}
@@ -227,7 +231,7 @@ function App() {
             <strong data-testid="coverage-count">
               {summary.covered} / {summary.total}
             </strong>
-            <span>подтверждено</span>
+            <span>контейнеров · допуск</span>
           </div>
           <div className="secondary-coverage" data-testid="geometric-coverage">
             Геометрия{' '}
@@ -257,12 +261,20 @@ function App() {
           <SceneViewport
             config={config}
             results={results}
-            passed={summary.passed}
-            covered={summary.covered}
+            analysis={analysis}
+            mode={analysisMode}
+            onModeChange={setAnalysisMode}
+            analysisScannerId={analysisScannerId}
+            previewScannerId={targetScannerId}
           />
-          <Inspector results={results} />
+          <Inspector results={results} analysis={analysis} />
         </div>
-        <ConfigurationSummary config={config} results={results} />
+        <ConfigurationSummary
+          config={config}
+          analysis={analysis}
+          mode={analysisMode}
+          scannerId={analysisScannerId}
+        />
         <ResultsTable results={results} />
         <footer className="app-footer">
           <span>

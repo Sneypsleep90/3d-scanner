@@ -3,18 +3,26 @@ import { Grid, Line, RoundedBox } from '@react-three/drei'
 import { BufferGeometry, Float32BufferAttribute, DoubleSide } from 'three'
 import type { SceneConfig, Scanner, Selection, Barcode, CalibratedScanner } from '../types/config'
 import type { BarcodeGeometry, SceneGeometry } from '../engine/geometry'
-import { bestResult, STATUS_COLORS, type PairResult } from '../engine/visibility'
+import type { PairResult } from '../engine/visibility'
+import { COVERAGE_STYLES, pairVisualStatus } from '../engine/coverageAnalysis'
 import { radians, tuple } from '../engine/math'
-import { barcodeTexture, containerPanelTexture, floorTexture, sceneLabelTexture } from './textures'
+import {
+  analysisLabelTexture,
+  barcodeTexture,
+  containerPanelTexture,
+  floorTexture,
+  sceneLabelTexture,
+} from './textures'
 
 type ObjectProps = {
   config: SceneConfig
   geometry: SceneGeometry
-  results: PairResult[]
   selection?: Selection
   labels?: boolean
   onSelect?: (selection: Selection) => void
   scannerView?: boolean
+  bestByBarcode?: ReadonlyMap<string, PairResult>
+  onBarcodeHover?: (id: string | null) => void
 }
 
 export function SceneLighting() {
@@ -205,12 +213,17 @@ function ContainerMesh({
 export function SceneObjects({
   config,
   geometry,
-  results,
   selection,
   labels = false,
   onSelect,
   scannerView = false,
+  bestByBarcode,
+  onBarcodeHover,
 }: ObjectProps) {
+  const barcodesById = useMemo(
+    () => new Map(config.barcodes.map((item) => [item.id, item])),
+    [config.barcodes],
+  )
   return (
     <>
       {labels && !scannerView ? <SceneDimensions geometry={geometry} /> : null}
@@ -282,22 +295,16 @@ export function SceneObjects({
         />
       ))}
       {geometry.barcodes.map((barcode) => {
-        const result = bestResult(results, barcode.id)
-        const color = result?.eligible
-          ? result.marginal
-            ? '#d49b24'
-            : '#24a57a'
-          : result
-            ? result.geometricPass
-              ? '#d49b24'
-              : STATUS_COLORS[result.status]
-            : '#9aa5b6'
+        const result = bestByBarcode?.get(barcode.id)
+        const style = COVERAGE_STYLES[pairVisualStatus(result)]
         return (
           <BarcodeMesh
             key={barcode.id}
             barcode={barcode}
-            label={config.barcodes.find((item) => item.id === barcode.id)!}
-            color={color}
+            label={barcodesById.get(barcode.id)!}
+            color={style.color}
+            icon={style.icon}
+            onHover={onBarcodeHover}
             selected={selection?.kind === 'barcode' && selection.id === barcode.id}
             onSelect={onSelect}
             showBorder={!scannerView}
@@ -312,6 +319,8 @@ function BarcodeMesh({
   barcode,
   label,
   color,
+  icon,
+  onHover,
   selected,
   onSelect,
   showBorder,
@@ -319,6 +328,8 @@ function BarcodeMesh({
   barcode: BarcodeGeometry
   label: Barcode
   color: string
+  icon: string
+  onHover?: (id: string | null) => void
   selected: boolean
   onSelect?: ObjectProps['onSelect']
   showBorder: boolean
@@ -347,6 +358,11 @@ function BarcodeMesh({
     <group>
       <mesh
         geometry={geometry}
+        onPointerOver={(event) => {
+          event.stopPropagation()
+          onHover?.(barcode.id)
+        }}
+        onPointerOut={() => onHover?.(null)}
         onClick={(event) => {
           if (onSelect) {
             event.stopPropagation()
@@ -359,9 +375,17 @@ function BarcodeMesh({
       {showBorder ? (
         <Line
           points={[...barcode.corners.map(tuple), tuple(barcode.corners[0])]}
-          color={selected ? '#3564eb' : color}
-          lineWidth={selected ? 3 : 2}
+          color={color}
+          lineWidth={selected ? 4 : 2}
           depthTest={false}
+          raycast={() => null}
+        />
+      ) : null}
+      {showBorder ? (
+        <SceneLabel
+          id={icon}
+          color={color}
+          position={[barcode.center.x, barcode.center.y + 0.1, barcode.center.z]}
         />
       ) : null}
     </group>
@@ -610,6 +634,7 @@ export function SceneLabel({
   return (
     <sprite
       position={position}
+      raycast={onClick ? undefined : () => null}
       scale={subtitle ? [0.83, 0.187, 1] : [0.2, 0.15, 1]}
       renderOrder={20}
       onClick={(event) => {
@@ -617,6 +642,45 @@ export function SceneLabel({
           event.stopPropagation()
           onClick()
         }
+      }}
+    >
+      <spriteMaterial
+        map={texture}
+        transparent
+        depthTest={false}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </sprite>
+  )
+}
+
+export function SceneAnalysisLabel({
+  title,
+  subtitle,
+  color,
+  position,
+  onClick,
+}: {
+  title: string
+  subtitle: string
+  color: string
+  position: [number, number, number]
+  onClick: () => void
+}) {
+  const texture = useMemo(
+    () => analysisLabelTexture(title, subtitle, color),
+    [title, subtitle, color],
+  )
+  useEffect(() => () => texture.dispose(), [texture])
+  return (
+    <sprite
+      position={position}
+      scale={[0.9, 0.3, 1]}
+      renderOrder={20}
+      onClick={(event) => {
+        event.stopPropagation()
+        onClick()
       }}
     >
       <spriteMaterial

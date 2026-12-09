@@ -31,6 +31,14 @@ import {
 import { buildSceneGeometry, type SceneGeometry } from '../engine/geometry'
 import { radians, tuple } from '../engine/math'
 import { summarize, type PairResult } from '../engine/visibility'
+import {
+  COVERAGE_STYLES,
+  COVERAGE_VERDICTS,
+  pairVisualStatus,
+  type CoverageAnalysis,
+  type CoverageAnalysisMode,
+} from '../engine/coverageAnalysis'
+import './analysis.css'
 import { calibrateScanner } from '../engine/calibration'
 import { resolveScanners } from '../engine/mounts'
 import { useSceneStore } from '../store/sceneStore'
@@ -41,6 +49,7 @@ import {
   Ground,
   ScannerBody,
   SceneLabel,
+  SceneAnalysisLabel,
   SceneLighting,
   SceneObjects,
 } from './SceneObjects'
@@ -384,6 +393,19 @@ export function ScannerPreview({
   embedded?: boolean
 }) {
   const ownResults = results.filter((result) => result.scannerId === scanner.id)
+  const [selectedTarget, setSelectedTarget] = useState<{
+    scannerId: string
+    barcodeId: string
+  } | null>(null)
+  const frameResults = ownResults.filter(
+    (result) => result.inFrame && (result.projectedFramePolygon?.length ?? 0) >= 3,
+  )
+  const activeTarget =
+    frameResults.find(
+      (result) =>
+        selectedTarget?.scannerId === scanner.id && result.barcodeId === selectedTarget.barcodeId,
+    ) ?? frameResults[0]
+  const annotationSize = Math.min(scanner.resolutionWidth * 0.045, scanner.resolutionHeight * 0.12)
   const close = useSceneStore((state) => state.toggle)
   const coverage = summarize(ownResults, config.containers.items, config.criteria.redundancyTarget)
   return (
@@ -403,7 +425,10 @@ export function ScannerPreview({
       </div>
       <div
         className="preview-image"
-        style={{ aspectRatio: `${scanner.resolutionWidth} / ${scanner.resolutionHeight}` }}
+        style={{
+          aspectRatio: `${scanner.resolutionWidth} / ${scanner.resolutionHeight}`,
+          width: `min(100%, ${(30 * scanner.resolutionWidth) / scanner.resolutionHeight}vh)`,
+        }}
       >
         <Canvas
           dpr={1}
@@ -414,7 +439,7 @@ export function ScannerPreview({
           <color attach="background" args={['#e3e7ed']} />
           <SceneLighting />
           <Ground config={config} grid={false} />
-          <SceneObjects config={config} geometry={geometry} results={results} scannerView />
+          <SceneObjects config={config} geometry={geometry} scannerView />
           <PreviewCamera scanner={scanner} />
         </Canvas>
         <svg
@@ -423,43 +448,69 @@ export function ScannerPreview({
           aria-label="Рамки кодов в поле зрения"
           preserveAspectRatio="xMidYMid meet"
         >
-          {ownResults
-            .filter(
-              (result) =>
-                result.inFrame &&
-                result.projectedCorners.length === 4 &&
-                result.visibleSamples > 0 &&
-                result.angle < 90,
-            )
-            .map((result) => (
-              <g key={result.barcodeId}>
-                <polygon
-                  points={result.projectedCorners.map((point) => `${point.x},${point.y}`).join(' ')}
-                  fill="none"
-                  stroke={
-                    result.eligible ? '#32eaaa' : result.verdict === 'FAIL' ? '#e26e69' : '#f1a94b'
-                  }
-                  strokeWidth={scanner.resolutionWidth * 0.0025}
-                />
+          {frameResults.map((result) => (
+            <g key={result.barcodeId}>
+              <polygon
+                points={result
+                  .projectedFramePolygon!.map((point) => `${point.x},${point.y}`)
+                  .join(' ')}
+                fill="none"
+                stroke={COVERAGE_STYLES[pairVisualStatus(result)].color}
+                strokeWidth={scanner.resolutionWidth * 0.0025}
+              />
+              {result.barcodeId === activeTarget?.barcodeId ? (
                 <text
-                  x={result.projectedCorners[3]!.x}
-                  y={result.projectedCorners[3]!.y - 35}
-                  fill={result.eligible ? '#25c58c' : '#dd9130'}
-                  fontSize={scanner.resolutionWidth * 0.022}
+                  x={Math.max(
+                    4,
+                    Math.min(scanner.resolutionWidth * 0.2, result.projectedFramePolygon![0]!.x),
+                  )}
+                  y={Math.max(
+                    annotationSize * 1.1,
+                    Math.min(
+                      scanner.resolutionHeight * 0.8,
+                      result.projectedFramePolygon![0]!.y - 5,
+                    ),
+                  )}
+                  fill="#172b3b"
+                  stroke="#fff"
+                  strokeWidth={annotationSize * 0.2}
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                  fontSize={annotationSize}
                   fontFamily="monospace"
                   fontWeight="700"
                 >
-                  {result.containerId} · {result.pixelsPerModule.toFixed(2)} PPM
+                  <tspan
+                    x={Math.max(
+                      4,
+                      Math.min(scanner.resolutionWidth * 0.2, result.projectedFramePolygon![0]!.x),
+                    )}
+                  >
+                    {COVERAGE_STYLES[pairVisualStatus(result)].icon}{' '}
+                    {result.containerId.length > 8
+                      ? `${result.containerId.slice(0, 7)}…`
+                      : result.containerId}{' '}
+                    · {COVERAGE_STYLES[pairVisualStatus(result)].label}
+                  </tspan>
+                  <tspan
+                    x={Math.max(
+                      4,
+                      Math.min(scanner.resolutionWidth * 0.2, result.projectedFramePolygon![0]!.x),
+                    )}
+                    dy="1.15em"
+                  >
+                    {result.projectedCorners.length === 4
+                      ? `${result.pixelWidth.toFixed(0)}×${result.pixelHeight.toFixed(0)} px · ${result.pixelsPerModule.toFixed(2)} PPM`
+                      : '—'}
+                  </tspan>
                 </text>
-              </g>
-            ))}
+              ) : null}
+            </g>
+          ))}
         </svg>
         <span className="preview-crosshair" aria-hidden="true">
           +
         </span>
-        <div className="preview-image-meta">
-          {scanner.resolutionWidth} × {scanner.resolutionHeight} px
-        </div>
       </div>
       <div className="preview-footer">
         <span>
@@ -467,25 +518,63 @@ export function ScannerPreview({
           {coverage.covered} / {coverage.total} подтверждено
         </span>
         <span>
-          {scanner.horizontalFov.toFixed(1)}° × {scanner.verticalFov.toFixed(1)}°
+          <span className="preview-image-meta">
+            {scanner.resolutionWidth} × {scanner.resolutionHeight} px
+          </span>
+          <span>
+            {scanner.horizontalFov.toFixed(1)}° × {scanner.verticalFov.toFixed(1)}°
+          </span>
         </span>
       </div>
       <details className="preview-pair-details" open={embedded}>
         <summary>Коды в кадре · размер, PPM и причины</summary>
         <div>
           {ownResults
-            .filter((pair) => pair.inFrame && pair.visibleSamples > 0 && pair.angle < 90)
+            .filter((pair) => pair.inFrame)
+            .map((pair) => (
+              <p key={pair.barcodeId}>
+                <button
+                  type="button"
+                  className="preview-target-button"
+                  disabled={(pair.projectedFramePolygon?.length ?? 0) < 3}
+                  aria-pressed={activeTarget?.barcodeId === pair.barcodeId}
+                  onClick={() =>
+                    setSelectedTarget({ scannerId: scanner.id, barcodeId: pair.barcodeId })
+                  }
+                >
+                  {COVERAGE_STYLES[pairVisualStatus(pair)].icon} {pair.containerId} ·{' '}
+                  {pair.barcodeId} · {COVERAGE_STYLES[pairVisualStatus(pair)].label}
+                </button>
+                <span>
+                  {pair.projectedCorners.length === 4 ? (
+                    <>
+                      {pair.pixelWidth.toFixed(0)} × {pair.pixelHeight.toFixed(0)} px ·{' '}
+                      {pair.pixelsPerModule.toFixed(2)} px/мод.
+                      {pair.ppmThresholdAssumed ? ' · порог — допущение' : ''}
+                    </>
+                  ) : (
+                    'Размер и PPM не рассчитаны'
+                  )}
+                </span>
+                <small>{pair.reason}</small>
+              </p>
+            ))}
+        </div>
+      </details>
+      <details className="preview-pair-details">
+        <summary>Недоступные цели · {ownResults.filter((pair) => !pair.inFrame).length}</summary>
+        <div>
+          {ownResults
+            .filter((pair) => !pair.inFrame)
             .map((pair) => (
               <p key={pair.barcodeId}>
                 <strong>
-                  {pair.containerId} · {pair.barcodeId} · {pair.verdict}
+                  {COVERAGE_STYLES[pairVisualStatus(pair)].icon} {pair.containerId} ·{' '}
+                  {pair.barcodeId}
                 </strong>
-                <span>
-                  {pair.pixelWidth.toFixed(0)} × {pair.pixelHeight.toFixed(0)} px ·{' '}
-                  {pair.pixelsPerModule.toFixed(2)} px/мод.
-                  {pair.ppmThresholdAssumed ? ' · порог — допущение' : ''}
-                </span>
-                <small>{pair.reason}</small>
+                <small>
+                  {pair.reason} · расстояние {(pair.distance * 1000).toFixed(0)} мм
+                </small>
               </p>
             ))}
         </div>
@@ -497,13 +586,19 @@ export function ScannerPreview({
 export function SceneViewport({
   config,
   results,
-  passed,
-  covered,
+  analysis,
+  mode,
+  onModeChange,
+  analysisScannerId,
+  previewScannerId,
 }: {
   config: SceneConfig
   results: PairResult[]
-  passed: boolean
-  covered: number
+  analysis: CoverageAnalysis
+  mode: CoverageAnalysisMode
+  onModeChange: (mode: CoverageAnalysisMode) => void
+  analysisScannerId: string | null
+  previewScannerId: string | null
 }) {
   const {
     selection,
@@ -523,13 +618,28 @@ export function SceneViewport({
   } = useSceneStore()
   const [reset, setReset] = useState(0)
   const [ready, setReady] = useState(false)
+  const [showLines, setShowLines] = useState(true)
+  const [hoveredBarcode, setHoveredBarcode] = useState<string | null>(null)
   const viewport = useRef<HTMLDivElement>(null)
   const geometry = useMemo(() => buildSceneGeometry(config), [config])
   const scanners = useMemo(() => resolveScanners(config), [config])
-  const scanner =
-    scanners.find((item) => selection.kind === 'scanner' && item.id === selection.id) ?? scanners[0]
-  const calibrated = scanner ? calibrateScanner(scanner) : null
-  const summary = summarize(results, config.containers.items, config.criteria.redundancyTarget)
+  const scanner = scanners.find((item) => item.id === analysisScannerId)
+  const previewScanner = scanners.find((item) => item.id === previewScannerId)
+  const scannerResults = useMemo(
+    () =>
+      new Map(
+        results
+          .filter((pair) => pair.scannerId === analysisScannerId)
+          .map((pair) => [pair.barcodeId, pair]),
+      ),
+    [results, analysisScannerId],
+  )
+  const calibrated = previewScanner ? calibrateScanner(previewScanner) : null
+  const summary = analysis.summary
+  const passed = analysis.verdict === 'pass'
+  const covered = [...analysis.containerVerdicts.values()].filter((item) => item === 'pass').length
+  const hoveredPair = hoveredBarcode ? analysis.bestByBarcode.get(hoveredBarcode) : undefined
+  const hoveredScanner = scanners.find((item) => item.id === hoveredPair?.scannerId)
   const viewLabels = { perspective: 'Перспектива', top: 'Сверху', side: 'Сбоку', front: 'Спереди' }
   return (
     <section className="viewport-section" aria-label="Интерактивная 3D-сцена" ref={viewport}>
@@ -604,6 +714,36 @@ export function SceneViewport({
           }}
         />
       </div>
+      <div className="analysis-controls">
+        <label className="analysis-mode">
+          Режим:{' '}
+          <select
+            aria-label="Режим анализа покрытия"
+            value={mode}
+            onChange={(event) => onModeChange(event.target.value as CoverageAnalysisMode)}
+          >
+            <option value="all">Общее покрытие</option>
+            <option value="selected">Покрытие выбранного сканера</option>
+          </select>
+        </label>
+        <label className="analysis-lines">
+          <input
+            type="checkbox"
+            checked={showLines}
+            onChange={(event) => setShowLines(event.target.checked)}
+          />{' '}
+          Линии к этикеткам
+        </label>
+        <button
+          className="analysis-preview-button"
+          disabled={!previewScanner}
+          onClick={() => {
+            if (!showPreview) toggle('showPreview')
+          }}
+        >
+          Посмотреть кадр
+        </button>
+      </div>
       <div className="scene-canvas">
         <SceneErrorBoundary>
           <Canvas
@@ -620,13 +760,43 @@ export function SceneViewport({
             <SceneObjects
               config={config}
               geometry={geometry}
-              results={results}
+              bestByBarcode={analysis.bestByBarcode}
+              onBarcodeHover={setHoveredBarcode}
               selection={
                 pairSelection ? { kind: 'barcode', id: pairSelection.barcodeId } : selection
               }
               labels={showLabels}
               onSelect={select}
             />
+            {showLines && scanner
+              ? geometry.barcodes.map((barcode) => {
+                  const pair = scannerResults.get(barcode.id)
+                  if (!pair) return null
+                  const status = pairVisualStatus(pair)
+                  if (status === 'unavailable') return null
+                  const style = COVERAGE_STYLES[status]
+                  return (
+                    <group key={barcode.id}>
+                      <Line
+                        points={[tuple(scanner.position), tuple(barcode.center)]}
+                        color={status === 'outside' ? '#e26762' : style.color}
+                        lineWidth={1.5}
+                        dashed={status === 'fail' || status === 'outside'}
+                        dashSize={0.07}
+                        gapSize={0.045}
+                        raycast={() => null}
+                      />
+                      <SceneAnalysisLabel
+                        title={`${style.icon} ${barcode.containerId.length > 14 ? `${barcode.containerId.slice(0, 13)}…` : barcode.containerId}`}
+                        subtitle={`${(pair.distance * 1000).toFixed(0)} мм${pair.projectedCorners.length === 4 ? ` · ${pair.pixelsPerModule.toFixed(2)} PPM` : ''}`}
+                        color={style.color}
+                        position={[barcode.center.x, barcode.center.y + 0.22, barcode.center.z]}
+                        onClick={() => select({ kind: 'barcode', id: barcode.id })}
+                      />
+                    </group>
+                  )
+                })
+              : null}
             {config.stands.map((stand) => (
               <StandNode key={stand.id} stand={stand} scanners={scanners} />
             ))}
@@ -665,6 +835,26 @@ export function SceneViewport({
           </Canvas>
         </SceneErrorBoundary>
       </div>
+      {hoveredBarcode ? (
+        <div className="analysis-tooltip" role="status">
+          <strong>
+            {hoveredBarcode} · {COVERAGE_STYLES[pairVisualStatus(hoveredPair)].label}
+          </strong>
+          <span>
+            {hoveredScanner
+              ? `${hoveredScanner.id} · ${hoveredScanner.model}`
+              : 'Нет результата сканера'}
+          </span>
+          {hoveredPair ? (
+            <span>
+              {hoveredPair.reason} · расстояние {(hoveredPair.distance * 1000).toFixed(0)} мм
+              {hoveredPair.projectedCorners.length === 4
+                ? ` · ${hoveredPair.pixelsPerModule.toFixed(2)} PPM (порог ${hoveredPair.ppmThreshold})`
+                : ''}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <div className="scene-topline">
         <span className="scene-live-badge" data-testid={ready ? 'scene-ready' : undefined}>
           <span className="live-dot" />
@@ -702,17 +892,20 @@ export function SceneViewport({
           Спереди
         </button>
       </div>
-      <div className={`coverage-overlay ${passed ? 'coverage-pass' : 'coverage-fail'}`}>
+      <div className={`coverage-overlay coverage-${analysis.verdict}`}>
         <span className="coverage-icon">
           {passed ? <Check size={17} /> : <ScanLine size={17} />}
         </span>
         <div>
           <strong>
-            {passed
-              ? 'Все контейнеры покрыты'
-              : `${covered} из ${summary.total} контейнеров подтверждено`}
+            {mode === 'selected' && !analysisScannerId
+              ? 'Выберите активный сканер'
+              : COVERAGE_VERDICTS[analysis.verdict]}
           </strong>
           <span>
+            {mode === 'selected'
+              ? `Сканер ${analysisScannerId ?? 'не выбран'} · `
+              : 'Все сканеры · '}
             {passed
               ? `Резервирование: ${summary.redundant} / ${summary.total}`
               : `Геометрическая оценка: ${summary.geometricCovered} / ${summary.total}`}
@@ -723,6 +916,22 @@ export function SceneViewport({
           <small>/ {summary.total}</small>
         </span>
       </div>
+      <div className="analysis-container-summary" aria-label="Покрытие контейнеров">
+        {summary.byContainer.slice(0, 6).map((item) => {
+          const style = COVERAGE_STYLES[analysis.containerVerdicts.get(item.id) ?? 'fail']
+          return (
+            <span
+              key={item.id}
+              title={`${item.id}: ${style.label}`}
+              aria-label={`${item.id}: ${style.label}`}
+              style={{ color: style.color }}
+            >
+              {style.icon} {item.id}
+            </span>
+          )
+        })}
+        {summary.total > 6 ? <span>+{summary.total - 6}</span> : null}
+      </div>
       {showPreview && calibrated ? (
         <ScannerPreview
           scanner={calibrated}
@@ -731,8 +940,11 @@ export function SceneViewport({
           results={results}
         />
       ) : null}
-      {showPreview && scanner && !calibrated ? (
+      {showPreview && previewScanner && !calibrated ? (
         <div className="scanner-preview missing-preview" data-testid="scanner-preview">
+          <button aria-label="Закрыть вид сканера" onClick={() => toggle('showPreview')}>
+            <X size={13} />
+          </button>
           <Camera size={20} />
           <strong>Нет калибровки камеры</strong>
           <p>Задайте разрешение, FOV и рабочие дистанции выбранного сканера.</p>

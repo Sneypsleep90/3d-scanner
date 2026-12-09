@@ -44,6 +44,7 @@ export type PairResult = {
   inFrame: boolean
   visibleSamples: number
   projectedCorners: { x: number; y: number }[]
+  projectedFramePolygon?: { x: number; y: number }[]
   cameraDepth: number
   frameCount: number
   geometricPass: boolean
@@ -135,6 +136,7 @@ export function evaluatePair(
       inFrame: false,
       visibleSamples: 0,
       projectedCorners: [],
+      projectedFramePolygon: [],
       cameraDepth: 0,
       frameCount: 0,
       dataStatus: 'incomplete',
@@ -163,6 +165,16 @@ export function evaluatePair(
   const projectedCorners = cameraCorners.every((corner) => corner.z > 1e-5)
     ? cameraCorners.map((corner) => projectPixel(corner, scanner))
     : []
+  const projectedFramePolygon =
+    inFrame && clipped.length >= 3
+      ? clipped.map((point) => {
+          const pixel = projectPixel(point, scanner)
+          return {
+            x: Math.max(0, Math.min(scanner.resolutionWidth, pixel.x)),
+            y: Math.max(0, Math.min(scanner.resolutionHeight, pixel.y)),
+          }
+        })
+      : []
   // Use the shorter opposite edge: perspective foreshortening must not be hidden by a bounding box.
   const pixelWidth =
     projectedCorners.length === 4
@@ -206,9 +218,15 @@ export function evaluatePair(
       obstacle.id !== `stand:${scanner.mountId}` &&
       obstacle.id !== `stand-base:${scanner.mountId}`,
   )
-  const visibleSamples = samples.filter(
-    (point) => !blockers.some((obstacle) => intersectSegmentBox(scanner.position, point, obstacle)),
-  ).length
+  const blockerCounts = new Map<string, number>()
+  let visibleSamples = 0
+  for (const point of samples) {
+    const blocker = blockers.find((obstacle) =>
+      intersectSegmentBox(scanner.position, point, obstacle),
+    )
+    if (blocker) blockerCounts.set(blocker.id, (blockerCounts.get(blocker.id) ?? 0) + 1)
+    else visibleSamples += 1
+  }
   const distances = barcode.corners.map((corner) => distance(scanner.position, corner))
   const u = normalize(sub(barcode.corners[1], barcode.corners[0]))
   const v = normalize(sub(barcode.corners[3], barcode.corners[0]))
@@ -222,6 +240,21 @@ export function evaluatePair(
   )
   const nearestDistance = distance(scanner.position, closestPoint)
   const farthestDistance = Math.max(...distances)
+  const obstacleDescription = () =>
+    [...blockerCounts]
+      .map(([id, count]) => {
+        const type = id.startsWith('container:')
+          ? 'контейнер'
+          : id.startsWith('forklift:')
+            ? 'погрузчик'
+            : id.startsWith('stand-base:')
+              ? 'основание стойки'
+              : id.startsWith('stand:')
+                ? 'стойка'
+                : 'объект'
+        return `${type} ${id.slice(id.indexOf(':') + 1)} (${count} луч.)`
+      })
+      .join(', ')
   const moduleMinimum = Math.max(source.minModuleWidth ?? 0, table?.minModule ?? 0)
   const nearDepth = Math.min(...cameraCorners.map((corner) => corner.z))
   const farDepth = Math.max(...cameraCorners.map((corner) => corner.z))
@@ -238,10 +271,10 @@ export function evaluatePair(
     reason = 'Площадь кода не пересекает поле зрения'
   } else if (angle > maxAngle) {
     status = 'invalid_angle'
-    reason = `Угол ${angle.toFixed(1)}° превышает ${maxAngle}°`
+    reason = `Угол ${angle.toFixed(1)}° превышает допустимые ${maxAngle.toFixed(1)}°`
   } else if (visibleSamples === 0) {
     status = 'occluded'
-    reason = 'Все 9 контрольных лучей перекрыты геометрией сцены'
+    reason = `Все 9 контрольных лучей перекрыты: ${obstacleDescription() || 'геометрия сцены'}`
   } else if (!allInside || visibleSamples < samples.length || !barcode.surfaceFits) {
     status = 'partially_visible'
     reason = !barcode.surfaceFits
@@ -250,22 +283,50 @@ export function evaluatePair(
         ? source.fovSource === 'table'
           ? 'Площадь кода выходит за паспортное поле зрения на одной из глубин'
           : 'Один или несколько углов кода вне поля зрения'
-        : `Открыто ${visibleSamples} из 9 контрольных лучей`
+        : visibleSamples < samples.length
+          ? `Открыто ${visibleSamples} из 9 контрольных лучей; перекрытия: ${obstacleDescription()}`
+          : `Открыто ${visibleSamples} из 9 контрольных лучей`
   } else if (nearestDistance < scanner.minDistance || farthestDistance > scanner.maxDistance) {
     status = 'out_of_distance'
-    reason = `Не вся площадь кода находится в диапазоне ${scanner.minDistance.toFixed(2)}–${scanner.maxDistance.toFixed(2)} м`
+    const violations = [
+      ...(nearestDistance < scanner.minDistance ? ['слишком близко'] : []),
+      ...(farthestDistance > scanner.maxDistance ? ['слишком далеко'] : []),
+    ]
+    reason = `Дистанция до площади ${(nearestDistance * 1000).toFixed(
+      1,
+    )}–${(farthestDistance * 1000).toFixed(1)} мм; допустимо ${(scanner.minDistance * 1000).toFixed(
+      1,
+    )}–${(scanner.maxDistance * 1000).toFixed(1)} мм (${violations.join('; ')})`
   } else if (
     (source.depthOfFieldNear !== null && nearDepth < source.depthOfFieldNear) ||
     (source.depthOfFieldFar !== null && farDepth > source.depthOfFieldFar)
   ) {
     status = 'out_of_focus'
-    reason = 'Не вся площадь кода находится в заданной глубине резкости'
+    const focusViolations = [
+      ...(source.depthOfFieldNear !== null && nearDepth < source.depthOfFieldNear
+        ? ['ближе ближней границы']
+        : []),
+      ...(source.depthOfFieldFar !== null && farDepth > source.depthOfFieldFar
+        ? ['дальше дальней границы']
+        : []),
+    ]
+    reason = `Глубина резкости: участок кода ${(nearDepth * 1000).toFixed(1)}–${(
+      farDepth * 1000
+    ).toFixed(1)} мм; паспортная ГРИП ${
+      source.depthOfFieldNear === null
+        ? 'не задана'
+        : `${(source.depthOfFieldNear * 1000).toFixed(1)} мм`
+    }–${
+      source.depthOfFieldFar === null
+        ? 'не задана'
+        : `${(source.depthOfFieldFar * 1000).toFixed(1)} мм`
+    } (${focusViolations.join('; ')})`
   } else if (barcode.moduleWidth + 1e-10 < moduleMinimum) {
     status = 'module_too_small'
     reason = `Штрих ${(barcode.moduleWidth * 1000).toFixed(3)} мм меньше паспортного минимума ${(moduleMinimum * 1000).toFixed(3)} мм`
   } else if (pixelsPerModule < ppmThreshold || pixelHeight < criteria.minPixelHeight) {
     status = 'too_small'
-    reason = `${pixelsPerModule.toFixed(2)} px/модуль при минимуме ${ppmThreshold}${ppmThresholdAssumed ? ' (инженерное допущение)' : ''}; высота ${pixelHeight.toFixed(0)} px`
+    reason = `${pixelsPerModule.toFixed(2)} px/модуль при минимуме ${ppmThreshold.toFixed(2)}${ppmThresholdAssumed ? ' (инженерное допущение)' : ''}; высота ${pixelHeight.toFixed(0)} px при минимуме ${criteria.minPixelHeight.toFixed(0)} px`
   }
   const marginal =
     status === 'visible' &&
@@ -325,6 +386,7 @@ export function evaluatePair(
     inFrame,
     visibleSamples,
     projectedCorners,
+    projectedFramePolygon,
     cameraDepth: toCamera(barcode.center, scanner).z,
     frameCount: 0,
     verdict: eligible ? 'PASS' : !geometricPass || knownDecoderFailure ? 'FAIL' : 'UNKNOWN',
@@ -368,7 +430,7 @@ export function evaluateScene(config: SceneConfig): PairResult[] {
         const capacityReason =
           capacity === null
             ? 'Паспортные данные MultiCode или лимита кодов неизвестны'
-            : `${frameCount} этикеток в кадре при лимите ${capacity}; считывание всего кадра не гарантируется`
+            : `${frameCount} этикеток в кадре при лимите MultiCode ${capacity}; считывание всего кадра не гарантируется`
         if (result.verdict === 'FAIL') result.reason += `; ${capacityReason}`
         else {
           result.verdict = capacity === null ? 'UNKNOWN' : 'FAIL'

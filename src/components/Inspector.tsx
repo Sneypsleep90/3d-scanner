@@ -11,12 +11,17 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { summarize, type PairResult } from '../engine/visibility'
+import {
+  COVERAGE_STYLES,
+  pairVisualStatus,
+  type CoverageAnalysis,
+} from '../engine/coverageAnalysis'
 import { resolveScanner } from '../engine/mounts'
 import { buildSceneGeometry } from '../engine/geometry'
 import { distance } from '../engine/math'
 import { calibrateScanner } from '../engine/calibration'
 import { availableProfiles, useSceneStore } from '../store/sceneStore'
-import { profileSettings, type LookAtTarget, type Scanner } from '../types/config'
+import { profileSettings, type LookAtTarget, type Scanner, type SceneConfig } from '../types/config'
 import { ScannerProfileEditor } from './ScannerProfileEditor'
 import { BarcodeEditor } from './BarcodeEditor'
 import { ContainerEditor, ContainerGroupEditor } from './ContainerEditor'
@@ -103,7 +108,63 @@ function StandInspector({ id }: { id: string }) {
     </aside>
   )
 }
-export function Inspector({ results }: { results: PairResult[] }) {
+function CoverageResultDetails({
+  barcodeId,
+  config,
+  pair,
+}: {
+  barcodeId: string
+  config: SceneConfig
+  pair?: PairResult
+}) {
+  const barcode = config.barcodes.find((item) => item.id === barcodeId)
+  if (!barcode) return null
+  const scanner = config.scanners.find((item) => item.id === pair?.scannerId)
+  const container = config.containers.items.find((item) => item.id === barcode.containerId)
+  const status = pairVisualStatus(pair)
+  const presentation = COVERAGE_STYLES[status]
+  return (
+    <section className="label-coverage-detail" aria-label="Результат по этикетке">
+      <strong data-coverage-status={status}>
+        <span aria-hidden="true">{presentation.icon}</span> {presentation.label}
+      </strong>
+      <p>
+        {container?.name ?? barcode.containerId} · {barcode.id}
+      </p>
+      {pair ? (
+        <>
+          <p>
+            {scanner?.name || pair.scannerId}
+            {scanner?.name && scanner.name !== pair.scannerId ? ` · ${pair.scannerId}` : ''}
+          </p>
+          <p>
+            {mm(pair.distance)} мм · {pair.angle.toFixed(1)}°
+            {pair.projectedCorners.length === 4
+              ? ` · ${pair.pixelsPerModule.toFixed(2)} PPM при пороге ${pair.ppmThreshold}${pair.ppmThresholdAssumed ? ' (допущение)' : ''}`
+              : ''}
+          </p>
+          <p>{pair.reason}</p>
+          {pair.eligible && pair.marginal ? (
+            <p>Расчётный допуск с малым запасом по оптическим критериям.</p>
+          ) : null}
+        </>
+      ) : (
+        <p>
+          {barcode.enabled
+            ? 'В этом режиме нет результата активного сканера.'
+            : 'Этикетка отключена.'}
+        </p>
+      )}
+    </section>
+  )
+}
+export function Inspector({
+  results,
+  analysis,
+}: {
+  results: PairResult[]
+  analysis: CoverageAnalysis
+}) {
   const { config, selection, addScanner } = useSceneStore()
   if (selection.kind === 'stand') return <StandInspector id={selection.id} />
   if (
@@ -125,7 +186,14 @@ export function Inspector({ results }: { results: PairResult[] }) {
         </div>
         <div className="properties-block">
           {selection.kind === 'barcode' ? (
-            <BarcodeEditor key={selection.id} id={selection.id} />
+            <>
+              <CoverageResultDetails
+                barcodeId={selection.id}
+                config={config}
+                pair={analysis.bestByBarcode.get(selection.id)}
+              />
+              <BarcodeEditor key={selection.id} id={selection.id} />
+            </>
           ) : selection.kind === 'container' ? (
             <ContainerEditor key={selection.id} id={selection.id} />
           ) : (
@@ -251,6 +319,10 @@ function ScannerInspector({ scanner, results }: { scanner: Scanner; results: Pai
   const calibrated = calibrateScanner(world)
   const update = (patch: Partial<Scanner>) => updateScanner(scanner.id, patch)
   const ownResults = results.filter((pair) => pair.scannerId === scanner.id)
+  const selectedPair =
+    state.pairSelection?.scannerId === scanner.id
+      ? ownResults.find((pair) => pair.barcodeId === state.pairSelection?.barcodeId)
+      : undefined
   const coverage = summarize(ownResults, config.containers.items, config.criteria.redundancyTarget)
   const targets = [
     ...config.containers.items.map((item) => ({
@@ -337,6 +409,15 @@ function ScannerInspector({ scanner, results }: { scanner: Scanner; results: Pai
           </span>
         </div>
       </div>
+      {selectedPair ? (
+        <div className="properties-block">
+          <CoverageResultDetails
+            barcodeId={selectedPair.barcodeId}
+            config={config}
+            pair={selectedPair}
+          />
+        </div>
+      ) : null}
       <div className="inspector-tabs" role="tablist" aria-label="Свойства сканера">
         {scannerTabs.map((item) => (
           <button

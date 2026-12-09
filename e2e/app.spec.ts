@@ -260,6 +260,8 @@ test('mobile workspace has no horizontal page overflow and calibrated preview su
 }) => {
   await page.goto('/')
   await expect(page.getByTestId('scene-ready')).toBeVisible({ timeout: 30000 })
+  await page.getByRole('button', { name: 'Посмотреть кадр', exact: true }).click()
+  await expect(page.getByTestId('scanner-preview')).toBeVisible()
   const projection = () =>
     page.evaluate(async () => {
       const url = performance

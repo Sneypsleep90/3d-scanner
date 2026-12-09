@@ -108,11 +108,34 @@ export function sceneLabelTexture(id: string, subtitle: string, color: string, s
     context.font = '32px system-ui'
     context.fillText(subtitle, 198, 83)
   } else {
-    context.fillStyle = '#6e85a5'
+    context.fillStyle = color
     context.font = '600 45px monospace'
     context.textAlign = 'center'
     context.fillText(id, canvas.width / 2, 88)
   }
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  return texture
+}
+
+export function analysisLabelTexture(title: string, subtitle: string, color: string) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 768
+  canvas.height = 256
+  const context = canvas.getContext('2d')!
+  context.fillStyle = '#ffffff'
+  context.strokeStyle = color
+  context.lineWidth = 9
+  context.beginPath()
+  context.roundRect(5, 5, 758, 246, 26)
+  context.fill()
+  context.stroke()
+  context.textAlign = 'left'
+  context.fillStyle = '#182a3a'
+  context.font = '700 82px system-ui'
+  context.fillText(title, 28, 105, 710)
+  context.font = '600 67px system-ui'
+  context.fillText(subtitle, 28, 205, 710)
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   return texture

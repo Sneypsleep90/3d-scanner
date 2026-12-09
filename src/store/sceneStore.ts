@@ -460,7 +460,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
     showFrustums: true,
     showGrid: true,
     showLabels: true,
-    showPreview: true,
+    showPreview: false,
     transformMode: 'inspect',
     notice: null,
     select: (selection) =>

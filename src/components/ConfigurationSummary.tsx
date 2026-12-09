@@ -1,30 +1,82 @@
 import { useMemo } from 'react'
-import { aggregateContainerResults, type PairResult } from '../engine/visibility'
+import type { PairResult } from '../engine/visibility'
+import {
+  COVERAGE_STYLES,
+  COVERAGE_VERDICTS,
+  pairVisualStatus,
+  type CoverageAnalysis,
+  type CoverageAnalysisMode,
+} from '../engine/coverageAnalysis'
 import { equipmentCost, formatCost } from '../engine/comparison'
 import { specificationGaps } from '../engine/calibration'
 import { useSceneStore } from '../store/sceneStore'
-import type { SceneConfig } from '../types/config'
+import type { Barcode, BarcodeSide, SceneConfig } from '../types/config'
+
+const sideNames: Record<BarcodeSide, string> = {
+  front: 'А',
+  right: 'Б',
+  back: 'Сзади',
+  left: 'Слева',
+  top: 'Сверху',
+}
+
+function ContainerLabelResult({
+  barcode,
+  pair,
+  onSelect,
+}: {
+  barcode: Barcode
+  pair?: PairResult
+  onSelect: () => void
+}) {
+  const status = pairVisualStatus(pair)
+  const { icon, label } = COVERAGE_STYLES[status]
+  return (
+    <button
+      type="button"
+      className="container-label-result"
+      data-coverage-status={status}
+      aria-label={`${barcode.value} · ${barcode.id}: ${label}`}
+      title={pair?.reason ?? label}
+      onClick={onSelect}
+    >
+      <span aria-hidden="true">{icon}</span> {barcode.id}
+    </button>
+  )
+}
 
 export function ConfigurationSummary({
   config,
-  results,
+  analysis,
+  mode,
+  scannerId,
 }: {
   config: SceneConfig
-  results: PairResult[]
+  analysis: CoverageAnalysis
+  mode: CoverageAnalysisMode
+  scannerId: string | null
 }) {
   const updateCriteria = useSceneStore((state) => state.updateCriteria)
+  const select = useSceneStore((state) => state.select)
+  const {
+    results,
+    summary,
+    verdict,
+    eligibleLabelCount,
+    bestByBarcode,
+    containerVerdicts,
+    recommendations,
+  } = analysis
   const metrics = useMemo(() => {
-    const passing = results.filter((pair) => pair.eligible)
-    const containers = aggregateContainerResults(config, results)
-    const scanners = config.scanners.filter((scanner) => scanner.enabled)
+    const scanners = config.scanners.filter(
+      (scanner) => scanner.enabled && (mode === 'all' || scanner.id === scannerId),
+    )
     const profiles = [...new Map(scanners.map((scanner) => [scanner.profileId, scanner])).values()]
     const gaps = profiles.reduce((sum, scanner) => sum + specificationGaps(scanner).length, 0)
     return {
-      containers,
       scanners,
       profiles,
       gaps,
-      passingLabels: new Set(passing.map((pair) => pair.barcodeId)).size,
       visibleLabels: new Set(
         results
           .filter(
@@ -36,16 +88,53 @@ export function ConfigurationSummary({
           )
           .map((pair) => pair.barcodeId),
       ).size,
-      ppm: passing.length ? Math.min(...passing.map((pair) => pair.pixelsPerModule)) : null,
+      ppm: results.reduce<number | null>(
+        (minimum, pair) =>
+          pair.eligible ? Math.min(minimum ?? pair.pixelsPerModule, pair.pixelsPerModule) : minimum,
+        null,
+      ),
       cost: equipmentCost(config),
     }
-  }, [config, results])
-  const failed = metrics.containers.filter((item) => !item.meetsCoverageMode)
+  }, [config, results, mode, scannerId])
+  const containerNames = useMemo(
+    () => new Map(config.containers.items.map(({ id, name }) => [id, name])),
+    [config.containers.items],
+  )
+  const scannerNames = useMemo(
+    () => new Map(config.scanners.map(({ id, name }) => [id, name])),
+    [config.scanners],
+  )
+  const labelsByContainer = useMemo(() => {
+    const groups = new Map<string, Map<BarcodeSide, Barcode[]>>()
+    for (const barcode of config.barcodes) {
+      let sides = groups.get(barcode.containerId)
+      if (!sides) {
+        sides = new Map()
+        groups.set(barcode.containerId, sides)
+      }
+      const labels = sides.get(barcode.side)
+      if (labels) labels.push(barcode)
+      else sides.set(barcode.side, [barcode])
+    }
+    return groups
+  }, [config.barcodes])
   return (
     <section className="configuration-insight" aria-label="Сводка конфигурации">
+      <div className="insight-verdict">
+        <strong data-coverage-status={verdict}>
+          <span aria-hidden="true">{COVERAGE_STYLES[verdict].icon}</span>{' '}
+          {mode === 'selected' && !scannerId
+            ? 'Выберите активный сканер для анализа'
+            : COVERAGE_VERDICTS[verdict]}
+        </strong>
+        <span>
+          Контейнеры {summary.covered} / {summary.total} · резерв {summary.redundant} /{' '}
+          {summary.total}
+        </span>
+      </div>
       <div className="insight-metrics">
         <div>
-          <small>Сканеры / модели</small>
+          <small>Активные сканеры / модели в анализе</small>
           <strong>
             {metrics.scanners.length}
             <span> / {metrics.profiles.length}</span>
@@ -54,7 +143,7 @@ export function ConfigurationSummary({
         <div>
           <small>Коды · расчётный допуск</small>
           <strong data-testid="eligible-label-count">
-            {metrics.passingLabels}
+            {eligibleLabelCount}
             <span> / {config.barcodes.length}</span>
           </strong>
           <small>Видимых: {metrics.visibleLabels}</small>
@@ -67,12 +156,24 @@ export function ConfigurationSummary({
         <div className="insight-sides">
           <small>Контейнеры по сторонам</small>
           <strong>
-            <span>А</span> {metrics.containers.filter((item) => item.sideA).length}
-            <span>Б</span> {metrics.containers.filter((item) => item.sideB).length}
+            <span>А</span>{' '}
+            {
+              new Set(
+                results
+                  .filter((pair) => pair.eligible && pair.side === 'front')
+                  .map((pair) => pair.containerId),
+              ).size
+            }
+            <span>Б</span>{' '}
+            {
+              new Set(
+                results
+                  .filter((pair) => pair.eligible && pair.side === 'right')
+                  .map((pair) => pair.containerId),
+              ).size
+            }
           </strong>
-          <small>
-            Резерв А + Б: {metrics.containers.filter((item) => item.twoSideRedundant).length}
-          </small>
+          <small>Резерв А + Б: {summary.twoSideRedundant}</small>
         </div>
         <div>
           <small>Паспортные данные</small>
@@ -105,30 +206,79 @@ export function ConfigurationSummary({
             <option value="two_sides">А и Б · разные сканеры</option>
           </select>
         </label>
-        <details className="uncovered-containers">
-          <summary>
-            {failed.length
-              ? `Требуют проверки: ${failed.map((item) => item.name).join(', ')}`
-              : config.containers.items.length
-                ? 'Все контейнеры соответствуют выбранному режиму'
-                : 'Добавьте контейнеры для оценки'}
-          </summary>
-          <div>
-            {failed.map((item) => (
-              <p key={item.containerId}>
-                <strong>
-                  {item.name} · {item.containerId}.
-                </strong>{' '}
-                {!item.barcodeCount
-                  ? 'Нет маркировки.'
-                  : item.covered
-                    ? 'Нет покрытия обеих сторон разными пригодными сканерами.'
-                    : item.reasons.slice(0, 3).join('; ') || 'Нет включённых сканеров.'}
-              </p>
-            ))}
-          </div>
-        </details>
+        {recommendations.length ? (
+          <details className="coverage-recommendations">
+            <summary>Рекомендации по результатам расчёта</summary>
+            <ul>
+              {recommendations.map((recommendation) => (
+                <li key={recommendation}>{recommendation}</li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
       </div>
+      <section className="container-coverage" aria-label="Покрытие по контейнерам">
+        {summary.total ? (
+          <ul className="container-coverage-list">
+            {summary.byContainer.map((item) => {
+              const status = containerVerdicts.get(item.id) ?? 'fail'
+              const name = containerNames.get(item.id) ?? item.id
+              const sides = labelsByContainer.get(item.id)
+              const displayedSides = (Object.keys(sideNames) as BarcodeSide[]).filter(
+                (side) => side === 'front' || side === 'right' || sides?.has(side),
+              )
+              return (
+                <li key={item.id}>
+                  <div className="container-coverage-title">
+                    <strong>{name === item.id ? name : `${name} · ${item.id}`}</strong>
+                    <span data-coverage-status={status}>
+                      <span aria-hidden="true">{COVERAGE_STYLES[status].icon}</span>{' '}
+                      {status === 'pass'
+                        ? 'Покрыт'
+                        : status === 'review'
+                          ? 'Требуется уточнение'
+                          : 'Критерий не выполнен'}
+                    </span>
+                  </div>
+                  <div className="container-coverage-sides">
+                    {displayedSides.map((side) => (
+                      <div key={side} role="group" aria-label={`Сторона ${sideNames[side]}`}>
+                        <strong>{sideNames[side]}</strong>
+                        {sides
+                          ?.get(side)
+                          ?.map((barcode) => (
+                            <ContainerLabelResult
+                              key={barcode.id}
+                              barcode={barcode}
+                              pair={bestByBarcode.get(barcode.id)}
+                              onSelect={() => select({ kind: 'barcode', id: barcode.id })}
+                            />
+                          )) ?? <span>нет этикеток</span>}
+                      </div>
+                    ))}
+                  </div>
+                  <p>
+                    {item.scannerIds.length
+                      ? `Пригодные сканеры · ${item.scannerIds
+                          .map((id) => {
+                            const name = scannerNames.get(id)
+                            return name && name !== id ? `${name} · ${id}` : id
+                          })
+                          .join(', ')}`
+                      : 'Пригодных сканеров нет'}
+                  </p>
+                  <p>
+                    {item.redundant ? 'Резерв есть' : 'Резерв не достигнут'} ·{' '}
+                    {item.scannerIds.length} / {config.criteria.redundancyTarget}
+                  </p>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p>Добавьте контейнеры для оценки.</p>
+        )}
+      </section>
     </section>
   )
 }

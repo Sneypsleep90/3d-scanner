@@ -291,6 +291,94 @@
   background: #fff;
   min-width: 0;
 }
+.insight-verdict {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  padding: 10px 17px;
+  border-bottom: 1px solid var(--border);
+  color: #536782;
+  font-size: 12px;
+}
+.container-coverage,
+.label-coverage-detail {
+  font-size: 12px;
+  color: #435873;
+  overflow-wrap: anywhere;
+}
+.container-coverage {
+  padding: 10px 17px;
+  border-top: 1px solid var(--border);
+}
+.container-coverage-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+  max-height: 310px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.container-coverage-list > li,
+.label-coverage-detail {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #f7f9fc;
+}
+.container-coverage-title,
+.container-coverage-sides > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.container-coverage-title {
+  justify-content: space-between;
+}
+.container-coverage-sides {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+}
+.container-label-result {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: white;
+  cursor: pointer;
+  text-align: start;
+  min-width: 0;
+  max-width: 100%;
+}
+.container-label-result:hover {
+  border-color: currentColor;
+}
+.container-coverage p,
+.label-coverage-detail p {
+  margin: 3px 0 0;
+}
+.label-coverage-detail {
+  margin-bottom: 10px;
+}
+.insight-verdict [data-coverage-status='pass'],
+.container-coverage [data-coverage-status='pass'],
+.label-coverage-detail [data-coverage-status='pass'] {
+  color: #176345;
+}
+.insight-verdict [data-coverage-status='review'],
+.container-coverage [data-coverage-status='review'],
+.label-coverage-detail [data-coverage-status='review'] {
+  color: #78530c;
+}
+.insight-verdict [data-coverage-status='fail'],
+.container-coverage [data-coverage-status='fail'],
+.label-coverage-detail [data-coverage-status='fail'] {
+  color: #a33237;
+}
 .insight-metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(180px, 1.5fr);
@@ -364,20 +452,20 @@
   font-size: 10px;
   padding: 5px;
 }
-.uncovered-containers {
-  color: #9a7a48;
-  font-size: 10px;
+.coverage-recommendations {
+  color: #52667e;
+  font-size: 12px;
   line-height: 1.7;
   min-width: 0;
 }
-.uncovered-containers summary {
+.coverage-recommendations summary {
   cursor: pointer;
 }
-.uncovered-containers > div {
-  padding: 8px 0;
+.coverage-recommendations ul {
+  padding: 0 0 0 16px;
+  margin: 4px 0;
 }
-.uncovered-containers p {
-  margin: 5px 0;
+.coverage-recommendations li {
   overflow-wrap: anywhere;
 }
 .results-collapse {
