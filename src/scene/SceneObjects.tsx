@@ -1,0 +1,631 @@
+import { useEffect, useMemo } from 'react'
+import { Grid, Line, RoundedBox } from '@react-three/drei'
+import { BufferGeometry, Float32BufferAttribute, DoubleSide } from 'three'
+import type { SceneConfig, Scanner, Selection, Barcode, CalibratedScanner } from '../types/config'
+import type { BarcodeGeometry, SceneGeometry } from '../engine/geometry'
+import { bestResult, STATUS_COLORS, type PairResult } from '../engine/visibility'
+import { radians, tuple } from '../engine/math'
+import { barcodeTexture, containerPanelTexture, floorTexture, sceneLabelTexture } from './textures'
+
+type ObjectProps = {
+  config: SceneConfig
+  geometry: SceneGeometry
+  results: PairResult[]
+  selection?: Selection
+  labels?: boolean
+  onSelect?: (selection: Selection) => void
+  scannerView?: boolean
+}
+
+export function SceneLighting() {
+  return (
+    <>
+      <ambientLight intensity={1.35} />
+      <hemisphereLight args={['#f5f8ff', '#abb4bd', 1]} />
+      <directionalLight
+        position={[4, 8, 4]}
+        intensity={2.2}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-7}
+        shadow-camera-right={7}
+        shadow-camera-top={7}
+        shadow-camera-bottom={-7}
+        shadow-bias={-0.0004}
+      />
+      <directionalLight position={[-5, 4, -2]} intensity={0.75} />
+    </>
+  )
+}
+
+export function Ground({ config, grid }: { config: SceneConfig; grid: boolean }) {
+  const texture = useMemo(floorTexture, [])
+  useEffect(() => () => texture.dispose(), [texture])
+  const w = config.scene.stopWidth / 2,
+    d = config.scene.stopDepth / 2
+  const centerZ = -0.75
+  return (
+    <>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow position={[0, -0.012, 0]}>
+        <planeGeometry args={[config.scene.floorSize, config.scene.floorSize]} />
+        <meshStandardMaterial color="#e9edf3" roughness={1} />
+      </mesh>
+      {grid ? (
+        <Grid
+          position={[0, -0.003, 0]}
+          args={[config.scene.floorSize, config.scene.floorSize]}
+          cellSize={0.5}
+          sectionSize={1}
+          cellThickness={0.45}
+          sectionThickness={0.65}
+          cellColor="#b8c5d6"
+          sectionColor="#afbdd0"
+          fadeDistance={16}
+          fadeStrength={1.2}
+        />
+      ) : null}
+      <Line
+        points={[
+          [-w, 0.008, centerZ - d],
+          [-w, 0.008, centerZ + d],
+          [w, 0.008, centerZ + d],
+          [w, 0.008, centerZ - d],
+          [-w, 0.008, centerZ - d],
+        ]}
+        color="#c6aa58"
+        lineWidth={2}
+        dashed
+        dashSize={0.14}
+        gapSize={0.1}
+      />
+      {[
+        [-w, centerZ - d],
+        [w, centerZ - d],
+        [-w, centerZ + d],
+        [w, centerZ + d],
+      ].map(([x, z], index) => (
+        <group key={index}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x!, 0.01, z!]}>
+            <planeGeometry args={[0.14, 0.14]} />
+            <meshBasicMaterial color="#d5b454" transparent opacity={0.8} />
+          </mesh>
+        </group>
+      ))}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.011, centerZ + d - 0.16]}>
+        <planeGeometry args={[1.15, 0.18]} />
+        <meshBasicMaterial map={texture} transparent depthWrite={false} />
+      </mesh>
+    </>
+  )
+}
+
+function ContainerMesh({
+  box,
+  selected,
+  labels,
+  onSelect,
+}: {
+  box: SceneGeometry['containers'][number]
+  selected: boolean
+  labels?: boolean
+  onSelect?: ObjectProps['onSelect']
+}) {
+  const { x: w, y: h, z: d } = box.size
+  const panelTexture = useMemo(containerPanelTexture, [])
+  useEffect(() => () => panelTexture.dispose(), [panelTexture])
+  return (
+    <group
+      position={tuple(box.center)}
+      rotation={[0, radians(box.yaw), 0]}
+      onClick={(event) => {
+        if (onSelect) {
+          event.stopPropagation()
+          onSelect({ kind: 'container', id: box.id })
+        }
+      }}
+    >
+      <RoundedBox args={[w, h - 0.008, d]} radius={0.012} smoothness={2} castShadow receiveShadow>
+        <meshStandardMaterial
+          color={selected ? '#a4b2c0' : '#a9b2b9'}
+          roughness={0.72}
+          metalness={0.04}
+        />
+      </RoundedBox>
+      {[-1, 1].map((side) => (
+        <group key={`panels-${side}`}>
+          <mesh position={[0, 0, side * (d / 2 + 0.001)]} rotation={[0, side < 0 ? Math.PI : 0, 0]}>
+            <planeGeometry args={[w * 0.94, h * 0.76]} />
+            <meshStandardMaterial map={panelTexture} roughness={0.85} />
+          </mesh>
+          <mesh position={[side * (w / 2 + 0.001), 0, 0]} rotation={[0, (side * Math.PI) / 2, 0]}>
+            <planeGeometry args={[d * 0.92, h * 0.76]} />
+            <meshStandardMaterial map={panelTexture} roughness={0.85} />
+          </mesh>
+          {[-1, 1].map((end) => (
+            <group key={end}>
+              <mesh position={[side * (w / 2 - 0.025), 0, end * (d / 2 - 0.025)]} castShadow>
+                <boxGeometry args={[0.06, h, 0.06]} />
+                <meshStandardMaterial color="#89969f" roughness={0.8} />
+              </mesh>
+              <mesh position={[side * w * 0.38, -h / 2 + 0.03, end * d * 0.36]} castShadow>
+                <boxGeometry args={[w * 0.13, 0.06, d * 0.17]} />
+                <meshStandardMaterial color="#7b8993" />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ))}
+      {[h / 2 - 0.026, -h / 2 + 0.026].map((y) => (
+        <group key={y}>
+          {[d / 2 + 0.008, -d / 2 - 0.008].map((z) => (
+            <mesh key={z} position={[0, y, z]} castShadow>
+              <boxGeometry args={[w + 0.018, 0.037, 0.022]} />
+              <meshStandardMaterial color="#87939f" roughness={0.8} />
+            </mesh>
+          ))}
+          {[w / 2 + 0.008, -w / 2 - 0.008].map((x) => (
+            <mesh key={x} position={[x, y, 0]} castShadow>
+              <boxGeometry args={[0.022, 0.037, d + 0.018]} />
+              <meshStandardMaterial color="#87939f" roughness={0.8} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {[-0.41, -0.25, 0.25, 0.41].map((factor) => (
+        <group key={factor}>
+          {[-1, 1].map((side) => (
+            <mesh key={side} position={[factor * w, 0, side * (d / 2 + 0.008)]} castShadow>
+              <boxGeometry args={[0.018, h - 0.1, 0.016]} />
+              <meshStandardMaterial color="#949fa9" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {[-0.28, 0.28].map((factor) => (
+        <group key={factor}>
+          {[-1, 1].map((side) => (
+            <mesh key={side} position={[side * (w / 2 + 0.008), 0, factor * d]} castShadow>
+              <boxGeometry args={[0.016, h - 0.1, 0.018]} />
+              <meshStandardMaterial color="#949fa9" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * (w / 2 + 0.01), h * 0.27, 0]}>
+          <boxGeometry args={[0.012, 0.036, d * 0.24]} />
+          <meshStandardMaterial color="#6e7c89" />
+        </mesh>
+      ))}
+      {labels ? <SceneLabel id={box.id} position={[-w / 2 - 0.13, h * 0.1, d / 2]} /> : null}
+    </group>
+  )
+}
+
+export function SceneObjects({
+  config,
+  geometry,
+  results,
+  selection,
+  labels = false,
+  onSelect,
+  scannerView = false,
+}: ObjectProps) {
+  return (
+    <>
+      {labels && !scannerView ? <SceneDimensions geometry={geometry} /> : null}
+      {geometry.forkliftParts.map((part) => (
+        <group
+          key={part.id}
+          position={tuple(part.center)}
+          rotation={[0, radians(part.yaw), 0]}
+          onClick={(event) => {
+            if (onSelect) {
+              event.stopPropagation()
+              onSelect({ kind: 'forklift' })
+            }
+          }}
+        >
+          {part.shape === 'wheel' ? (
+            <group rotation={[0, 0, Math.PI / 2]}>
+              <mesh castShadow receiveShadow>
+                <cylinderGeometry args={[part.radius, part.radius, part.size.x, 28]} />
+                <meshStandardMaterial color={part.color} roughness={0.9} />
+              </mesh>
+              <mesh>
+                <cylinderGeometry
+                  args={[
+                    (part.radius ?? 0.25) * 0.47,
+                    (part.radius ?? 0.25) * 0.47,
+                    part.size.x + 0.009,
+                    20,
+                  ]}
+                />
+                <meshStandardMaterial color="#85909b" metalness={0.6} roughness={0.4} />
+              </mesh>
+              <mesh>
+                <cylinderGeometry args={[0.04, 0.04, part.size.x + 0.012, 12]} />
+                <meshStandardMaterial color="#444e5a" />
+              </mesh>
+            </group>
+          ) : (
+            <mesh castShadow receiveShadow>
+              <boxGeometry args={tuple(part.size)} />
+              <meshStandardMaterial color={part.color} roughness={0.65} metalness={0.15} />
+            </mesh>
+          )}
+        </group>
+      ))}
+      <group
+        position={[config.forklift.x, 0, config.forklift.z]}
+        rotation={[0, radians(config.forklift.yaw), 0]}
+      >
+        <mesh position={[0, 1.22, -0.47]} rotation={[0.75, 0, 0]} castShadow>
+          <torusGeometry args={[0.15, 0.022, 8, 24]} />
+          <meshStandardMaterial color="#28313a" />
+        </mesh>
+        <mesh position={[0, 1.09, -0.52]} rotation={[0.35, 0, 0]}>
+          <cylinderGeometry args={[0.018, 0.018, 0.3, 10]} />
+          <meshStandardMaterial color="#424b55" />
+        </mesh>
+      </group>
+      {geometry.containers.map((box) => (
+        <ContainerMesh
+          key={box.id}
+          box={box}
+          selected={
+            selection?.kind === 'containers' ||
+            (selection?.kind === 'container' && selection.id === box.id)
+          }
+          labels={labels}
+          onSelect={onSelect}
+        />
+      ))}
+      {geometry.barcodes.map((barcode) => {
+        const result = bestResult(results, barcode.id)
+        const color = result?.eligible
+          ? result.marginal
+            ? '#d49b24'
+            : '#24a57a'
+          : result
+            ? result.geometricPass
+              ? '#d49b24'
+              : STATUS_COLORS[result.status]
+            : '#9aa5b6'
+        return (
+          <BarcodeMesh
+            key={barcode.id}
+            barcode={barcode}
+            label={config.barcodes.find((item) => item.id === barcode.id)!}
+            color={color}
+            selected={selection?.kind === 'barcode' && selection.id === barcode.id}
+            onSelect={onSelect}
+            showBorder={!scannerView}
+          />
+        )
+      })}
+    </>
+  )
+}
+
+function BarcodeMesh({
+  barcode,
+  label,
+  color,
+  selected,
+  onSelect,
+  showBorder,
+}: {
+  barcode: BarcodeGeometry
+  label: Barcode
+  color: string
+  selected: boolean
+  onSelect?: ObjectProps['onSelect']
+  showBorder: boolean
+}) {
+  const textureKey = JSON.stringify([
+    label.value,
+    label.symbology,
+    label.inverted,
+    label.width,
+    label.height,
+    label.moduleWidth,
+    label.quietZone,
+  ])
+  const texture = useMemo(() => barcodeTexture(label), [textureKey])
+  const geometry = useMemo(() => {
+    const value = new BufferGeometry()
+    value.setAttribute('position', new Float32BufferAttribute(barcode.corners.flatMap(tuple), 3))
+    value.setAttribute('uv', new Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2))
+    value.setIndex([0, 1, 2, 0, 2, 3])
+    value.computeVertexNormals()
+    return value
+  }, [barcode.corners])
+  useEffect(() => () => texture.dispose(), [texture])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  return (
+    <group>
+      <mesh
+        geometry={geometry}
+        onClick={(event) => {
+          if (onSelect) {
+            event.stopPropagation()
+            onSelect({ kind: 'barcode', id: barcode.id })
+          }
+        }}
+      >
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+      {showBorder ? (
+        <Line
+          points={[...barcode.corners.map(tuple), tuple(barcode.corners[0])]}
+          color={selected ? '#3564eb' : color}
+          lineWidth={selected ? 3 : 2}
+          depthTest={false}
+        />
+      ) : null}
+    </group>
+  )
+}
+
+export function ScannerBody({
+  scanner,
+  selected = false,
+}: {
+  scanner: Scanner
+  selected?: boolean
+}) {
+  return (
+    <group rotation={[radians(scanner.pitch), radians(scanner.yaw), radians(scanner.roll), 'YXZ']}>
+      <RoundedBox
+        args={[0.19, 0.145, 0.15]}
+        radius={0.014}
+        smoothness={2}
+        position={[0, 0, 0.03]}
+        castShadow
+      >
+        <meshStandardMaterial
+          color={scanner.enabled ? scanner.color : '#8692a1'}
+          roughness={0.45}
+          metalness={0.2}
+        />
+      </RoundedBox>
+      <mesh position={[0, 0, -0.052]}>
+        <boxGeometry args={[0.16, 0.116, 0.022]} />
+        <meshStandardMaterial color="#253344" roughness={0.4} />
+      </mesh>
+      <mesh position={[-0.012, 0, -0.075]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.037, 0.037, 0.028, 24]} />
+        <meshStandardMaterial color="#0f2030" metalness={0.65} roughness={0.2} />
+      </mesh>
+      <mesh position={[-0.012, 0, -0.092]}>
+        <circleGeometry args={[0.025, 24]} />
+        <meshStandardMaterial
+          color="#559ac0"
+          emissive="#214968"
+          emissiveIntensity={0.5}
+          metalness={0.7}
+          roughness={0.1}
+          side={DoubleSide}
+        />
+      </mesh>
+      <mesh position={[0.057, 0.031, -0.065]}>
+        <sphereGeometry args={[0.007, 10, 10]} />
+        <meshBasicMaterial color={scanner.enabled ? '#9dedb5' : '#7b8592'} />
+      </mesh>
+      {selected ? (
+        <Line
+          points={[
+            [-0.12, -0.095, 0.12],
+            [0.12, -0.095, 0.12],
+            [0.12, 0.095, 0.12],
+            [-0.12, 0.095, 0.12],
+            [-0.12, -0.095, 0.12],
+          ]}
+          color={scanner.color}
+          lineWidth={1}
+          transparent
+          opacity={0.6}
+        />
+      ) : null}
+    </group>
+  )
+}
+
+export function FrustumMesh({
+  scanner,
+  selected,
+}: {
+  scanner: CalibratedScanner
+  selected: boolean
+}) {
+  const { geometry, rings } = useMemo(() => {
+    const ring = (d: number): [number, number, number][] => {
+      const w = d * Math.tan(radians(scanner.horizontalFov / 2)),
+        h = d * Math.tan(radians(scanner.verticalFov / 2))
+      return [
+        [-w, -h, -d],
+        [w, -h, -d],
+        [w, h, -d],
+        [-w, h, -d],
+      ]
+    }
+    const near = ring(scanner.minDistance),
+      far = ring(scanner.maxDistance)
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new Float32BufferAttribute([...near, ...far].flat(), 3))
+    geometry.setIndex([0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0])
+    return { geometry, rings: [near, far] }
+  }, [scanner.minDistance, scanner.maxDistance, scanner.horizontalFov, scanner.verticalFov])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  if (!scanner.enabled) return null
+  return (
+    <group
+      position={tuple(scanner.position)}
+      rotation={[radians(scanner.pitch), radians(scanner.yaw), radians(scanner.roll), 'YXZ']}
+    >
+      <mesh geometry={geometry} raycast={() => null}>
+        <meshBasicMaterial
+          color={scanner.color}
+          transparent
+          opacity={selected ? 0.045 : 0.025}
+          side={DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      {rings.map((ring, index) => (
+        <Line
+          key={index}
+          points={[...ring, ring[0]!]}
+          color={scanner.color}
+          lineWidth={selected ? 1.3 : 0.85}
+          transparent
+          opacity={selected ? 0.55 : 0.3}
+          raycast={() => null}
+        />
+      ))}
+      {[0, 1, 2, 3].map((index) => (
+        <Line
+          key={index}
+          points={[rings[0]![index]!, rings[1]![index]!]}
+          color={scanner.color}
+          lineWidth={0.8}
+          transparent
+          opacity={selected ? 0.45 : 0.25}
+          raycast={() => null}
+        />
+      ))}
+      <Line
+        points={[
+          [0, 0, -0.12],
+          [0, 0, -scanner.maxDistance],
+        ]}
+        color={scanner.color}
+        lineWidth={1}
+        dashed
+        dashSize={0.07}
+        gapSize={0.06}
+        transparent
+        opacity={0.6}
+        raycast={() => null}
+      />
+      {scanner.focusDistance !== null ? (
+        <Line
+          points={[
+            [
+              -scanner.focusDistance * Math.tan(radians(scanner.horizontalFov / 2)),
+              -scanner.focusDistance * Math.tan(radians(scanner.verticalFov / 2)),
+              -scanner.focusDistance,
+            ],
+            [
+              scanner.focusDistance * Math.tan(radians(scanner.horizontalFov / 2)),
+              -scanner.focusDistance * Math.tan(radians(scanner.verticalFov / 2)),
+              -scanner.focusDistance,
+            ],
+            [
+              scanner.focusDistance * Math.tan(radians(scanner.horizontalFov / 2)),
+              scanner.focusDistance * Math.tan(radians(scanner.verticalFov / 2)),
+              -scanner.focusDistance,
+            ],
+            [
+              -scanner.focusDistance * Math.tan(radians(scanner.horizontalFov / 2)),
+              scanner.focusDistance * Math.tan(radians(scanner.verticalFov / 2)),
+              -scanner.focusDistance,
+            ],
+            [
+              -scanner.focusDistance * Math.tan(radians(scanner.horizontalFov / 2)),
+              -scanner.focusDistance * Math.tan(radians(scanner.verticalFov / 2)),
+              -scanner.focusDistance,
+            ],
+          ]}
+          color={scanner.color}
+          lineWidth={selected ? 1.5 : 0.6}
+          dashed
+          transparent
+          opacity={selected ? 0.8 : 0.3}
+          raycast={() => null}
+        />
+      ) : null}
+    </group>
+  )
+}
+
+function SceneDimensions({ geometry }: { geometry: SceneGeometry }) {
+  const boxes = geometry.containers
+  if (!boxes.length) return null
+  const box = boxes[0]!
+  const low = Math.min(...boxes.map((item) => item.center.y - item.size.y / 2))
+  const high = Math.max(...boxes.map((item) => item.center.y + item.size.y / 2))
+  return (
+    <group position={[box.center.x, 0, box.center.z]} rotation={[0, radians(box.yaw), 0]}>
+      <SceneLabel id="А · +Z" position={[0, low + 0.12, box.size.z / 2 + 0.18]} />
+      <SceneLabel id="Б · +X" position={[box.size.x / 2 + 0.18, low + 0.12, 0]} />
+      <Line
+        points={[
+          [-box.size.x / 2 - 0.22, low, box.size.z / 2],
+          [-box.size.x / 2 - 0.22, high, box.size.z / 2],
+        ]}
+        color="#7c91a9"
+        lineWidth={1}
+      />
+      {[low, high].map((y) => (
+        <Line
+          key={y}
+          points={[
+            [-box.size.x / 2 - 0.3, y, box.size.z / 2],
+            [-box.size.x / 2 - 0.14, y, box.size.z / 2],
+          ]}
+          color="#7c91a9"
+          lineWidth={1}
+        />
+      ))}
+      <SceneLabel
+        id={`${Math.round((high - low) * 1000)} мм`}
+        position={[-box.size.x / 2 - 0.37, (low + high) / 2, box.size.z / 2]}
+      />
+    </group>
+  )
+}
+
+export function SceneLabel({
+  id,
+  subtitle = '',
+  color = '#6e85a5',
+  selected = false,
+  position,
+  onClick,
+}: {
+  id: string
+  subtitle?: string
+  color?: string
+  selected?: boolean
+  position: [number, number, number]
+  onClick?: () => void
+}) {
+  const texture = useMemo(
+    () => sceneLabelTexture(id, subtitle, color, selected),
+    [id, subtitle, color, selected],
+  )
+  useEffect(() => () => texture.dispose(), [texture])
+  return (
+    <sprite
+      position={position}
+      scale={subtitle ? [0.83, 0.187, 1] : [0.2, 0.15, 1]}
+      renderOrder={20}
+      onClick={(event) => {
+        if (onClick) {
+          event.stopPropagation()
+          onClick()
+        }
+      }}
+    >
+      <spriteMaterial
+        map={texture}
+        transparent
+        depthTest={false}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </sprite>
+  )
+}

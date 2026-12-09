@@ -1,0 +1,581 @@
+{
+  "version": 2,
+  "name": "Три стороны · 8 сканеров",
+  "currency": "RUB",
+  "forklift": {
+    "x": 0,
+    "z": -0.575,
+    "yaw": 0,
+    "forkHeight": 0.24
+  },
+  "containers": {
+    "width": 1.2,
+    "depth": 0.8,
+    "height": 0.52,
+    "gap": 0,
+    "items": [
+      {
+        "id": "C1",
+        "name": "Контейнер 1",
+        "position": {
+          "x": 0,
+          "y": 0.26,
+          "z": 0.575
+        },
+        "width": 1.2,
+        "depth": 0.8,
+        "height": 0.52,
+        "yaw": 0
+      },
+      {
+        "id": "C2",
+        "name": "Контейнер 2",
+        "position": {
+          "x": 0,
+          "y": 0.78,
+          "z": 0.575
+        },
+        "width": 1.2,
+        "depth": 0.8,
+        "height": 0.52,
+        "yaw": 0
+      },
+      {
+        "id": "C3",
+        "name": "Контейнер 3",
+        "position": {
+          "x": 0,
+          "y": 1.3,
+          "z": 0.575
+        },
+        "width": 1.2,
+        "depth": 0.8,
+        "height": 0.52,
+        "yaw": 0
+      }
+    ]
+  },
+  "barcodes": [
+    {
+      "id": "BC-1",
+      "containerId": "C1",
+      "value": "C1",
+      "symbology": "code128",
+      "side": "front",
+      "u": 0,
+      "v": 0,
+      "width": 0.16,
+      "height": 0.09,
+      "rotation": 0,
+      "margin": 0.01,
+      "moduleWidth": 0.0008,
+      "quietZone": {
+        "left": 10,
+        "right": 10,
+        "top": 0,
+        "bottom": 0
+      },
+      "inverted": false,
+      "enabled": true
+    },
+    {
+      "id": "BC-2",
+      "containerId": "C2",
+      "value": "C2",
+      "symbology": "code128",
+      "side": "right",
+      "u": 0,
+      "v": 0,
+      "width": 0.16,
+      "height": 0.09,
+      "rotation": 0,
+      "margin": 0.01,
+      "moduleWidth": 0.0008,
+      "quietZone": {
+        "left": 10,
+        "right": 10,
+        "top": 0,
+        "bottom": 0
+      },
+      "inverted": false,
+      "enabled": true
+    },
+    {
+      "id": "BC-3",
+      "containerId": "C3",
+      "value": "C3",
+      "symbology": "code128",
+      "side": "left",
+      "u": 0,
+      "v": 0,
+      "width": 0.16,
+      "height": 0.09,
+      "rotation": 0,
+      "margin": 0.01,
+      "moduleWidth": 0.0008,
+      "quietZone": {
+        "left": 10,
+        "right": 10,
+        "top": 0,
+        "bottom": 0
+      },
+      "inverted": false,
+      "enabled": true
+    }
+  ],
+  "scanners": [
+    {
+      "id": "S01",
+      "name": "Сканер 01",
+      "profileId": "area-5mp",
+      "model": "Area 5 MP",
+      "color": "#3675ee",
+      "position": {
+        "x": -0.15,
+        "y": 0.8,
+        "z": 2.1500000000000004
+      },
+      "yaw": -4.899092453787763,
+      "pitch": -1.3046078151392688,
+      "roll": 0,
+      "mountId": "ST-1",
+      "mountOffset": {
+        "x": 0,
+        "y": 0.12,
+        "z": 0
+      },
+      "resolutionWidth": 2448,
+      "resolutionHeight": 2048,
+      "sensorWidth": 8.8,
+      "sensorHeight": 7.36,
+      "focalLength": 19,
+      "horizontalFov": 26.077313166045943,
+      "verticalFov": 21.923127127259,
+      "minDistance": 0.4,
+      "maxDistance": 4,
+      "maxCodes": 8,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": true,
+      "supportsInverse": true,
+      "enabled": true,
+      "dataSource": "demo",
+      "datasheetReference": "",
+      "price": null
+    },
+    {
+      "id": "S02",
+      "name": "Сканер 02",
+      "profileId": "area-5mp",
+      "model": "Area 5 MP",
+      "color": "#9564d9",
+      "position": {
+        "x": 2.35,
+        "y": 0.8,
+        "z": -0.15000000000000002
+      },
+      "yaw": 94.89909245378777,
+      "pitch": -1.304607815139269,
+      "roll": 0,
+      "mountId": "ST-2",
+      "mountOffset": {
+        "x": 0,
+        "y": 0.12,
+        "z": 0
+      },
+      "resolutionWidth": 2448,
+      "resolutionHeight": 2048,
+      "sensorWidth": 8.8,
+      "sensorHeight": 7.36,
+      "focalLength": 19,
+      "horizontalFov": 26.077313166045943,
+      "verticalFov": 21.923127127259,
+      "minDistance": 0.4,
+      "maxDistance": 4,
+      "maxCodes": 8,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": true,
+      "supportsInverse": true,
+      "enabled": true,
+      "dataSource": "demo",
+      "datasheetReference": "",
+      "price": null
+    },
+    {
+      "id": "S03",
+      "name": "Сканер 03",
+      "profileId": "area-5mp",
+      "model": "Area 5 MP",
+      "color": "#1aa58b",
+      "position": {
+        "x": -0.15,
+        "y": 0.8,
+        "z": -2.1500000000000004
+      },
+      "yaw": -175.10090754621226,
+      "pitch": -1.3046078151392688,
+      "roll": 0,
+      "mountId": "ST-3",
+      "mountOffset": {
+        "x": 0,
+        "y": 0.12,
+        "z": 0
+      },
+      "resolutionWidth": 2448,
+      "resolutionHeight": 2048,
+      "sensorWidth": 8.8,
+      "sensorHeight": 7.36,
+      "focalLength": 19,
+      "horizontalFov": 26.077313166045943,
+      "verticalFov": 21.923127127259,
+      "minDistance": 0.4,
+      "maxDistance": 4,
+      "maxCodes": 8,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": true,
+      "supportsInverse": true,
+      "enabled": true,
+      "dataSource": "demo",
+      "datasheetReference": "",
+      "price": null
+    },
+    {
+      "id": "S04",
+      "name": "Сканер 04",
+      "profileId": "area-5mp",
+      "model": "Area 5 MP",
+      "color": "#d78433",
+      "position": {
+        "x": -2.35,
+        "y": 0.8,
+        "z": -0.15000000000000002
+      },
+      "yaw": -94.89909245378777,
+      "pitch": -1.304607815139269,
+      "roll": 0,
+      "mountId": "ST-4",
+      "mountOffset": {
+        "x": 0,
+        "y": 0.12,
+        "z": 0
+      },
+      "resolutionWidth": 2448,
+      "resolutionHeight": 2048,
+      "sensorWidth": 8.8,
+      "sensorHeight": 7.36,
+      "focalLength": 19,
+      "horizontalFov": 26.077313166045943,
+      "verticalFov": 21.923127127259,
+      "minDistance": 0.4,
+      "maxDistance": 4,
+      "maxCodes": 8,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": true,
+      "supportsInverse": true,
+      "enabled": true,
+      "dataSource": "demo",
+      "datasheetReference": "",
+      "price": null
+    },
+    {
+      "id": "S05",
+      "name": "Сканер 05",
+      "profileId": "area-5mp",
+      "model": "Area 5 MP",
+      "color": "#d56189",
+      "position": {
+        "x": 0.15,
+        "y": 1.58,
+        "z": 2.1500000000000004
+      },
+      "yaw": 4.899092453787763,
+      "pitch": -1.3046078151392688,
+      "roll": 0,
+      "mountId": "ST-5",
+      "mountOffset": {
+        "x": 0,
+        "y": 0.1200000000000001,
+        "z": 0
+      },
+      "resolutionWidth": 2448,
+      "resolutionHeight": 2048,
+      "sensorWidth": 8.8,
+      "sensorHeight": 7.36,
+      "focalLength": 19,
+      "horizontalFov": 26.077313166045943,
+      "verticalFov": 21.923127127259,
+      "minDistance": 0.4,
+      "maxDistance": 4,
+      "maxCodes": 8,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": true,
+      "supportsInverse": true,
+      "enabled": true,
+      "dataSource": "demo",
+      "datasheetReference": "",
+      "price": null
+    },
+    {
+      "id": "S06",
+      "name": "Сканер 06",
+      "profileId": "area-5mp",
+      "model": "Area 5 MP",
+      "color": "#498dae",
+      "position": {
+        "x": 2.35,
+        "y": 1.58,
+        "z": 0.15000000000000002
+      },
+      "yaw": 85.10090754621223,
+      "pitch": -1.304607815139269,
+      "roll": 0,
+      "mountId": "ST-6",
+      "mountOffset": {
+        "x": 0,
+        "y": 0.1200000000000001,
+        "z": 0
+      },
+      "resolutionWidth": 2448,
+      "resolutionHeight": 2048,
+      "sensorWidth": 8.8,
+      "sensorHeight": 7.36,
+      "focalLength": 19,
+      "horizontalFov": 26.077313166045943,
+      "verticalFov": 21.923127127259,
+      "minDistance": 0.4,
+      "maxDistance": 4,
+      "maxCodes": 8,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": true,
+      "supportsInverse": true,
+      "enabled": true,
+      "dataSource": "demo",
+      "datasheetReference": "",
+      "price": null
+    },
+    {
+      "id": "S07",
+      "name": "Сканер 07",
+      "profileId": "area-5mp",
+      "model": "Area 5 MP",
+      "color": "#3675ee",
+      "position": {
+        "x": 0.15,
+        "y": 1.58,
+        "z": -2.1500000000000004
+      },
+      "yaw": 175.10090754621226,
+      "pitch": -1.3046078151392688,
+      "roll": 0,
+      "mountId": "ST-7",
+      "mountOffset": {
+        "x": 0,
+        "y": 0.1200000000000001,
+        "z": 0
+      },
+      "resolutionWidth": 2448,
+      "resolutionHeight": 2048,
+      "sensorWidth": 8.8,
+      "sensorHeight": 7.36,
+      "focalLength": 19,
+      "horizontalFov": 26.077313166045943,
+      "verticalFov": 21.923127127259,
+      "minDistance": 0.4,
+      "maxDistance": 4,
+      "maxCodes": 8,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": true,
+      "supportsInverse": true,
+      "enabled": true,
+      "dataSource": "demo",
+      "datasheetReference": "",
+      "price": null
+    },
+    {
+      "id": "S08",
+      "name": "Сканер 08",
+      "profileId": "area-5mp",
+      "model": "Area 5 MP",
+      "color": "#9564d9",
+      "position": {
+        "x": -2.35,
+        "y": 1.58,
+        "z": 0.15000000000000002
+      },
+      "yaw": -85.10090754621223,
+      "pitch": -1.304607815139269,
+      "roll": 0,
+      "mountId": "ST-8",
+      "mountOffset": {
+        "x": 0,
+        "y": 0.1200000000000001,
+        "z": 0
+      },
+      "resolutionWidth": 2448,
+      "resolutionHeight": 2048,
+      "sensorWidth": 8.8,
+      "sensorHeight": 7.36,
+      "focalLength": 19,
+      "horizontalFov": 26.077313166045943,
+      "verticalFov": 21.923127127259,
+      "minDistance": 0.4,
+      "maxDistance": 4,
+      "maxCodes": 8,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": true,
+      "supportsInverse": true,
+      "enabled": true,
+      "dataSource": "demo",
+      "datasheetReference": "",
+      "price": null
+    }
+  ],
+  "stands": [
+    {
+      "id": "ST-1",
+      "name": "Стойка 1",
+      "position": {
+        "x": -0.15,
+        "y": 0,
+        "z": 2.1500000000000004
+      },
+      "height": 0.68,
+      "yaw": 0,
+      "price": null
+    },
+    {
+      "id": "ST-2",
+      "name": "Стойка 2",
+      "position": {
+        "x": 2.35,
+        "y": 0,
+        "z": -0.15000000000000002
+      },
+      "height": 0.68,
+      "yaw": 0,
+      "price": null
+    },
+    {
+      "id": "ST-3",
+      "name": "Стойка 3",
+      "position": {
+        "x": -0.15,
+        "y": 0,
+        "z": -2.1500000000000004
+      },
+      "height": 0.68,
+      "yaw": 0,
+      "price": null
+    },
+    {
+      "id": "ST-4",
+      "name": "Стойка 4",
+      "position": {
+        "x": -2.35,
+        "y": 0,
+        "z": -0.15000000000000002
+      },
+      "height": 0.68,
+      "yaw": 0,
+      "price": null
+    },
+    {
+      "id": "ST-5",
+      "name": "Стойка 5",
+      "position": {
+        "x": 0.15,
+        "y": 0,
+        "z": 2.1500000000000004
+      },
+      "height": 1.46,
+      "yaw": 0,
+      "price": null
+    },
+    {
+      "id": "ST-6",
+      "name": "Стойка 6",
+      "position": {
+        "x": 2.35,
+        "y": 0,
+        "z": 0.15000000000000002
+      },
+      "height": 1.46,
+      "yaw": 0,
+      "price": null
+    },
+    {
+      "id": "ST-7",
+      "name": "Стойка 7",
+      "position": {
+        "x": 0.15,
+        "y": 0,
+        "z": -2.1500000000000004
+      },
+      "height": 1.46,
+      "yaw": 0,
+      "price": null
+    },
+    {
+      "id": "ST-8",
+      "name": "Стойка 8",
+      "position": {
+        "x": -2.35,
+        "y": 0,
+        "z": 0.15000000000000002
+      },
+      "height": 1.46,
+      "yaw": 0,
+      "price": null
+    }
+  ],
+  "criteria": {
+    "maxAngle": 55,
+    "minPixelsPerModule": 2,
+    "minPixelHeight": 12,
+    "redundancyTarget": 2
+  },
+  "scene": {
+    "floorSize": 12,
+    "stopWidth": 2.6,
+    "stopDepth": 4.4
+  }
+}

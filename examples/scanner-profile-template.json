@@ -1,0 +1,43 @@
+{
+  "kind": "scanlab-scanner-profile",
+  "version": 1,
+  "profile": {
+    "manufacturer": "",
+    "model": "Введите модель из паспорта",
+    "lensModel": "",
+    "resolutionWidth": null,
+    "resolutionHeight": null,
+    "sensorWidth": null,
+    "sensorHeight": null,
+    "pixelSize": null,
+    "focalLength": null,
+    "horizontalFov": null,
+    "verticalFov": null,
+    "fovSource": "angles",
+    "fovReferenceDistance": null,
+    "fovTable": [],
+    "minDistance": null,
+    "maxDistance": null,
+    "focusDistance": null,
+    "depthOfFieldNear": null,
+    "depthOfFieldFar": null,
+    "minModuleWidth": null,
+    "minPixelsPerModule": null,
+    "maxReadAngle": null,
+    "maxCodes": null,
+    "supportedCodes": {
+      "ean13": null,
+      "code128": null,
+      "qr": null,
+      "datamatrix": null
+    },
+    "supportsMulticode": null,
+    "supportsInverse": null,
+    "dataSource": "missing",
+    "datasheetReference": "",
+    "price": null,
+    "priceCurrency": null,
+    "id": "user-scanner-template",
+    "name": "Шаблон паспортного профиля"
+  }
+}

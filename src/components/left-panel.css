@@ -1,0 +1,263 @@
+.parametric-panel {
+  overflow-x: hidden;
+}
+
+.parametric-panel .object-tree {
+  max-height: 390px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #dbe2eb transparent;
+}
+
+.parametric-panel .tree-row > svg,
+.parametric-panel .tree-category > svg {
+  flex-shrink: 0;
+}
+
+.parametric-panel .tree-row.small {
+  min-height: 34px;
+  height: auto;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.parametric-panel .tree-object-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.parametric-panel .tree-object-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 9px var(--mono);
+  color: #74839b;
+  margin-top: 3px;
+}
+
+.parametric-panel .tree-meta {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+.parametric-panel .barcode-tree {
+  padding-left: 12px;
+}
+
+.parametric-panel .barcode-tree::before {
+  left: 10px;
+}
+
+.parametric-panel .object-is-disabled > .tree-object-name {
+  color: #7e899b;
+}
+
+.parametric-panel .object-is-disabled > .tree-meta {
+  font-style: italic;
+}
+
+.parametric-panel .tree-empty {
+  padding: 5px 8px;
+  color: #718198;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.parametric-panel .scene-add-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 10px 6px;
+}
+
+.parametric-panel .scene-add-actions .add-object {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px;
+  min-height: 31px;
+  border: 1px solid #e1e7ef;
+  border-radius: 5px;
+  color: #65758c;
+  font-size: 10px;
+}
+
+.parametric-panel .scene-add-actions .add-object:hover:enabled {
+  color: var(--blue);
+  border-color: #bdcdf7;
+  background: #f5f8ff;
+}
+
+.parametric-panel .editor-object-label {
+  min-width: 0;
+  gap: 6px;
+}
+
+.parametric-panel .editor-object-label > strong,
+.parametric-panel .editor-object-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.parametric-panel .editor-object-label > strong {
+  max-width: 50%;
+}
+
+.parametric-panel .editor-object-label > svg {
+  flex-shrink: 0;
+}
+
+.parametric-panel .editor-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.parametric-panel .editor-fieldset > legend {
+  padding: 0 0 9px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #526882;
+}
+
+.parametric-panel .text-field {
+  min-width: 0;
+}
+
+.parametric-panel .text-field > input {
+  width: 100%;
+  min-width: 0;
+}
+
+.parametric-panel .editor-action-group,
+.parametric-panel .editor-bulk-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.parametric-panel .editor-bulk-actions {
+  border-top: 1px solid #e7ecf3;
+  padding-top: 13px;
+}
+
+.parametric-panel .editor-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid #dfe6f0;
+  border-radius: 5px;
+  background: #fafcff;
+  color: #566d8b;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.parametric-panel .editor-action > svg {
+  flex-shrink: 0;
+}
+
+.parametric-panel .editor-action:hover:enabled {
+  color: var(--blue);
+  border-color: #bdcdf7;
+  background: #f3f7ff;
+}
+
+.parametric-panel .editor-action.is-destructive {
+  color: #a64c50;
+}
+
+.parametric-panel .editor-action.is-destructive:hover:enabled {
+  background: #fff5f5;
+  border-color: #edc5c6;
+  color: #9e343b;
+}
+
+.parametric-panel .marking-status {
+  padding: 10px;
+  border: 1px solid #dbe9df;
+  border-radius: 5px;
+  background: #f7fbf8;
+  color: #426d51;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.parametric-panel .marking-status.is-invalid {
+  border-color: #eed3bd;
+  background: #fffbf6;
+  color: #895b32;
+}
+
+.parametric-panel .marking-status > p {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.parametric-panel .marking-metrics {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+  color: #687a8f;
+  font-size: 9px;
+}
+
+.parametric-panel .marking-metrics > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+.parametric-panel .marking-metrics dd {
+  margin: 0 0 0 auto;
+  color: #465e79;
+  font-family: var(--mono);
+  text-align: right;
+}
+
+.parametric-panel .helper-text {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .parametric-panel.left-panel {
+    display: block;
+    height: 480px;
+  }
+
+  .parametric-panel.left-panel .object-tree {
+    min-height: 0;
+    max-height: 240px;
+    border-right: 0;
+  }
+
+  .parametric-panel.left-panel .panel-heading {
+    border-right: 0;
+  }
+
+  .parametric-panel.left-panel .properties-block {
+    padding: 14px;
+  }
+
+  .parametric-panel.left-panel .editor-action,
+  .parametric-panel.left-panel .scene-add-actions .add-object {
+    min-height: 38px;
+  }
+}

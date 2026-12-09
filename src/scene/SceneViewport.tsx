@@ -1,0 +1,750 @@
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import {
+  Line,
+  GizmoHelper,
+  GizmoViewport,
+  OrbitControls,
+  OrthographicCamera,
+  PerspectiveCamera,
+  TransformControls,
+} from '@react-three/drei'
+import { Euler, Group, PerspectiveCamera as ThreePerspectiveCamera } from 'three'
+import {
+  ArrowDownToLine,
+  Box,
+  Camera,
+  Check,
+  ChevronDown,
+  Eye,
+  Focus,
+  Grid2X2,
+  Hand,
+  Maximize,
+  MousePointer2,
+  Move3D,
+  Rotate3D,
+  ScanLine,
+  TriangleAlert,
+  X,
+} from 'lucide-react'
+import { buildSceneGeometry, type SceneGeometry } from '../engine/geometry'
+import { radians, tuple } from '../engine/math'
+import { summarize, type PairResult } from '../engine/visibility'
+import { calibrateScanner } from '../engine/calibration'
+import { resolveScanners } from '../engine/mounts'
+import { useSceneStore } from '../store/sceneStore'
+import type { CameraView, SceneConfig, Scanner, Stand, CalibratedScanner } from '../types/config'
+import { IconButton } from '../components/ui'
+import {
+  FrustumMesh,
+  Ground,
+  ScannerBody,
+  SceneLabel,
+  SceneLighting,
+  SceneObjects,
+} from './SceneObjects'
+
+let snapshot: (() => string) | undefined
+export const captureScene = () => {
+  try {
+    return snapshot?.() ?? null
+  } catch {
+    return null
+  }
+}
+
+class SceneErrorBoundary extends Component<{ children: ReactNode }, { error: boolean }> {
+  state = { error: false }
+  static getDerivedStateFromError() {
+    return { error: true }
+  }
+  render() {
+    return this.state.error ? (
+      <div className="scene-error">
+        <TriangleAlert size={32} />
+        <h3>WebGL недоступен</h3>
+        <p>
+          Включите аппаратное ускорение в браузере и перезагрузите страницу. Параметры и таблица
+          расчётов доступны.
+        </p>
+      </div>
+    ) : (
+      this.props.children
+    )
+  }
+}
+
+function Runtime({ ready }: { ready: () => void }) {
+  const { gl, scene, camera } = useThree()
+  const announced = useRef(false)
+  useFrame(() => {
+    if (!announced.current) {
+      announced.current = true
+      ready()
+    }
+  })
+  useEffect(() => {
+    snapshot = () => {
+      gl.render(scene, camera)
+      return gl.domElement.toDataURL('image/png')
+    }
+    return () => {
+      snapshot = undefined
+    }
+  }, [gl, scene, camera])
+  return null
+}
+
+function CameraRig({
+  view,
+  geometry,
+  scanners,
+}: {
+  view: CameraView
+  geometry: SceneGeometry
+  scanners: Scanner[]
+}) {
+  const { size } = useThree()
+  const [frame] = useState(() => {
+    const boxes = geometry.obstacles
+    const points = boxes
+      .flatMap((box) => [
+        {
+          x: box.center.x - box.size.x / 2,
+          y: box.center.y - box.size.y / 2,
+          z: box.center.z - box.size.z / 2,
+        },
+        {
+          x: box.center.x + box.size.x / 2,
+          y: box.center.y + box.size.y / 2,
+          z: box.center.z + box.size.z / 2,
+        },
+      ])
+      .concat(
+        scanners.map((scanner) => scanner.position),
+        geometry.barcodes.flatMap((barcode) => barcode.corners),
+      )
+    const min = {
+      x: Math.min(...points.map((p) => p.x)),
+      y: Math.min(...points.map((p) => p.y)),
+      z: Math.min(...points.map((p) => p.z)),
+    }
+    const max = {
+      x: Math.max(...points.map((p) => p.x)),
+      y: Math.max(...points.map((p) => p.y)),
+      z: Math.max(...points.map((p) => p.z)),
+    }
+    const center = { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 }
+    const extent = Math.max(2, max.x - min.x, max.y - min.y, max.z - min.z)
+    const distance = (extent / (2 * Math.tan(radians(41 / 2)))) * 1.6
+    return { center, extent, distance }
+  })
+  const { center: c, distance: d } = frame
+  const positions: Record<CameraView, [number, number, number]> = {
+    perspective: [c.x + d * 0.6, c.y + d * 0.4, c.z + d * 0.8],
+    top: [c.x, c.y + d, c.z + 0.001],
+    side: [c.x + d, c.y, c.z],
+    front: [c.x, c.y, c.z + d],
+  }
+  return (
+    <>
+      {view === 'perspective' ? (
+        <PerspectiveCamera
+          makeDefault
+          fov={41}
+          position={positions[view]}
+          near={0.02}
+          far={Math.max(100, d * 5)}
+        />
+      ) : (
+        <OrthographicCamera
+          makeDefault
+          position={positions[view]}
+          zoom={Math.min(size.width, size.height) / (frame.extent * 1.25)}
+          near={0.02}
+          far={Math.max(100, d * 5)}
+        />
+      )}
+      <OrbitControls
+        makeDefault
+        target={tuple(c)}
+        minDistance={0.15}
+        maxDistance={Math.max(40, d * 4)}
+        maxPolarAngle={Math.PI / 2 - 0.01}
+        enableDamping
+        dampingFactor={0.1}
+      />
+    </>
+  )
+}
+
+function ScannerNode({ scanner }: { scanner: Scanner }) {
+  const {
+    selection,
+    select,
+    setScannerSelection,
+    updateScanner,
+    transformMode,
+    showLabels,
+    selectedScannerIds,
+    snapEnabled,
+    translationStep,
+    rotationStep,
+    beginHistoryGroup,
+    endHistoryGroup,
+  } = useSceneStore()
+  const active = selection.kind === 'scanner' && selection.id === scanner.id
+  const selected = active || selectedScannerIds.includes(scanner.id)
+  const group = useRef<Group>(null!)
+  const dragging = useRef(false)
+  const commit = () => {
+    if (!group.current || !dragging.current) return
+    const object = group.current
+    const rotation = new Euler().setFromQuaternion(object.quaternion, 'YXZ')
+    updateScanner(scanner.id, {
+      position: { x: object.position.x, y: object.position.y, z: object.position.z },
+      yaw: (rotation.y * 180) / Math.PI,
+      pitch: (rotation.x * 180) / Math.PI,
+      roll: (rotation.z * 180) / Math.PI,
+    })
+  }
+  return (
+    <>
+      <group
+        ref={group}
+        position={tuple(scanner.position)}
+        rotation={[radians(scanner.pitch), radians(scanner.yaw), radians(scanner.roll), 'YXZ']}
+        onClick={(event) => {
+          event.stopPropagation()
+          setScannerSelection(scanner.id, event.shiftKey)
+        }}
+      >
+        <ScannerBody scanner={{ ...scanner, yaw: 0, pitch: 0, roll: 0 }} selected={selected} />
+      </group>
+      {active && transformMode !== 'inspect' ? (
+        <TransformControls
+          object={group}
+          mode={transformMode}
+          size={0.75}
+          space={transformMode === 'rotate' ? 'local' : 'world'}
+          translationSnap={snapEnabled ? translationStep : null}
+          rotationSnap={snapEnabled ? radians(rotationStep) : null}
+          onMouseDown={() => {
+            dragging.current = true
+            beginHistoryGroup()
+          }}
+          onObjectChange={commit}
+          onMouseUp={() => {
+            commit()
+            dragging.current = false
+            endHistoryGroup()
+          }}
+        />
+      ) : null}
+      {showLabels ? (
+        <SceneLabel
+          id={scanner.id}
+          subtitle={scanner.model}
+          color={scanner.color}
+          selected={selected}
+          position={[scanner.position.x, scanner.position.y + 0.24, scanner.position.z]}
+          onClick={() => select({ kind: 'scanner', id: scanner.id })}
+        />
+      ) : null}
+    </>
+  )
+}
+function StandNode({ stand, scanners }: { stand: Stand; scanners: Scanner[] }) {
+  const {
+    selection,
+    select,
+    updateStand,
+    showLabels,
+    transformMode,
+    beginHistoryGroup,
+    endHistoryGroup,
+    snapEnabled,
+    translationStep,
+    rotationStep,
+  } = useSceneStore()
+  const selected = selection.kind === 'stand' && selection.id === stand.id
+  const group = useRef<Group>(null!)
+  const dragging = useRef(false)
+  const commit = () => {
+    if (!group.current || !dragging.current) return
+    updateStand(stand.id, {
+      position: {
+        x: group.current.position.x,
+        y: group.current.position.y,
+        z: group.current.position.z,
+      },
+      yaw: (group.current.rotation.y * 180) / Math.PI,
+    })
+  }
+  return (
+    <>
+      <group
+        ref={group}
+        position={tuple(stand.position)}
+        rotation={[0, radians(stand.yaw), 0]}
+        onClick={(event) => {
+          event.stopPropagation()
+          select({ kind: 'stand', id: stand.id })
+        }}
+      >
+        <mesh position={[0, stand.height / 2, 0]} castShadow>
+          <cylinderGeometry args={[0.022, 0.025, stand.height, 12]} />
+          <meshStandardMaterial
+            color={selected ? '#7091c8' : '#81909f'}
+            metalness={0.55}
+            roughness={0.5}
+          />
+        </mesh>
+        <mesh position={[0, 0.025, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.31, 0.05, 0.31]} />
+          <meshStandardMaterial color="#788697" roughness={0.6} metalness={0.3} />
+        </mesh>
+        {showLabels && selected ? (
+          <SceneLabel id={stand.id} position={[0, stand.height / 2, 0.1]} />
+        ) : null}
+      </group>
+      {scanners
+        .filter((scanner) => scanner.mountId === stand.id)
+        .map((scanner) => (
+          <MountArm key={scanner.id} stand={stand} position={scanner.position} />
+        ))}
+      {selected && transformMode !== 'inspect' ? (
+        <TransformControls
+          object={group}
+          mode={transformMode}
+          showX={transformMode !== 'rotate'}
+          showZ={transformMode !== 'rotate'}
+          size={0.75}
+          translationSnap={snapEnabled ? translationStep : null}
+          rotationSnap={snapEnabled ? radians(rotationStep) : null}
+          onMouseDown={() => {
+            dragging.current = true
+            beginHistoryGroup()
+          }}
+          onObjectChange={commit}
+          onMouseUp={() => {
+            commit()
+            dragging.current = false
+            endHistoryGroup()
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+function MountArm({ stand, position }: { stand: Stand; position: Scanner['position'] }) {
+  return (
+    <Line
+      points={[
+        [stand.position.x, stand.position.y + stand.height, stand.position.z],
+        tuple(position),
+      ]}
+      color="#788697"
+      lineWidth={3}
+    />
+  )
+}
+
+function PreviewCamera({ scanner }: { scanner: CalibratedScanner }) {
+  const { camera, invalidate } = useThree()
+  useEffect(() => {
+    if (!(camera instanceof ThreePerspectiveCamera)) return
+    // Keep the calibrated H/V projection when R3F resizes the canvas.
+    camera.manual = true
+    camera.position.set(...tuple(scanner.position))
+    camera.rotation.set(radians(scanner.pitch), radians(scanner.yaw), radians(scanner.roll), 'YXZ')
+    const near = 0.035
+    const h = near * Math.tan(radians(scanner.verticalFov / 2)),
+      w = near * Math.tan(radians(scanner.horizontalFov / 2))
+    camera.projectionMatrix.makePerspective(-w, w, h, -h, near, 50)
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+    camera.updateMatrixWorld()
+    invalidate()
+  }, [camera, scanner, invalidate])
+  return null
+}
+
+export function ScannerPreview({
+  scanner,
+  config,
+  geometry,
+  results,
+  embedded = false,
+}: {
+  scanner: CalibratedScanner
+  config: SceneConfig
+  geometry: SceneGeometry
+  results: PairResult[]
+  embedded?: boolean
+}) {
+  const ownResults = results.filter((result) => result.scannerId === scanner.id)
+  const close = useSceneStore((state) => state.toggle)
+  const coverage = summarize(ownResults, config.containers.items, config.criteria.redundancyTarget)
+  return (
+    <div
+      className={`scanner-preview ${embedded ? 'embedded-preview' : ''}`}
+      data-testid="scanner-preview"
+    >
+      <div className="preview-title">
+        <Camera size={13} />
+        <strong>{scanner.id}</strong>
+        <span>{scanner.fovSource === 'table' ? 'Огибающая таблицы' : 'Вид сканера'}</span>
+        {!embedded ? (
+          <button aria-label="Закрыть вид сканера" onClick={() => close('showPreview')}>
+            <X size={13} />
+          </button>
+        ) : null}
+      </div>
+      <div
+        className="preview-image"
+        style={{ aspectRatio: `${scanner.resolutionWidth} / ${scanner.resolutionHeight}` }}
+      >
+        <Canvas
+          dpr={1}
+          frameloop="demand"
+          camera={{ near: 0.035, far: 50 }}
+          gl={{ antialias: true }}
+        >
+          <color attach="background" args={['#e3e7ed']} />
+          <SceneLighting />
+          <Ground config={config} grid={false} />
+          <SceneObjects config={config} geometry={geometry} results={results} scannerView />
+          <PreviewCamera scanner={scanner} />
+        </Canvas>
+        <svg
+          className="preview-frames"
+          viewBox={`0 0 ${scanner.resolutionWidth} ${scanner.resolutionHeight}`}
+          aria-label="Рамки кодов в поле зрения"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          {ownResults
+            .filter(
+              (result) =>
+                result.inFrame &&
+                result.projectedCorners.length === 4 &&
+                result.visibleSamples > 0 &&
+                result.angle < 90,
+            )
+            .map((result) => (
+              <g key={result.barcodeId}>
+                <polygon
+                  points={result.projectedCorners.map((point) => `${point.x},${point.y}`).join(' ')}
+                  fill="none"
+                  stroke={
+                    result.eligible ? '#32eaaa' : result.verdict === 'FAIL' ? '#e26e69' : '#f1a94b'
+                  }
+                  strokeWidth={scanner.resolutionWidth * 0.0025}
+                />
+                <text
+                  x={result.projectedCorners[3]!.x}
+                  y={result.projectedCorners[3]!.y - 35}
+                  fill={result.eligible ? '#25c58c' : '#dd9130'}
+                  fontSize={scanner.resolutionWidth * 0.022}
+                  fontFamily="monospace"
+                  fontWeight="700"
+                >
+                  {result.containerId} · {result.pixelsPerModule.toFixed(2)} PPM
+                </text>
+              </g>
+            ))}
+        </svg>
+        <span className="preview-crosshair" aria-hidden="true">
+          +
+        </span>
+        <div className="preview-image-meta">
+          {scanner.resolutionWidth} × {scanner.resolutionHeight} px
+        </div>
+      </div>
+      <div className="preview-footer">
+        <span>
+          <span className="live-dot" />
+          {coverage.covered} / {coverage.total} подтверждено
+        </span>
+        <span>
+          {scanner.horizontalFov.toFixed(1)}° × {scanner.verticalFov.toFixed(1)}°
+        </span>
+      </div>
+      <details className="preview-pair-details" open={embedded}>
+        <summary>Коды в кадре · размер, PPM и причины</summary>
+        <div>
+          {ownResults
+            .filter((pair) => pair.inFrame && pair.visibleSamples > 0 && pair.angle < 90)
+            .map((pair) => (
+              <p key={pair.barcodeId}>
+                <strong>
+                  {pair.containerId} · {pair.barcodeId} · {pair.verdict}
+                </strong>
+                <span>
+                  {pair.pixelWidth.toFixed(0)} × {pair.pixelHeight.toFixed(0)} px ·{' '}
+                  {pair.pixelsPerModule.toFixed(2)} px/мод.
+                  {pair.ppmThresholdAssumed ? ' · порог — допущение' : ''}
+                </span>
+                <small>{pair.reason}</small>
+              </p>
+            ))}
+        </div>
+      </details>
+    </div>
+  )
+}
+
+export function SceneViewport({
+  config,
+  results,
+  passed,
+  covered,
+}: {
+  config: SceneConfig
+  results: PairResult[]
+  passed: boolean
+  covered: number
+}) {
+  const {
+    selection,
+    select,
+    view,
+    setView,
+    showGrid,
+    showFrustums,
+    showLabels,
+    showPreview,
+    toggle,
+    transformMode,
+    setTransformMode,
+    frustumMode,
+    setFrustumMode,
+    pairSelection,
+  } = useSceneStore()
+  const [reset, setReset] = useState(0)
+  const [ready, setReady] = useState(false)
+  const viewport = useRef<HTMLDivElement>(null)
+  const geometry = useMemo(() => buildSceneGeometry(config), [config])
+  const scanners = useMemo(() => resolveScanners(config), [config])
+  const scanner =
+    scanners.find((item) => selection.kind === 'scanner' && item.id === selection.id) ?? scanners[0]
+  const calibrated = scanner ? calibrateScanner(scanner) : null
+  const summary = summarize(results, config.containers.items, config.criteria.redundancyTarget)
+  const viewLabels = { perspective: 'Перспектива', top: 'Сверху', side: 'Сбоку', front: 'Спереди' }
+  return (
+    <section className="viewport-section" aria-label="Интерактивная 3D-сцена" ref={viewport}>
+      <div className="viewport-toolbar">
+        <div className="tool-group">
+          <IconButton
+            icon={MousePointer2}
+            label="Выбор объектов"
+            active={transformMode === 'inspect'}
+            onClick={() => setTransformMode('inspect')}
+          />
+          <IconButton
+            icon={Move3D}
+            label="Переместить объект"
+            active={transformMode === 'translate'}
+            onClick={() => setTransformMode('translate')}
+          />
+          <IconButton
+            icon={Rotate3D}
+            label="Повернуть объект"
+            active={transformMode === 'rotate'}
+            onClick={() => setTransformMode('rotate')}
+          />
+        </div>
+        <div className="toolbar-divider" />
+        <div className="tool-group">
+          <IconButton
+            icon={Eye}
+            label="Поля зрения"
+            active={showFrustums}
+            onClick={() => setFrustumMode(showFrustums ? 'hidden' : 'all')}
+          />
+          <IconButton
+            icon={Grid2X2}
+            label="Сетка площадки"
+            active={showGrid}
+            onClick={() => toggle('showGrid')}
+          />
+        </div>
+        <div className="toolbar-view-label">
+          <Box size={14} />
+          {viewLabels[view]}
+          <ChevronDown size={12} />
+          <select
+            aria-label="Ракурс камеры"
+            value={view}
+            onChange={(event) => setView(event.target.value as CameraView)}
+          >
+            <option value="perspective">Перспектива</option>
+            <option value="top">Сверху</option>
+            <option value="side">Сбоку</option>
+            <option value="front">Спереди</option>
+          </select>
+        </div>
+        <div className="toolbar-divider" />
+        <IconButton
+          icon={Focus}
+          label="Вписать сцену"
+          onClick={() => setReset((value) => value + 1)}
+        />
+        <IconButton
+          icon={Maximize}
+          label="Полный экран сцены"
+          onClick={() => {
+            if (document.fullscreenElement) void document.exitFullscreen()
+            else
+              void viewport.current
+                ?.requestFullscreen()
+                .catch(() =>
+                  useSceneStore.getState().notify('Браузер не разрешил полноэкранный режим.'),
+                )
+          }}
+        />
+      </div>
+      <div className="scene-canvas">
+        <SceneErrorBoundary>
+          <Canvas
+            shadows
+            frameloop="demand"
+            dpr={[1, 1.75]}
+            gl={{ antialias: true, preserveDrawingBuffer: true }}
+            camera={{ position: [5.4, 4.1, 6.6], fov: 41 }}
+          >
+            <color attach="background" args={['#eff2f7']} />
+            <fog attach="fog" args={['#eff2f7', 14, 30]} />
+            <SceneLighting />
+            <Ground config={config} grid={showGrid} />
+            <SceneObjects
+              config={config}
+              geometry={geometry}
+              results={results}
+              selection={
+                pairSelection ? { kind: 'barcode', id: pairSelection.barcodeId } : selection
+              }
+              labels={showLabels}
+              onSelect={select}
+            />
+            {config.stands.map((stand) => (
+              <StandNode key={stand.id} stand={stand} scanners={scanners} />
+            ))}
+            {scanners.map((scanner) => (
+              <ScannerNode key={scanner.id} scanner={scanner} />
+            ))}
+            {showFrustums
+              ? scanners
+                  .filter(
+                    (scanner) =>
+                      scanner.showFrustum &&
+                      (frustumMode !== 'selected' ||
+                        (selection.kind === 'scanner' && selection.id === scanner.id)),
+                  )
+                  .map((scanner) => {
+                    const calibrated = calibrateScanner(scanner)
+                    return calibrated ? (
+                      <FrustumMesh
+                        key={scanner.id}
+                        scanner={calibrated}
+                        selected={selection.kind === 'scanner' && selection.id === scanner.id}
+                      />
+                    ) : null
+                  })
+              : null}
+            <CameraRig
+              key={`${view}-${reset}`}
+              view={view}
+              geometry={geometry}
+              scanners={scanners}
+            />
+            <GizmoHelper alignment="bottom-left" margin={[48, 48]}>
+              <GizmoViewport axisColors={['#ce797a', '#74a788', '#648bd2']} labelColor="#fff" />
+            </GizmoHelper>
+            <Runtime ready={() => setReady(true)} />
+          </Canvas>
+        </SceneErrorBoundary>
+      </div>
+      <div className="scene-topline">
+        <span className="scene-live-badge" data-testid={ready ? 'scene-ready' : undefined}>
+          <span className="live-dot" />
+          {ready ? '3D-сцена' : 'Загрузка сцены'}
+        </span>
+        <span className="scene-coordinate">
+          X / Y / Z <span>·</span> мм
+        </span>
+      </div>
+      <div className="scene-views">
+        <IconButton
+          icon={Box}
+          label="Перспективный вид"
+          active={view === 'perspective'}
+          onClick={() => setView('perspective')}
+        />
+        <IconButton
+          icon={ArrowDownToLine}
+          label="Вид сверху"
+          active={view === 'top'}
+          onClick={() => setView('top')}
+        />
+        <button
+          className={`view-text-button ${view === 'side' ? 'is-active' : ''}`}
+          aria-label="Вид сбоку"
+          onClick={() => setView('side')}
+        >
+          Сбоку
+        </button>
+        <button
+          className={`view-text-button ${view === 'front' ? 'is-active' : ''}`}
+          aria-label="Вид спереди"
+          onClick={() => setView('front')}
+        >
+          Спереди
+        </button>
+      </div>
+      <div className={`coverage-overlay ${passed ? 'coverage-pass' : 'coverage-fail'}`}>
+        <span className="coverage-icon">
+          {passed ? <Check size={17} /> : <ScanLine size={17} />}
+        </span>
+        <div>
+          <strong>
+            {passed
+              ? 'Все контейнеры покрыты'
+              : `${covered} из ${summary.total} контейнеров подтверждено`}
+          </strong>
+          <span>
+            {passed
+              ? `Резервирование: ${summary.redundant} / ${summary.total}`
+              : `Геометрическая оценка: ${summary.geometricCovered} / ${summary.total}`}
+          </span>
+        </div>
+        <span className="coverage-fraction">
+          {covered}
+          <small>/ {summary.total}</small>
+        </span>
+      </div>
+      {showPreview && calibrated ? (
+        <ScannerPreview
+          scanner={calibrated}
+          config={config}
+          geometry={geometry}
+          results={results}
+        />
+      ) : null}
+      {showPreview && scanner && !calibrated ? (
+        <div className="scanner-preview missing-preview" data-testid="scanner-preview">
+          <Camera size={20} />
+          <strong>Нет калибровки камеры</strong>
+          <p>Задайте разрешение, FOV и рабочие дистанции выбранного сканера.</p>
+        </div>
+      ) : null}
+      <div className="scene-bottomline">
+        <span>
+          <MousePointer2 size={12} /> Вращение — ЛКМ <span className="bottom-divider">·</span>
+          <Hand size={12} /> Панорама — ПКМ <span className="bottom-divider">·</span> Зум — колесо
+        </span>
+        <span>Шаг сетки 500 мм</span>
+      </div>
+    </section>
+  )
+}

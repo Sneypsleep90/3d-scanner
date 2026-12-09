@@ -1,0 +1,456 @@
+.app-dialog.comparison-dialog {
+  width: min(1240px, calc(100vw - 40px));
+  max-width: 1240px;
+}
+.comparison-dialog .dialog-inner {
+  padding: 26px 30px 32px;
+}
+.comparison-dialog .comparison-block {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border, #dfe5ec);
+}
+.comparison-dialog .comparison-block h3 {
+  font-size: 15px;
+  color: #405573;
+  margin-bottom: 12px;
+}
+.comparison-dialog .comparison-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 14px 0 10px;
+}
+.comparison-dialog .comparison-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 140px;
+  color: #697d97;
+  font-size: 11px;
+}
+.comparison-dialog .comparison-grow {
+  flex: 1;
+  min-width: 200px;
+}
+.comparison-dialog .comparison-field input,
+.comparison-dialog .comparison-field select {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #d5deeb;
+  border-radius: 6px;
+  background: #fff;
+  padding: 8px 10px;
+  color: #3e526e;
+  font: inherit;
+  font-size: 12px;
+}
+.comparison-dialog .comparison-field [aria-invalid='true'] {
+  border-color: #c48243;
+}
+.comparison-dialog .comparison-field input:focus-visible,
+.comparison-dialog .comparison-field select:focus-visible {
+  outline: 2px solid #7fa8f2;
+  outline-offset: 2px;
+}
+.comparison-dialog .comparison-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.comparison-dialog .comparison-table-scroll {
+  width: 100%;
+  overflow: auto;
+  margin: 14px 0;
+  border: 1px solid #dfe5ec;
+  border-radius: 7px;
+}
+.comparison-dialog .comparison-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 11px;
+}
+.comparison-dialog .comparison-table th {
+  background: #f6f8fc;
+  font-weight: 500;
+  color: #6b7e96;
+  text-align: left;
+  white-space: normal;
+}
+.comparison-dialog .comparison-table td,
+.comparison-dialog .comparison-table th {
+  padding: 12px;
+  border-bottom: 1px solid #e6ebf2;
+  vertical-align: top;
+  min-width: 90px;
+}
+.comparison-dialog .comparison-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.comparison-dialog .comparison-table td {
+  color: #516681;
+}
+.comparison-dialog .comparison-table td:first-child {
+  min-width: 145px;
+}
+.comparison-dialog .comparison-table small {
+  display: block;
+  font-size: 10px;
+  line-height: 1.6;
+  margin-top: 4px;
+  color: #7a8aa1;
+  overflow-wrap: anywhere;
+}
+.comparison-dialog .comparison-table strong {
+  font-weight: 600;
+}
+.comparison-dialog .comparison-table details {
+  margin-top: 6px;
+  font-size: 10px;
+  min-width: 150px;
+  max-width: 260px;
+}
+.comparison-dialog .comparison-table summary {
+  cursor: pointer;
+  color: #5576a7;
+}
+.comparison-dialog .comparison-table details p {
+  margin: 7px 0 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.comparison-dialog .comparison-row-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.comparison-dialog .comparison-row-actions .outline-button {
+  white-space: nowrap;
+}
+.comparison-dialog .comparison-table .comparison-confirmed {
+  color: #1d7a5a;
+  font-weight: 600;
+}
+.comparison-dialog .comparison-table .comparison-unconfirmed {
+  color: #8d5c34;
+}
+.comparison-dialog .comparison-table .comparison-estimate {
+  color: #986d29;
+}
+.comparison-dialog .comparison-cost {
+  white-space: nowrap;
+}
+.comparison-dialog .comparison-table .comparison-quantity {
+  font: 600 18px var(--mono, monospace);
+}
+.comparison-dialog .comparison-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: #7b8ba1;
+  font-size: 11px;
+  line-height: 1.7;
+  margin: 10px 0 14px;
+}
+.comparison-dialog .comparison-note svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+.comparison-dialog .comparison-input-error {
+  color: #a06731;
+}
+.comparison-dialog button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.comparison-dialog .help-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.comparison-dialog .help-grid p,
+.comparison-dialog .help-note p {
+  line-height: 1.8;
+}
+.comparison-dialog .sr-only,
+.universal-results .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.universal-results .results-header {
+  min-height: 52px;
+  height: auto;
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+.universal-results .result-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  padding: 0 16px;
+  border-top: 1px solid #edf0f5;
+  border-bottom: 1px solid #dfe5ef;
+  overflow-x: auto;
+}
+.universal-results .result-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 13px 0 11px;
+  font-size: 10px;
+  color: #8492a8;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.universal-results .result-tabs button[aria-selected='true'] {
+  color: #4774bc;
+  border-bottom-color: #5584d9;
+}
+.universal-results .result-tabs button span {
+  font: 9px var(--mono, monospace);
+  background: #f0f3f8;
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: #7e8da5;
+}
+.universal-results .result-tabs button:focus-visible,
+.universal-results .result-object-link:focus-visible,
+.universal-results .result-matrix-cell:focus-visible {
+  outline: 2px solid #7fa8f2;
+  outline-offset: 3px;
+}
+.universal-results .result-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 16px;
+  border-bottom: 1px solid #e8edf5;
+}
+.universal-results .result-toolbar .table-filter {
+  max-width: 245px;
+  min-height: 30px;
+}
+.universal-results .result-toolbar .table-filter select {
+  max-width: 225px;
+  padding: 6px 25px 6px 9px;
+  font-size: 10px;
+}
+.universal-results .result-tab-panel:focus {
+  outline: none;
+}
+.universal-results .table-scroll {
+  max-height: 440px;
+}
+.universal-results .results-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f8fafd;
+  white-space: normal;
+  min-width: 100px;
+}
+.universal-results .results-table th,
+.universal-results .results-table td {
+  vertical-align: top;
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+.universal-results .results-table td small {
+  display: block;
+  margin-top: 5px;
+  color: #8594a9;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+.universal-results .table-scanner {
+  text-align: left;
+}
+.universal-results .table-scanner > span:last-child {
+  white-space: normal;
+  line-height: 1.6;
+}
+.universal-results .result-matrix th,
+.universal-results .result-matrix td {
+  min-width: 165px;
+}
+.universal-results .result-matrix th:first-child,
+.universal-results .result-matrix td:first-child {
+  min-width: 155px;
+}
+.universal-results .result-object-link {
+  color: #5a7396;
+  text-align: left;
+  font-weight: 550;
+}
+.universal-results .result-object-link:hover {
+  color: #366cbf;
+  text-decoration: underline;
+}
+.universal-results .result-matrix-cell {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.universal-results .result-matrix-cell > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.universal-results .result-matrix-cell small {
+  margin-top: 5px;
+  font-size: 8px;
+}
+.universal-results .result-cell-confirmed {
+  color: #1c7d5c;
+  background: #edf7f1;
+  border-color: #d7ecdf;
+}
+.universal-results .result-cell-estimate,
+.universal-results .result-cell-unknown {
+  color: #986e31;
+  background: #fff8e9;
+  border-color: #f2e7cb;
+}
+.universal-results .result-cell-failed {
+  color: #b05b55;
+  background: #fff3f0;
+  border-color: #f0ded9;
+}
+.universal-results .result-cell-disabled,
+.universal-results .result-cell-empty {
+  color: #8c99aa;
+  background: #f4f6f9;
+  border-color: #e7ebf1;
+}
+.universal-results .result-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  white-space: normal;
+}
+.universal-results .result-confirmed {
+  color: #20855f;
+}
+.universal-results .result-unconfirmed {
+  color: #ac6258;
+}
+.universal-results .result-estimate,
+.universal-results .result-margin {
+  color: #a07736;
+}
+.universal-results .result-neutral {
+  color: #8490a2;
+}
+.universal-results .result-status {
+  display: inline-block;
+  font-size: 9px;
+  border: 1px solid #e3e8ef;
+  border-radius: 4px;
+  padding: 4px 6px;
+  line-height: 1.6;
+}
+.universal-results .result-label-value {
+  max-width: 230px;
+  min-width: 130px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.universal-results .result-label-value > span {
+  display: block;
+  margin-top: 5px;
+}
+.universal-results .result-reason {
+  min-width: 210px;
+  max-width: 320px;
+  white-space: normal;
+  line-height: 1.7;
+}
+.universal-results .result-summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  padding: 13px 16px;
+  border-top: 1px solid #e6ebf2;
+  color: #8290a4;
+  font-size: 10px;
+}
+.universal-results .result-summary-line strong {
+  color: #596e8c;
+  font: 500 10px var(--mono, monospace);
+  margin-left: 4px;
+}
+.universal-results .results-footer {
+  height: auto;
+  min-height: 36px;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.universal-results .result-legend {
+  flex-wrap: wrap;
+  gap: 5px;
+  line-height: 1.7;
+}
+.universal-results .result-key {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  margin-left: 10px;
+}
+.universal-results .result-key:first-child {
+  margin-left: 0;
+}
+.universal-results .result-key-confirmed {
+  background: #24976f;
+}
+.universal-results .result-key-estimate {
+  background: #c29a48;
+}
+.universal-results .result-key-failed {
+  background: #ca7970;
+}
+@media (max-width: 720px) {
+  .app-dialog.comparison-dialog {
+    width: calc(100vw - 20px);
+  }
+  .comparison-dialog .dialog-inner {
+    padding: 20px 16px;
+  }
+  .comparison-dialog .comparison-field,
+  .comparison-dialog .comparison-grow {
+    min-width: 160px;
+  }
+  .comparison-dialog .help-grid {
+    grid-template-columns: 1fr;
+  }
+  .universal-results .result-tabs {
+    gap: 15px;
+  }
+  .universal-results .result-toolbar .table-filter {
+    max-width: 100%;
+  }
+  .universal-results .result-toolbar .table-filter select {
+    max-width: 100%;
+  }
+  .universal-results .results-footer > span:last-child {
+    display: inline;
+  }
+}

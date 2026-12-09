@@ -1,0 +1,1095 @@
+import { create } from 'zustand'
+import {
+  cloneConfig,
+  parseConfig,
+  parseVariants,
+  parseWorkspace,
+  scannerSchema,
+  scannerProfileSchema,
+  scannerCatalogSchema,
+  scannerSpecificationSchema,
+  barcodeTemplateSchema,
+  applyProfile,
+  profileFromScanner,
+  registerProfiles,
+  serializeConfig,
+  parseProfile,
+  type Barcode,
+  type CameraView,
+  type ContainerItem,
+  type LayoutOptions,
+  type LookAtTarget,
+  type SavedConfiguration,
+  type SavedModel,
+  type SceneConfig,
+  type Scanner,
+  type ScannerProfile,
+  type BarcodeTemplate,
+  type Vec3,
+  type Selection,
+  type Stand,
+  type Symbology,
+} from '../types/config'
+import {
+  aimAngles,
+  createBarcode,
+  createDefaultConfig,
+  createLayout,
+  createScanner,
+  PROFILES,
+  opticalFov,
+  demoContainerValue,
+} from './defaults'
+import { buildSceneGeometry } from '../engine/geometry'
+import { offsetFromWorld, resolveScanner } from '../engine/mounts'
+
+export const STORAGE_KEY = 'scanlab:scene:v2'
+export type TransformMode = 'inspect' | 'translate' | 'rotate'
+const ids = (items: { id: string }[], prefix: string) => {
+  let n = 1
+  const used = new Set(items.map((item) => item.id))
+  while (used.has(`${prefix}${n}`)) n++
+  return `${prefix}${n}`
+}
+const uid = (prefix: string) => `${prefix}-${globalThis.crypto.randomUUID()}`
+const copyName = (name: string, maximum = 120) => {
+  const suffix = ' · копия'
+  return name.slice(0, maximum - suffix.length) + suffix
+}
+function readStorage(key: string): unknown {
+  try {
+    const saved = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null
+    return saved ? JSON.parse(saved) : null
+  } catch {
+    return null
+  }
+}
+function loadInitial() {
+  try {
+    return registerProfiles(
+      parseConfig(readStorage(STORAGE_KEY) ?? readStorage('scanlab:scene:v1')),
+    )
+  } catch {
+    return registerProfiles(createDefaultConfig())
+  }
+}
+function loadVariants() {
+  try {
+    return parseVariants(readStorage('scanlab:variants:v1') ?? [])
+  } catch {
+    return []
+  }
+}
+function loadModels(): SavedModel[] {
+  try {
+    const raw = readStorage('scanlab:models:v1')
+    if (!Array.isArray(raw)) return []
+    return raw.flatMap((value) => {
+      if (
+        !value ||
+        typeof value !== 'object' ||
+        typeof value.id !== 'string' ||
+        typeof value.name !== 'string'
+      )
+        return []
+      return [{ id: value.id, name: value.name, scanner: scannerSchema.parse(value.scanner) }]
+    })
+  } catch {
+    return []
+  }
+}
+const initialSelection = (config: SceneConfig): Selection =>
+  config.scanners[0] ? { kind: 'scanner', id: config.scanners[0].id } : { kind: 'containers' }
+
+export const availableProfiles = (config: SceneConfig, catalog: ScannerProfile[]) => [
+  ...new Map(
+    [...config.scannerProfiles, ...catalog].map((profile) => [profile.id, profile]),
+  ).values(),
+]
+function initialCatalog(config: SceneConfig) {
+  const demos = PROFILES.map((profile) =>
+    profileFromScanner(
+      scannerSchema.parse({
+        ...createScanner(0),
+        ...profile,
+        profileId: profile.id,
+        model: profile.name,
+        horizontalFov: opticalFov(profile.sensorWidth, profile.focalLength),
+        verticalFov: opticalFov(profile.sensorHeight, profile.focalLength),
+      }),
+    ),
+  )
+  const parsed = scannerCatalogSchema.safeParse(readStorage('scanlab:profiles:v1'))
+  if (parsed.success) return availableProfiles(config, parsed.data)
+  return availableProfiles(config, [
+    ...demos,
+    ...loadModels().map((model) => profileFromScanner(model.scanner, model.id, model.name)),
+  ])
+}
+type HistorySnapshot = { config: SceneConfig; catalog: ScannerProfile[] }
+
+type SceneStore = {
+  config: SceneConfig
+  variants: SavedConfiguration[]
+  savedModels: SavedModel[]
+  catalog: ScannerProfile[]
+  past: HistorySnapshot[]
+  future: HistorySnapshot[]
+  undo: () => void
+  redo: () => void
+  beginHistoryGroup: () => void
+  endHistoryGroup: () => void
+  createProfile: () => string
+  updateProfile: (id: string, patch: Partial<ScannerProfile>, source?: 'scene' | 'catalog') => void
+  duplicateProfile: (id: string) => string | null
+  removeProfile: (id: string) => void
+  importProfile: (value: unknown) => string
+  forkScannerProfile: (id: string) => void
+  assignProfile: (ids: string[], profileId: string) => void
+  updateBarcodeTemplate: (side: 'front' | 'right', patch: Partial<BarcodeTemplate>) => void
+  linkBarcodeTemplate: (id: string) => void
+  selectedScannerIds: string[]
+  setScannerSelection: (id: string, additive?: boolean) => void
+  pairSelection: { scannerId: string; barcodeId: string } | null
+  selectPair: (scannerId: string, barcodeId: string) => void
+  shiftScannerGroup: (ids: string[], delta: Vec3) => void
+  placeScanner: (id: string, side: 'front' | 'right') => void
+  snapEnabled: boolean
+  translationStep: number
+  rotationStep: number
+  setSnap: (
+    patch: Partial<Pick<SceneStore, 'snapEnabled' | 'translationStep' | 'rotationStep'>>,
+  ) => void
+  frustumMode: 'all' | 'selected' | 'hidden'
+  setFrustumMode: (mode: SceneStore['frustumMode']) => void
+  markingEditorOpen: boolean
+  openMarkingEditor: (open: boolean) => void
+  selection: Selection
+  view: CameraView
+  showFrustums: boolean
+  showGrid: boolean
+  showLabels: boolean
+  showPreview: boolean
+  transformMode: TransformMode
+  notice: string | null
+  select: (selection: Selection) => void
+  setView: (view: CameraView) => void
+  toggle: (key: 'showFrustums' | 'showGrid' | 'showLabels' | 'showPreview') => void
+  setTransformMode: (mode: TransformMode) => void
+  notify: (message: string | null) => void
+  updateScanner: (id: string, patch: Partial<Scanner>) => void
+  updateBarcode: (id: string, patch: Partial<Barcode>) => void
+  updateForklift: (patch: Partial<SceneConfig['forklift']>) => void
+  updateContainers: (patch: Partial<SceneConfig['containers']>) => void
+  updateContainerItem: (id: string, patch: Partial<ContainerItem>) => void
+  updateCriteria: (patch: Partial<SceneConfig['criteria']>) => void
+  updateScene: (patch: Partial<SceneConfig['scene']>) => void
+  updateProject: (patch: Pick<Partial<SceneConfig>, 'name' | 'currency'>) => void
+  addScanner: (profileId?: string) => void
+  duplicateScanner: (id: string) => void
+  removeScanner: (id: string) => void
+  aimScanner: (id: string, target?: LookAtTarget) => void
+  attachScanner: (scannerId: string, standId: string | null) => void
+  addBarcode: (containerId?: string, symbology?: Symbology) => void
+  duplicateBarcode: (id: string) => void
+  removeBarcode: (id: string) => void
+  applyBarcodeToAll: (id: string) => void
+  copyBarcodeToAll: (id: string) => void
+  addStand: () => void
+  updateStand: (id: string, patch: Partial<Stand>) => void
+  duplicateStand: (id: string) => void
+  removeStand: (id: string) => void
+  addContainer: () => void
+  duplicateContainer: (id: string) => void
+  removeContainer: (id: string) => void
+  restackContainers: () => void
+  setLayout: (options: LayoutOptions, profileId?: string) => void
+  setPreset: (count: number) => void
+  saveVariant: (name?: string) => void
+  loadVariant: (id: string) => void
+  deleteVariant: (id: string) => void
+  duplicateConfiguration: () => void
+  saveModel: (scannerId: string) => void
+  deleteModel: (id: string) => void
+  load: (config: unknown) => void
+  reset: () => void
+}
+
+export const useSceneStore = create<SceneStore>((set, get) => {
+  let historyBase: HistorySnapshot | null = null
+  const snapshot = (): HistorySnapshot => ({
+    config: cloneConfig(get().config),
+    catalog: structuredClone(get().catalog),
+  })
+  const commit = (config: SceneConfig, catalog = get().catalog): boolean => {
+    try {
+      const next = parseConfig(registerProfiles(config))
+      const state = get()
+      if (JSON.stringify(next) === JSON.stringify(state.config) && catalog === state.catalog)
+        return true
+      set({
+        config: next,
+        catalog,
+        ...(historyBase ? {} : { past: [...state.past.slice(-99), snapshot()], future: [] }),
+      })
+      return true
+    } catch {
+      set({
+        notice: 'Параметры не сохранены: проверьте диапазоны, уникальность ID и ссылки объектов.',
+      })
+      return false
+    }
+  }
+  const initial = loadInitial()
+  return {
+    config: initial,
+    catalog: initialCatalog(initial),
+    past: [],
+    future: [],
+    undo: () => {
+      get().endHistoryGroup()
+      const state = get(),
+        previous = state.past.at(-1)
+      if (!previous) return
+      set({
+        ...structuredClone(previous),
+        past: state.past.slice(0, -1),
+        future: [snapshot(), ...state.future],
+        selection: initialSelection(previous.config),
+        pairSelection: null,
+        selectedScannerIds: [],
+      })
+    },
+    redo: () => {
+      const state = get(),
+        next = state.future[0]
+      if (!next) return
+      set({
+        ...structuredClone(next),
+        past: [...state.past, snapshot()],
+        future: state.future.slice(1),
+        selection: initialSelection(next.config),
+        pairSelection: null,
+        selectedScannerIds: [],
+      })
+    },
+    beginHistoryGroup: () => {
+      historyBase ??= snapshot()
+    },
+    endHistoryGroup: () => {
+      if (!historyBase) return
+      if (JSON.stringify(historyBase) !== JSON.stringify(snapshot()))
+        set({ past: [...get().past.slice(-99), historyBase], future: [] })
+      historyBase = null
+    },
+    createProfile: () => {
+      const profile = scannerProfileSchema.parse({
+        id: uid('profile'),
+        name: 'Новый профиль',
+        model: 'Без модели',
+        fovSource: 'angles',
+      })
+      commit(get().config, [...get().catalog, profile])
+      return profile.id
+    },
+    updateProfile: (id, patch, source = 'scene') => {
+      const state = get()
+      const active = state.config.scannerProfiles.find((item) => item.id === id)
+      const library = state.catalog.find((item) => item.id === id)
+      const profile = source === 'catalog' ? (library ?? active) : (active ?? library)
+      if (!profile) return
+      const result = scannerProfileSchema.safeParse({ ...profile, ...patch, id })
+      if (!result.success) {
+        set({ notice: result.error.issues[0]?.message ?? 'Проверьте характеристики профиля.' })
+        return
+      }
+      const next = result.data
+      const config = {
+        ...state.config,
+        scannerProfiles: state.config.scannerProfiles.map((item) => (item.id === id ? next : item)),
+        scanners: state.config.scanners.map((scanner) =>
+          scanner.profileId === id ? applyProfile(scanner, next) : scanner,
+        ),
+      }
+      commit(config, [...state.catalog.filter((item) => item.id !== id), next])
+    },
+    duplicateProfile: (id) => {
+      const state = get(),
+        source = availableProfiles(state.config, state.catalog).find((item) => item.id === id)
+      if (!source) return null
+      const profile = {
+        ...structuredClone(source),
+        id: uid('profile'),
+        name: copyName(source.name),
+      }
+      commit(state.config, [...state.catalog, profile])
+      return profile.id
+    },
+    removeProfile: (id) => {
+      const state = get()
+      if (state.config.scanners.some((scanner) => scanner.profileId === id)) {
+        set({
+          notice:
+            'Профиль используется в сцене. Сначала замените его у сканеров или удалите экземпляры.',
+        })
+        return
+      }
+      commit(
+        {
+          ...state.config,
+          scannerProfiles: state.config.scannerProfiles.filter((item) => item.id !== id),
+        },
+        state.catalog.filter((item) => item.id !== id),
+      )
+    },
+    importProfile: (value) => {
+      const source = parseProfile(value)
+      const state = get()
+      const profile = {
+        ...source,
+        id: availableProfiles(state.config, state.catalog).some((item) => item.id === source.id)
+          ? uid('profile')
+          : source.id,
+      }
+      commit(state.config, [...state.catalog, profile])
+      set({ notice: `Импортирован профиль «${profile.name}».` })
+      return profile.id
+    },
+    forkScannerProfile: (id) => {
+      const state = get(),
+        scanner = state.config.scanners.find((item) => item.id === id)
+      if (!scanner) return
+      const source = state.config.scannerProfiles.find((item) => item.id === scanner.profileId)
+      const profile = profileFromScanner(
+        scanner,
+        uid('profile'),
+        copyName(source?.name ?? scanner.model),
+      )
+      commit(
+        {
+          ...state.config,
+          scannerProfiles: [...state.config.scannerProfiles, profile],
+          scanners: state.config.scanners.map((item) =>
+            item.id === id ? applyProfile(item, profile) : item,
+          ),
+        },
+        [...state.catalog, profile],
+      )
+    },
+    assignProfile: (scannerIds, profileId) => {
+      const state = get(),
+        profile = availableProfiles(state.config, state.catalog).find(
+          (item) => item.id === profileId,
+        )
+      if (!profile) return
+      const profiles = [
+        ...state.config.scannerProfiles.filter((item) => item.id !== profileId),
+        structuredClone(profile),
+      ]
+      commit({
+        ...state.config,
+        scannerProfiles: profiles,
+        scanners: state.config.scanners.map((scanner) =>
+          scannerIds.includes(scanner.id) ? applyProfile(scanner, profile) : scanner,
+        ),
+      })
+    },
+    selectedScannerIds: [],
+    pairSelection: null,
+    setScannerSelection: (id, additive = false) => {
+      const current = get().selectedScannerIds
+      set({
+        selection: { kind: 'scanner', id },
+        pairSelection: null,
+        selectedScannerIds: additive
+          ? current.includes(id)
+            ? current.filter((value) => value !== id)
+            : [...current, id]
+          : [id],
+      })
+    },
+    selectPair: (scannerId, barcodeId) =>
+      set({
+        selection: { kind: 'scanner', id: scannerId },
+        selectedScannerIds: [scannerId],
+        pairSelection: { scannerId, barcodeId },
+      }),
+    shiftScannerGroup: (scannerIds, delta) => {
+      const state = get()
+      const scanners = state.config.scanners.map((scanner) => {
+        if (!scannerIds.includes(scanner.id)) return scanner
+        const world = resolveScanner(scanner, state.config.stands).position
+        const position = { x: world.x + delta.x, y: world.y + delta.y, z: world.z + delta.z }
+        const stand = state.config.stands.find((item) => item.id === scanner.mountId)
+        return {
+          ...scanner,
+          position,
+          mountOffset: stand ? offsetFromWorld(position, stand) : scanner.mountOffset,
+        }
+      })
+      commit({ ...state.config, scanners })
+    },
+    placeScanner: (id, side) => {
+      const state = get(),
+        scanner = state.config.scanners.find((item) => item.id === id)
+      if (!scanner) return
+      const placed = createLayout(
+        state.config,
+        { count: 1, layout: side === 'front' ? 'front' : 'side', distance: 1.75 },
+        scanner,
+      ).scanners[0]!
+      get().updateScanner(id, {
+        position: placed.position,
+        yaw: placed.yaw,
+        pitch: placed.pitch,
+        roll: placed.roll,
+      })
+    },
+    snapEnabled: false,
+    translationStep: 0.05,
+    rotationStep: 5,
+    setSnap: (patch) => set(patch),
+    frustumMode: 'all',
+    setFrustumMode: (frustumMode) => set({ frustumMode, showFrustums: frustumMode !== 'hidden' }),
+    markingEditorOpen: false,
+    openMarkingEditor: (markingEditorOpen) => set({ markingEditorOpen }),
+    variants: loadVariants(),
+    savedModels: loadModels(),
+    selection: initialSelection(initial),
+    view: 'perspective',
+    showFrustums: true,
+    showGrid: true,
+    showLabels: true,
+    showPreview: true,
+    transformMode: 'inspect',
+    notice: null,
+    select: (selection) =>
+      set({
+        selection,
+        pairSelection: null,
+        selectedScannerIds: selection.kind === 'scanner' ? [selection.id] : [],
+      }),
+    setView: (view) => set({ view }),
+    toggle: (key) => set((state) => ({ [key]: !state[key] })),
+    setTransformMode: (transformMode) => set({ transformMode }),
+    notify: (notice) => set({ notice }),
+    updateProject: (patch) => commit({ ...get().config, ...patch }),
+    updateScanner: (id, patch) => {
+      const state = get(),
+        config = state.config
+      const current = config.scanners.find((scanner) => scanner.id === id)
+      if (!current) return
+      if (
+        patch.profileId &&
+        !availableProfiles(config, state.catalog).some((item) => item.id === patch.profileId)
+      ) {
+        set({ notice: 'Профиль не найден. Сначала импортируйте или создайте его в каталоге.' })
+        return
+      }
+      const profile =
+        patch.profileId && patch.profileId !== current.profileId
+          ? (availableProfiles(config, state.catalog).find((item) => item.id === patch.profileId) ??
+            config.scannerProfiles.find((item) => item.id === current.profileId))
+          : (config.scannerProfiles.find((item) => item.id === current.profileId) ??
+            state.catalog.find((item) => item.id === current.profileId))
+      const specKeys = new Set(Object.keys(scannerSpecificationSchema.shape))
+      const specs = Object.fromEntries(Object.entries(patch).filter(([key]) => specKeys.has(key)))
+      const validated = scannerProfileSchema.safeParse({ ...profile, ...specs })
+      if (!validated.success) {
+        set({ notice: validated.error.issues[0]?.message ?? 'Проверьте характеристики профиля.' })
+        return
+      }
+      const nextProfile = validated.data
+      const scanners = config.scanners.map((scanner) => {
+        let next =
+          scanner.profileId === nextProfile.id ? applyProfile(scanner, nextProfile) : scanner
+        if (scanner.id !== id) return scanner
+        next = applyProfile({ ...next, ...patch, profileId: nextProfile.id }, nextProfile)
+        const stand = config.stands.find((item) => item.id === next.mountId)
+        if (patch.position && stand) next.mountOffset = offsetFromWorld(patch.position, stand)
+        return next
+      })
+      // All devices sharing the edited profile receive the same resolved specifications.
+      const synced = scanners.map((scanner) =>
+        scanner.profileId === nextProfile.id ? applyProfile(scanner, nextProfile) : scanner,
+      )
+      const scannerProfiles = [
+        ...config.scannerProfiles.filter((item) => item.id !== nextProfile.id),
+        nextProfile,
+      ]
+      const catalog = Object.keys(specs).length
+        ? [...state.catalog.filter((item) => item.id !== nextProfile.id), nextProfile]
+        : state.catalog
+      commit({ ...config, scanners: synced, scannerProfiles }, catalog)
+    },
+    updateBarcode: (id, patch) =>
+      commit({
+        ...get().config,
+        barcodes: get().config.barcodes.map((barcode) =>
+          barcode.id === id ? { ...barcode, templateLinked: false, ...patch } : barcode,
+        ),
+      }),
+    updateBarcodeTemplate: (side, patch) => {
+      const config = get().config
+      const source =
+        config.containers.markingTemplates?.[side] ??
+        config.barcodes.find((item) => item.side === side) ??
+        createBarcode('template', 0, 'ean13')
+      const next = barcodeTemplateSchema.safeParse({ ...source, ...patch })
+      if (!next.success) {
+        set({ notice: 'Проверьте размеры и параметры шаблона маркировки.' })
+        return
+      }
+      const templates = config.containers.markingTemplates ?? {
+        front: barcodeTemplateSchema.parse(
+          config.barcodes.find((item) => item.side === 'front') ?? source,
+        ),
+        right: barcodeTemplateSchema.parse(
+          config.barcodes.find((item) => item.side === 'right') ?? source,
+        ),
+      }
+      commit({
+        ...config,
+        containers: { ...config.containers, markingTemplates: { ...templates, [side]: next.data } },
+        barcodes: config.barcodes.map((barcode) =>
+          barcode.side === side && barcode.templateLinked
+            ? { ...barcode, ...structuredClone(next.data) }
+            : barcode,
+        ),
+      })
+    },
+    linkBarcodeTemplate: (id) => {
+      const config = get().config,
+        barcode = config.barcodes.find((item) => item.id === id)
+      if (!barcode || (barcode.side !== 'front' && barcode.side !== 'right')) return
+      const template = config.containers.markingTemplates?.[barcode.side]
+      get().updateBarcode(id, { ...(template ?? {}), templateLinked: true })
+    },
+    updateForklift: (patch) =>
+      commit({ ...get().config, forklift: { ...get().config.forklift, ...patch } }),
+    updateContainers: (patch) => {
+      const config = get().config
+      const { width, depth, height } = patch
+      const items =
+        patch.items ??
+        config.containers.items.map((item) => ({
+          ...item,
+          ...(width !== undefined ? { width } : {}),
+          ...(depth !== undefined ? { depth } : {}),
+          ...(height !== undefined ? { height } : {}),
+        }))
+      commit({ ...config, containers: { ...config.containers, ...patch, items } })
+    },
+    updateContainerItem: (id, patch) => {
+      const config = get().config
+      if (
+        commit({
+          ...config,
+          containers: {
+            ...config.containers,
+            items: config.containers.items.map((item) =>
+              item.id === id ? { ...item, ...patch } : item,
+            ),
+          },
+          barcodes: config.barcodes.map((barcode) =>
+            barcode.containerId === id && patch.id
+              ? { ...barcode, containerId: patch.id }
+              : barcode,
+          ),
+        }) &&
+        patch.id
+      )
+        set({ selection: { kind: 'container', id: patch.id } })
+    },
+    updateCriteria: (patch) =>
+      commit({ ...get().config, criteria: { ...get().config.criteria, ...patch } }),
+    updateScene: (patch) => commit({ ...get().config, scene: { ...get().config.scene, ...patch } }),
+    addScanner: (profileId) => {
+      const config = get().config,
+        base = createScanner(config.scanners.length)
+      const profile =
+        availableProfiles(config, get().catalog).find((item) => item.id === profileId) ??
+        config.scannerProfiles.find((item) => item.id === config.scanners[0]?.profileId)
+      const scanner = profile ? applyProfile(base, profile) : base
+      const selected = get().selection
+      const neighbour =
+        config.scanners.find((item) => selected.kind === 'scanner' && item.id === selected.id) ??
+        config.scanners[0]
+      if (neighbour) {
+        const pose = resolveScanner(neighbour, config.stands)
+        let offset = 0.35
+        const occupied = [
+          ...config.stands.map((stand) => stand.position),
+          ...config.scanners.map((item) => resolveScanner(item, config.stands).position),
+        ]
+        while (
+          occupied.some(
+            (point) =>
+              Math.hypot(pose.position.x + offset - point.x, pose.position.z - point.z) < 0.25,
+          )
+        )
+          offset += 0.35
+        scanner.position = { ...pose.position, x: pose.position.x + offset }
+        scanner.yaw = pose.yaw
+        scanner.pitch = pose.pitch
+        scanner.roll = pose.roll
+      }
+      scanner.id = ids(config.scanners, 'S')
+      scanner.name = `Сканер ${scanner.id}`
+      if (
+        commit({
+          ...config,
+          scannerProfiles: profile
+            ? [
+                ...config.scannerProfiles.filter((item) => item.id !== profile.id),
+                structuredClone(profile),
+              ]
+            : config.scannerProfiles,
+          scanners: [...config.scanners, scanner],
+        })
+      )
+        set({
+          selection: { kind: 'scanner', id: scanner.id },
+          selectedScannerIds: [scanner.id],
+          pairSelection: null,
+          transformMode: 'translate',
+        })
+    },
+    duplicateScanner: (id) => {
+      const config = get().config,
+        source = config.scanners.find((item) => item.id === id)
+      if (!source) return
+      const scanner = structuredClone(resolveScanner(source, config.stands))
+      scanner.id = ids(config.scanners, 'S')
+      scanner.name = copyName(source.name)
+      scanner.position.x += 0.25
+      scanner.mountId = null
+      if (commit({ ...config, scanners: [...config.scanners, scanner] }))
+        set({
+          selection: { kind: 'scanner', id: scanner.id },
+          selectedScannerIds: [scanner.id],
+          pairSelection: null,
+          transformMode: 'translate',
+        })
+    },
+    removeScanner: (id) => {
+      const config = {
+        ...get().config,
+        scanners: get().config.scanners.filter((item) => item.id !== id),
+      }
+      if (commit(config)) set({ selection: initialSelection(config) })
+    },
+    attachScanner: (scannerId, standId) => {
+      const config = get().config,
+        scanner = config.scanners.find((item) => item.id === scannerId)
+      if (!scanner) return
+      const world = resolveScanner(scanner, config.stands).position
+      const stand = config.stands.find((item) => item.id === standId)
+      if (standId && !stand) return
+      const next = {
+        ...scanner,
+        position: world,
+        mountId: standId,
+        mountOffset: stand ? offsetFromWorld(world, stand) : { x: 0, y: 0, z: 0 },
+      }
+      commit({
+        ...config,
+        scanners: config.scanners.map((item) => (item.id === scannerId ? next : item)),
+      })
+    },
+    aimScanner: (id, target) => {
+      const config = get().config,
+        scanner = config.scanners.find((item) => item.id === id)
+      if (!scanner) return
+      const geometry = buildSceneGeometry(config)
+      const object =
+        target?.kind === 'barcode'
+          ? geometry.barcodes.find((item) => item.id === target.id)
+          : target
+            ? geometry.containers.find((item) => item.id === target.id)
+            : geometry.containers.length
+              ? {
+                  center: {
+                    x:
+                      geometry.containers.reduce((sum, item) => sum + item.center.x, 0) /
+                      geometry.containers.length,
+                    y:
+                      geometry.containers.reduce((sum, item) => sum + item.center.y, 0) /
+                      geometry.containers.length,
+                    z:
+                      geometry.containers.reduce((sum, item) => sum + item.center.z, 0) /
+                      geometry.containers.length,
+                  },
+                }
+              : undefined
+      if (object)
+        get().updateScanner(
+          id,
+          aimAngles(resolveScanner(scanner, config.stands).position, object.center),
+        )
+    },
+    addBarcode: (containerId, symbology) => {
+      const config = get().config,
+        selection = get().selection
+      const target =
+        containerId ??
+        (selection.kind === 'container'
+          ? selection.id
+          : selection.kind === 'barcode'
+            ? config.barcodes.find((item) => item.id === selection.id)?.containerId
+            : undefined) ??
+        config.containers.items[0]?.id
+      if (!target) {
+        set({ notice: 'Сначала добавьте контейнер.' })
+        return
+      }
+      const barcode = createBarcode(target, config.barcodes.length, symbology)
+      barcode.id = ids(config.barcodes, 'BC-')
+      if (commit({ ...config, barcodes: [...config.barcodes, barcode] }))
+        set({ selection: { kind: 'barcode', id: barcode.id } })
+    },
+    duplicateBarcode: (id) => {
+      const config = get().config,
+        source = config.barcodes.find((item) => item.id === id)
+      if (!source) return
+      const barcode = { ...structuredClone(source), id: ids(config.barcodes, 'BC-') }
+      if (commit({ ...config, barcodes: [...config.barcodes, barcode] }))
+        set({ selection: { kind: 'barcode', id: barcode.id } })
+    },
+    removeBarcode: (id) => {
+      const config = get().config
+      commit({ ...config, barcodes: config.barcodes.filter((item) => item.id !== id) })
+      set({ selection: { kind: 'containers' } })
+    },
+    applyBarcodeToAll: (id) => {
+      const config = get().config,
+        source = config.barcodes.find((item) => item.id === id)
+      if (!source) return
+      const { id: _id, containerId: _container, value: _value, ...settings } = source
+      commit({
+        ...config,
+        barcodes: config.barcodes.map((barcode) => ({ ...barcode, ...structuredClone(settings) })),
+      })
+      set({
+        notice: 'Настройки применены ко всем этикеткам. Содержимое и принадлежность сохранены.',
+      })
+    },
+    copyBarcodeToAll: (id) => {
+      const config = get().config,
+        source = config.barcodes.find((item) => item.id === id)
+      if (!source) return
+      const barcodes = [...config.barcodes]
+      config.containers.items
+        .filter((item) => item.id !== source.containerId)
+        .forEach((item) =>
+          barcodes.push({
+            ...structuredClone(source),
+            id: ids(barcodes, 'BC-'),
+            containerId: item.id,
+          }),
+        )
+      commit({ ...config, barcodes })
+      set({ notice: 'Копия этикетки добавлена на каждый другой контейнер.' })
+    },
+    addStand: () => {
+      const config = get().config,
+        id = ids(config.stands, 'ST-')
+      const stand: Stand = {
+        id,
+        name: `Стойка ${id}`,
+        position: { x: 1, y: 0, z: 1 },
+        height: 1.2,
+        yaw: 0,
+        price: null,
+      }
+      if (commit({ ...config, stands: [...config.stands, stand] }))
+        set({ selection: { kind: 'stand', id } })
+    },
+    updateStand: (id, patch) =>
+      commit({
+        ...get().config,
+        stands: get().config.stands.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+      }),
+    duplicateStand: (id) => {
+      const config = get().config,
+        source = config.stands.find((item) => item.id === id)
+      if (!source) return
+      const stand = {
+        ...structuredClone(source),
+        id: ids(config.stands, 'ST-'),
+        name: copyName(source.name),
+        position: { ...source.position, x: source.position.x + 0.4 },
+      }
+      if (commit({ ...config, stands: [...config.stands, stand] }))
+        set({ selection: { kind: 'stand', id: stand.id } })
+    },
+    removeStand: (id) => {
+      const config = get().config
+      const scanners = config.scanners.map((scanner) =>
+        scanner.mountId === id
+          ? { ...resolveScanner(scanner, config.stands), mountId: null }
+          : scanner,
+      )
+      commit({ ...config, scanners, stands: config.stands.filter((item) => item.id !== id) })
+      set({ selection: { kind: 'containers' } })
+    },
+    addContainer: () => {
+      const config = get().config,
+        id = ids(config.containers.items, 'C')
+      const maxY = Math.max(
+        config.containers.stackOffset.y,
+        ...config.containers.items.map((item) => item.position.y + item.height / 2),
+      )
+      const item: ContainerItem = {
+        id,
+        name: `Контейнер ${id}`,
+        position: {
+          x: config.containers.stackOffset.x,
+          y: maxY + config.containers.gap + config.containers.height / 2,
+          z: config.containers.stackOffset.z,
+        },
+        width: config.containers.width,
+        depth: config.containers.depth,
+        height: config.containers.height,
+        yaw: 0,
+      }
+      const barcodes = [...config.barcodes]
+      const templates = config.containers.markingTemplates
+      if (templates) {
+        let index = config.containers.items.length
+        while (barcodes.some((barcode) => barcode.value === demoContainerValue(index))) index++
+        const value = demoContainerValue(index)
+        for (const side of ['front', 'right'] as const)
+          barcodes.push({
+            ...createBarcode(id, barcodes.length, templates[side].symbology),
+            ...structuredClone(templates[side]),
+            id: ids(barcodes, 'BC-'),
+            containerId: id,
+            value,
+            side,
+            templateLinked: true,
+          })
+      }
+      if (
+        commit({
+          ...config,
+          containers: { ...config.containers, items: [...config.containers.items, item] },
+          barcodes,
+        })
+      )
+        set({ selection: { kind: 'container', id } })
+    },
+    duplicateContainer: (id) => {
+      const config = get().config,
+        source = config.containers.items.find((item) => item.id === id)
+      if (!source) return
+      const container = {
+        ...structuredClone(source),
+        id: ids(config.containers.items, 'C'),
+        name: copyName(source.name),
+        position: { ...source.position, x: source.position.x + source.width + 0.1 },
+      }
+      const barcodes = [...config.barcodes]
+      config.barcodes
+        .filter((item) => item.containerId === id)
+        .forEach((item) =>
+          barcodes.push({
+            ...structuredClone(item),
+            id: ids(barcodes, 'BC-'),
+            containerId: container.id,
+          }),
+        )
+      if (
+        commit({
+          ...config,
+          containers: { ...config.containers, items: [...config.containers.items, container] },
+          barcodes,
+        })
+      )
+        set({ selection: { kind: 'container', id: container.id } })
+    },
+    removeContainer: (id) => {
+      const config = get().config
+      commit({
+        ...config,
+        containers: {
+          ...config.containers,
+          items: config.containers.items.filter((item) => item.id !== id),
+        },
+        barcodes: config.barcodes.filter((item) => item.containerId !== id),
+      })
+      set({ selection: { kind: 'containers' } })
+    },
+    restackContainers: () => {
+      const config = get().config
+      const offset = config.containers.stackOffset
+      let y = offset.y
+      const items = config.containers.items.map((item) => {
+        const position = { x: offset.x, y: y + item.height / 2, z: offset.z }
+        y += item.height + config.containers.gap
+        return { ...item, position, yaw: 0 }
+      })
+      commit({ ...config, containers: { ...config.containers, items } })
+    },
+    setLayout: (options, profileId) => {
+      const state = get()
+      if (
+        !Number.isSafeInteger(options.count) ||
+        options.count < 0 ||
+        !Number.isFinite(options.distance) ||
+        options.distance <= 0
+      ) {
+        set({ notice: 'Укажите неотрицательное целое количество и положительный отступ.' })
+        return
+      }
+      const template =
+        state.config.scanners.find(
+          (item) => state.selection.kind === 'scanner' && item.id === state.selection.id,
+        ) ?? state.config.scanners[0]
+      const profile = availableProfiles(state.config, state.catalog).find(
+        (item) => item.id === profileId,
+      )
+      const next = {
+        ...state.config,
+        ...createLayout(
+          state.config,
+          options,
+          profile ? applyProfile(template ?? createScanner(0), profile) : template,
+        ),
+      }
+      if (commit(next))
+        set({
+          selection: initialSelection(next),
+          notice: `Создана схема: ${options.count} устройств. Предыдущие сканеры и стойки заменены.`,
+        })
+    },
+    setPreset: (count) => get().setLayout({ count, layout: 'front', distance: 1.75 }),
+    saveVariant: (name) => {
+      const config = cloneConfig(get().config),
+        title = (name?.trim() || config.name).slice(0, 160)
+      set((state) => ({
+        variants: [
+          ...state.variants,
+          { id: uid('variant'), name: title, config: { ...config, name: title } },
+        ],
+        notice: 'Вариант сохранён независимо от текущей сцены',
+      }))
+    },
+    loadVariant: (id) => {
+      const item = get().variants.find((variant) => variant.id === id)
+      if (item) {
+        const config = cloneConfig(item.config)
+        commit(registerProfiles(config))
+        set({
+          selection: initialSelection(config),
+          notice: `Открыт вариант «${item.name}»`,
+        })
+      }
+    },
+    deleteVariant: (id) =>
+      set((state) => ({ variants: state.variants.filter((item) => item.id !== id) })),
+    duplicateConfiguration: () => {
+      get().saveVariant(get().config.name)
+      const config = { ...cloneConfig(get().config), name: copyName(get().config.name, 160) }
+      if (commit(config))
+        set({
+          selection: initialSelection(config),
+          notice: 'Создана независимая копия. Исходная конфигурация сохранена в вариантах.',
+        })
+    },
+    saveModel: (scannerId) => {
+      const scanner = get().config.scanners.find((item) => item.id === scannerId)
+      if (!scanner) return
+      const copy = structuredClone(resolveScanner(scanner, get().config.stands))
+      copy.mountId = null
+      const profile = profileFromScanner(copy, uid('model'), copy.model)
+      const resolved = applyProfile(copy, profile)
+      commit(get().config, [...get().catalog, profile])
+      set((state) => ({
+        savedModels: [
+          ...state.savedModels,
+          { id: profile.id, name: profile.name, scanner: resolved },
+        ],
+        notice: 'Модель сохранена для сравнения',
+      }))
+    },
+    deleteModel: (id) => {
+      if (get().config.scanners.some((scanner) => scanner.profileId === id)) {
+        set({ notice: 'Модель используется в текущей сцене.' })
+        return
+      }
+      get().removeProfile(id)
+      set((state) => ({ savedModels: state.savedModels.filter((item) => item.id !== id) }))
+    },
+    load: (value) => {
+      if (
+        typeof value === 'object' &&
+        value !== null &&
+        'kind' in value &&
+        value.kind === 'scanlab-workspace'
+      ) {
+        const workspace = parseWorkspace(value)
+        commit(
+          registerProfiles(workspace.config),
+          workspace.catalog
+            ? availableProfiles(workspace.config, workspace.catalog)
+            : get().catalog,
+        )
+        set({
+          variants: workspace.variants,
+          selection: initialSelection(workspace.config),
+          notice: 'Рабочее пространство загружено',
+        })
+      } else {
+        const config = registerProfiles(parseConfig(value))
+        commit(config)
+        set({
+          selection: initialSelection(config),
+          pairSelection: null,
+          selectedScannerIds: [],
+          notice: 'Конфигурация загружена',
+        })
+      }
+    },
+    reset: () => {
+      const config = registerProfiles(createDefaultConfig())
+      historyBase = null
+      set({
+        config,
+        catalog: availableProfiles(config, get().catalog),
+        past: [],
+        future: [],
+        pairSelection: null,
+        selectedScannerIds: [],
+        selection: initialSelection(config),
+        view: 'perspective',
+        notice: 'Исходная сцена восстановлена',
+      })
+    },
+  }
+})
+let previous = useSceneStore.getState()
+useSceneStore.subscribe((state) => {
+  if (typeof window === 'undefined') return
+  try {
+    if (state.config !== previous.config)
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeConfig(state.config)))
+    if (state.variants !== previous.variants)
+      window.localStorage.setItem(
+        'scanlab:variants:v1',
+        JSON.stringify(
+          state.variants.map((variant) => ({
+            ...variant,
+            config: serializeConfig(variant.config),
+          })),
+        ),
+      )
+    if (state.savedModels !== previous.savedModels)
+      window.localStorage.setItem('scanlab:models:v1', JSON.stringify(state.savedModels))
+    if (state.catalog !== previous.catalog)
+      window.localStorage.setItem('scanlab:profiles:v1', JSON.stringify(state.catalog))
+  } catch {
+    /* JSON export remains available with disabled browser storage. */
+  }
+  previous = state
+})
