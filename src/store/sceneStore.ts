@@ -101,7 +101,10 @@ function loadModels(): SavedModel[] {
 const initialSelection = (config: SceneConfig): Selection =>
   config.scanners[0] ? { kind: 'scanner', id: config.scanners[0].id } : { kind: 'containers' }
 
-export const availableProfiles = (config: SceneConfig, catalog: ScannerProfile[]) => [
+export const availableProfiles = (
+  config: Pick<SceneConfig, 'scannerProfiles'>,
+  catalog: ScannerProfile[],
+) => [
   ...new Map(
     [...config.scannerProfiles, ...catalog].map((profile) => [profile.id, profile]),
   ).values(),
@@ -126,6 +129,23 @@ function initialCatalog(config: SceneConfig) {
     ...loadModels().map((model) => profileFromScanner(model.scanner, model.id, model.name)),
   ])
 }
+// Zod returns a deep copy; retain references for values that validation did not change.
+function shareUnchanged(previous: unknown, next: unknown): unknown {
+  if (Object.is(previous, next)) return previous
+  if (!previous || !next || typeof previous !== 'object' || typeof next !== 'object') return next
+  if (Array.isArray(previous) !== Array.isArray(next)) return next
+  const oldObject = previous as Record<string, unknown>
+  const newObject = next as Record<string, unknown>
+  const oldKeys = Object.keys(oldObject)
+  const newKeys = Object.keys(newObject)
+  let equal = oldKeys.length === newKeys.length
+  for (const key of newKeys) {
+    newObject[key] = shareUnchanged(oldObject[key], newObject[key])
+    if (!Object.hasOwn(oldObject, key) || newObject[key] !== oldObject[key]) equal = false
+  }
+  return equal ? previous : next
+}
+
 type HistorySnapshot = { config: SceneConfig; catalog: ScannerProfile[] }
 
 type SceneStore = {
@@ -137,6 +157,8 @@ type SceneStore = {
   future: HistorySnapshot[]
   undo: () => void
   redo: () => void
+  transformDragging: boolean
+  setTransformDragging: (dragging: boolean) => void
   beginHistoryGroup: () => void
   endHistoryGroup: () => void
   createProfile: () => string
@@ -223,10 +245,10 @@ export const useSceneStore = create<SceneStore>((set, get) => {
   })
   const commit = (config: SceneConfig, catalog = get().catalog): boolean => {
     try {
-      const next = parseConfig(registerProfiles(config))
+      const parsed = parseConfig(registerProfiles(config))
       const state = get()
-      if (JSON.stringify(next) === JSON.stringify(state.config) && catalog === state.catalog)
-        return true
+      const next = shareUnchanged(state.config, parsed) as SceneConfig
+      if (next === state.config && catalog === state.catalog) return true
       set({
         config: next,
         catalog,
@@ -273,6 +295,8 @@ export const useSceneStore = create<SceneStore>((set, get) => {
         selectedScannerIds: [],
       })
     },
+    transformDragging: false,
+    setTransformDragging: (dragging) => set({ transformDragging: dragging }),
     beginHistoryGroup: () => {
       historyBase ??= snapshot()
     },
@@ -1069,14 +1093,32 @@ export const useSceneStore = create<SceneStore>((set, get) => {
   }
 })
 let previous = useSceneStore.getState()
-useSceneStore.subscribe((state) => {
-  if (typeof window === 'undefined') return
+let scenePending = false
+function flushScene() {
+  if (!scenePending || typeof window === 'undefined') return
   try {
-    if (state.config !== previous.config)
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeConfig(state.config)))
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(serializeConfig(useSceneStore.getState().config)),
+    )
+    scenePending = false
+  } catch {
+    // Keep the pending flag for a later attempt; JSON export remains available.
+  }
+}
+function writeStorage(key: string, value: () => string) {
+  try {
+    window.localStorage.setItem(key, value())
+  } catch {
+    // Other collections and JSON export remain available with disabled storage.
+  }
+}
+useSceneStore.subscribe((state) => {
+  if (state.config !== previous.config) scenePending = true
+  if (typeof window !== 'undefined') {
+    if (!state.transformDragging) flushScene()
     if (state.variants !== previous.variants)
-      window.localStorage.setItem(
-        'scanlab:variants:v1',
+      writeStorage('scanlab:variants:v1', () =>
         JSON.stringify(
           state.variants.map((variant) => ({
             ...variant,
@@ -1085,11 +1127,10 @@ useSceneStore.subscribe((state) => {
         ),
       )
     if (state.savedModels !== previous.savedModels)
-      window.localStorage.setItem('scanlab:models:v1', JSON.stringify(state.savedModels))
+      writeStorage('scanlab:models:v1', () => JSON.stringify(state.savedModels))
     if (state.catalog !== previous.catalog)
-      window.localStorage.setItem('scanlab:profiles:v1', JSON.stringify(state.catalog))
-  } catch {
-    /* JSON export remains available with disabled browser storage. */
+      writeStorage('scanlab:profiles:v1', () => JSON.stringify(state.catalog))
   }
   previous = state
 })
+if (typeof window !== 'undefined') window.addEventListener('pagehide', flushScene)

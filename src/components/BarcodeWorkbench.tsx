@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Barcode as BarcodeIcon, Link2, Move, Plus, X } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import { useSceneStore } from '../store/sceneStore'
 import { getMarking, QUIET_MINIMUMS } from '../engine/marking'
 import { dragMarking, markingExtents, resizeMarking } from '../engine/markingEditor'
 import { CODE_NAMES, type Barcode, type BarcodeTemplate } from '../types/config'
 import { NumberField, SelectField, TextField, Toggle } from './ui'
 
-export function BarcodeWorkbenchDialog() {
+export const BarcodeWorkbenchDialog = memo(function BarcodeWorkbenchDialog() {
   const open = useSceneStore((state) => state.markingEditorOpen)
   const setOpen = useSceneStore((state) => state.openMarkingEditor)
   const ref = useRef<HTMLDialogElement>(null)
@@ -42,21 +43,32 @@ export function BarcodeWorkbenchDialog() {
       ) : null}
     </dialog>
   )
-}
+})
 function BarcodeWorkbench() {
-  const state = useSceneStore(),
-    { config } = state
-  const initial = config.barcodes.find(
+  const state = useSceneStore(
+    useShallow((state) => ({
+      barcodes: state.config.barcodes,
+      containers: state.config.containers,
+      selection: state.selection,
+      updateBarcode: state.updateBarcode,
+      updateBarcodeTemplate: state.updateBarcodeTemplate,
+      linkBarcodeTemplate: state.linkBarcodeTemplate,
+      beginHistoryGroup: state.beginHistoryGroup,
+      endHistoryGroup: state.endHistoryGroup,
+      addBarcode: state.addBarcode,
+    })),
+  )
+  const initial = state.barcodes.find(
     (item) => state.selection.kind === 'barcode' && item.id === state.selection.id,
   )
   const [containerId, setContainer] = useState(
-    initial?.containerId ?? config.containers.items[0]?.id ?? '',
+    initial?.containerId ?? state.containers.items[0]?.id ?? '',
   )
   const [side, setSide] = useState<'front' | 'right'>(initial?.side === 'right' ? 'right' : 'front')
   const [chosenLabel, setChosenLabel] = useState(initial?.id ?? '')
   const container =
-    config.containers.items.find((item) => item.id === containerId) ?? config.containers.items[0]
-  const candidates = config.barcodes.filter(
+    state.containers.items.find((item) => item.id === containerId) ?? state.containers.items[0]
+  const candidates = state.barcodes.filter(
     (item) => item.containerId === container?.id && item.side === side,
   )
   const label = candidates.find((item) => item.id === chosenLabel) ?? candidates[0]
@@ -64,8 +76,8 @@ function BarcodeWorkbench() {
     initial && !initial.templateLinked ? 'instance' : 'template',
   )
   const marking = label ? getMarking(label) : null
-  const template = config.containers.markingTemplates?.[side]
-  const templateLinked = config.barcodes.filter(
+  const template = state.containers.markingTemplates?.[side]
+  const templateLinked = state.barcodes.filter(
     (item) => item.side === side && item.templateLinked,
   ).length
   const update = (patch: Partial<BarcodeTemplate>) => {
@@ -92,7 +104,7 @@ function BarcodeWorkbench() {
         ...(template ?? {}),
         side,
         value:
-          config.barcodes.find((item) => item.containerId === container.id)?.value ??
+          state.barcodes.find((item) => item.containerId === container.id)?.value ??
           '2005127121971',
         templateLinked: !!template,
       })
@@ -121,7 +133,7 @@ function BarcodeWorkbench() {
             <SelectField
               label="Контейнер в редакторе"
               value={container?.id ?? ''}
-              options={config.containers.items.map((item) => ({
+              options={state.containers.items.map((item) => ({
                 value: item.id,
                 label: `${item.name} · ${item.id}`,
               }))}
@@ -331,7 +343,7 @@ function BarcodeWorkbench() {
                 className="editor-action"
                 onClick={() => {
                   state.beginHistoryGroup()
-                  for (const item of config.barcodes.filter((item) => item.side === side)) {
+                  for (const item of state.barcodes.filter((item) => item.side === side)) {
                     state.updateBarcode(item.id, { ...(template ?? {}), templateLinked: true })
                   }
                   state.endHistoryGroup()
@@ -363,11 +375,19 @@ type FaceProps = {
 function FaceCanvas({ label, width, height, side, update }: FaceProps) {
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<{
+    pointerId: number
     start: { x: number; y: number }
     label: Barcode
     mode: 'move' | 'resize'
   } | null>(null)
-  const { beginHistoryGroup, endHistoryGroup } = useSceneStore()
+  const finish = useCallback((event?: PointerEvent<SVGSVGElement>) => {
+    if (!drag.current || (event && drag.current.pointerId !== event.pointerId)) return
+    drag.current = null
+    const state = useSceneStore.getState()
+    state.endHistoryGroup()
+    state.setTransformDragging(false)
+  }, [])
+  useEffect(() => () => finish(), [finish])
   const w = width * 1000,
     h = height * 1000,
     lw = label.width * 1000,
@@ -385,18 +405,14 @@ function FaceCanvas({ label, width, height, side, update }: FaceProps) {
       : { x: event.clientX, y: event.clientY }
   }
   const begin = (event: PointerEvent<SVGElement>, mode: 'move' | 'resize') => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || drag.current) return
     event.preventDefault()
     event.stopPropagation()
-    drag.current = { start: point(event), label: structuredClone(label), mode }
     svg.current?.setPointerCapture(event.pointerId)
-    beginHistoryGroup()
-  }
-  const finish = () => {
-    if (drag.current) {
-      drag.current = null
-      endHistoryGroup()
-    }
+    drag.current = { pointerId: event.pointerId, start: point(event), label, mode }
+    const state = useSceneStore.getState()
+    state.beginHistoryGroup()
+    state.setTransformDragging(true)
   }
   const font = Math.max(w, h) * 0.019
   return (
@@ -411,7 +427,7 @@ function FaceCanvas({ label, width, height, side, update }: FaceProps) {
         style={{ fontSize: font }}
         onPointerMove={(event) => {
           const current = drag.current
-          if (!current) return
+          if (!current || current.pointerId !== event.pointerId) return
           const p = point(event)
           const dx = (p.x - current.start.x) / 1000,
             dy = (p.y - current.start.y) / 1000

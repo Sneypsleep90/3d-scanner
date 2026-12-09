@@ -1,14 +1,17 @@
-import { useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { Copy, Download, Plus, ScanLine, Trash2, Upload } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import { availableProfiles, useSceneStore } from '../store/sceneStore'
 import { downloadText } from '../reports/export'
 import { ScannerProfileEditor } from './ScannerProfileEditor'
 
-export function ScannerCatalog({ close }: { close: () => void }) {
+export const ScannerCatalog = memo(function ScannerCatalog({ close }: { close: () => void }) {
   const {
-    config,
+    scannerProfiles,
+    currency,
     catalog,
-    selection,
+    selectedScannerId,
+    selectedProfileId,
     createProfile,
     duplicateProfile,
     removeProfile,
@@ -17,25 +20,48 @@ export function ScannerCatalog({ close }: { close: () => void }) {
     addScanner,
     assignProfile,
     notify,
-  } = useSceneStore()
+  } = useSceneStore(
+    useShallow((state) => ({
+      scannerProfiles: state.config.scannerProfiles,
+      currency: state.config.currency,
+      catalog: state.catalog,
+      selectedScannerId: state.selection.kind === 'scanner' ? state.selection.id : null,
+      selectedProfileId: state.config.scanners.find(
+        (item) => state.selection.kind === 'scanner' && item.id === state.selection.id,
+      )?.profileId,
+      createProfile: state.createProfile,
+      duplicateProfile: state.duplicateProfile,
+      removeProfile: state.removeProfile,
+      updateProfile: state.updateProfile,
+      importProfile: state.importProfile,
+      addScanner: state.addScanner,
+      assignProfile: state.assignProfile,
+      notify: state.notify,
+    })),
+  )
+  const scannerIds = useSceneStore(
+    useShallow((state) => state.config.scanners.map((item) => item.id)),
+  )
+  const scannerProfileIds = useSceneStore(
+    useShallow((state) => state.config.scanners.map((item) => item.profileId)),
+  )
   const [chosen, setChosen] = useState('')
   const [query, setQuery] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  const profiles = useMemo(() => availableProfiles(config, catalog), [config, catalog])
-  const selectedScanner =
-    selection.kind === 'scanner'
-      ? config.scanners.find((item) => item.id === selection.id)
-      : undefined
+  const profiles = useMemo(
+    () => availableProfiles({ scannerProfiles }, catalog),
+    [scannerProfiles, catalog],
+  )
   const profile =
     profiles.find((item) => item.id === chosen) ??
-    profiles.find((item) => item.id === selectedScanner?.profileId) ??
+    profiles.find((item) => item.id === selectedProfileId) ??
     profiles[0]
   const filtered = profiles.filter((item) =>
     `${item.name} ${item.manufacturer} ${item.model} ${item.lensModel}`
       .toLocaleLowerCase('ru')
       .includes(query.toLocaleLowerCase('ru')),
   )
-  const usage = config.scanners.filter((scanner) => scanner.profileId === profile?.id).length
+  const usage = scannerProfileIds.filter((id) => id === profile?.id).length
   return (
     <>
       <h2 id="dialog-title">Каталог сканеров</h2>
@@ -189,11 +215,11 @@ export function ScannerCatalog({ close }: { close: () => void }) {
                 <Plus size={14} />
                 Добавить экземпляр в сцену
               </button>
-              {selectedScanner ? (
+              {selectedScannerId && scannerIds.includes(selectedScannerId) ? (
                 <button
                   className="outline-button"
                   onClick={() => {
-                    assignProfile([selectedScanner.id], profile.id)
+                    assignProfile([selectedScannerId], profile.id)
                     close()
                   }}
                 >
@@ -202,24 +228,19 @@ export function ScannerCatalog({ close }: { close: () => void }) {
               ) : null}
               <button
                 className="outline-button"
-                disabled={!config.scanners.length}
+                disabled={!scannerIds.length}
                 onClick={() => {
-                  assignProfile(
-                    config.scanners.map((item) => item.id),
-                    profile.id,
-                  )
-                  notify(
-                    `Профиль применён к ${config.scanners.length} сканерам. Положение сохранено.`,
-                  )
+                  assignProfile(scannerIds, profile.id)
+                  notify(`Профиль применён к ${scannerIds.length} сканерам. Положение сохранено.`)
                 }}
               >
-                Заменить у всех · {config.scanners.length}
+                Заменить у всех · {scannerIds.length}
               </button>
             </div>
             <ScannerProfileEditor
               profile={profile}
               usage={usage}
-              currency={config.currency}
+              currency={currency}
               onChange={(patch) => updateProfile(profile.id, patch, 'catalog')}
             />
           </section>
@@ -229,4 +250,4 @@ export function ScannerCatalog({ close }: { close: () => void }) {
       </div>
     </>
   )
-}
+})

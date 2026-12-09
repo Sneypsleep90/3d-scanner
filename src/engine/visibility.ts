@@ -1,5 +1,6 @@
 import type {
   ContainerItem,
+  CalibratedScanner,
   Criteria,
   SceneConfig,
   Scanner,
@@ -11,7 +12,13 @@ import { createLayout } from '../store/defaults'
 import { calibrateScanner, missingSpecifications } from './calibration'
 import { tableOptics } from './tableOptics'
 import { resolveScanners } from './mounts'
-import { buildSceneGeometry, type BarcodeGeometry, type BoxObstacle } from './geometry'
+import {
+  buildSceneGeometry,
+  createGeometrySelector,
+  type SceneGeometry,
+  type BarcodeGeometry,
+  type BoxObstacle,
+} from './geometry'
 import { minimumPixelsPerModule } from './optics'
 import {
   add,
@@ -91,13 +98,13 @@ export const STATUS_COLORS: Record<VisibilityStatus, string> = {
 const pixelDistance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.hypot(a.x - b.x, a.y - b.y)
 
-export function evaluatePair(
+function evaluatePairCalibrated(
   source: Scanner,
   barcode: BarcodeGeometry,
   obstacles: BoxObstacle[],
   criteria: Criteria,
+  scanner: CalibratedScanner | null,
 ): PairResult {
-  const scanner = calibrateScanner(source)
   const ppmThreshold = source.minPixelsPerModule ?? criteria.minPixelsPerModule
   const ppmThresholdAssumed = source.minPixelsPerModule === null
   const maxAngle = Math.min(criteria.maxAngle, source.maxReadAngle ?? criteria.maxAngle)
@@ -396,12 +403,37 @@ export function evaluatePair(
   }
 }
 
-export function evaluateScene(config: SceneConfig): PairResult[] {
-  const geometry = buildSceneGeometry(config)
+export function evaluatePair(
+  source: Scanner,
+  barcode: BarcodeGeometry,
+  obstacles: BoxObstacle[],
+  criteria: Criteria,
+): PairResult {
+  return evaluatePairCalibrated(source, barcode, obstacles, criteria, calibrateScanner(source))
+}
+
+type PairEvaluator = (
+  scanner: Scanner,
+  barcode: BarcodeGeometry,
+  obstacles: BoxObstacle[],
+  criteria: Criteria,
+  calibrated: () => CalibratedScanner | null,
+) => PairResult
+
+function evaluateSceneWith(
+  config: SceneConfig,
+  evaluate: PairEvaluator,
+  geometry: SceneGeometry = buildSceneGeometry(config),
+): PairResult[] {
   const labels = new Map(config.barcodes.map((barcode) => [barcode.id, barcode]))
   return resolveScanners(config).flatMap((scanner) => {
+    let calibration: CalibratedScanner | null | undefined
+    const calibrated = () => {
+      if (calibration === undefined) calibration = calibrateScanner(scanner)
+      return calibration
+    }
     const results = geometry.barcodes.map((barcode) =>
-      evaluatePair(scanner, barcode, geometry.obstacles, config.criteria),
+      evaluate(scanner, barcode, geometry.obstacles, config.criteria, calibrated),
     )
     const frameCount = results.filter(
       (result) =>
@@ -440,6 +472,85 @@ export function evaluateScene(config: SceneConfig): PairResult[] {
     }
     return results
   })
+}
+
+/** A pure evaluation on every call, suitable for independent scenes and exports. */
+export function evaluateScene(config: SceneConfig): PairResult[] {
+  return evaluateSceneWith(config, (scanner, barcode, obstacles, criteria, calibrated) =>
+    evaluatePairCalibrated(scanner, barcode, obstacles, criteria, calibrated()),
+  )
+}
+
+// Store validation structurally shares unchanged nested fields. Display-only fields
+// never affect projection, occlusion or decoder eligibility.
+function sameScannerInputs(a: Scanner, b: Scanner): boolean {
+  const visual = new Set<keyof Scanner>(['name', 'color', 'showFrustum'])
+  return (Object.keys(a) as (keyof Scanner)[]).every((key) => visual.has(key) || a[key] === b[key])
+}
+
+/** Cache the previous immutable scene. Callers must replace edited input objects. */
+export function createSceneEvaluator(): (config: SceneConfig) => PairResult[] {
+  const selectGeometry = createGeometrySelector()
+  let previousConfig: SceneConfig | undefined
+  let previousGeometry: SceneGeometry | undefined
+  let lastResult: PairResult[] = []
+  type Entry = {
+    scanner: Scanner
+    stand: SceneConfig['stands'][number] | undefined
+    barcode: BarcodeGeometry
+    result: PairResult
+  }
+  let previous = new Map<string, Map<string, Entry>>()
+  return (config) => {
+    const geometry = selectGeometry(config)
+    if (
+      previousConfig &&
+      previousGeometry === geometry &&
+      previousConfig.scanners === config.scanners &&
+      previousConfig.criteria === config.criteria
+    )
+      return lastResult
+    if (
+      !previousConfig ||
+      previousGeometry?.obstacles !== geometry.obstacles ||
+      previousConfig.criteria !== config.criteria
+    )
+      previous = new Map()
+    const sources = new Map(config.scanners.map((scanner) => [scanner.id, scanner]))
+    const stands = new Map(config.stands.map((stand) => [stand.id, stand]))
+    const next = new Map<string, Map<string, Entry>>()
+    const reusableScanners = new Map<string, boolean>()
+    for (const scanner of config.scanners) {
+      const prior = previous.get(scanner.id)?.values().next().value as Entry | undefined
+      reusableScanners.set(scanner.id, !!prior && sameScannerInputs(prior.scanner, scanner))
+    }
+    const result = evaluateSceneWith(
+      config,
+      (scanner, barcode, obstacles, criteria, calibrated) => {
+        const source = sources.get(scanner.id)!
+        const stand = source.mountId ? stands.get(source.mountId) : undefined
+        const cached = previous.get(scanner.id)?.get(barcode.id)
+        const pair =
+          cached &&
+          reusableScanners.get(scanner.id) &&
+          cached.stand === stand &&
+          cached.barcode === barcode
+            ? cached.result
+            : evaluatePairCalibrated(scanner, barcode, obstacles, criteria, calibrated())
+        let scannerEntries = next.get(scanner.id)
+        if (!scannerEntries) next.set(scanner.id, (scannerEntries = new Map()))
+        scannerEntries.set(barcode.id, { scanner: source, stand, barcode, result: pair })
+        // Frame-wide MultiCode rules mutate the result, never the cached pair.
+        return { ...pair }
+      },
+      geometry,
+    )
+    previous = next
+    previousConfig = config
+    previousGeometry = geometry
+    lastResult = result
+    return result
+  }
 }
 
 export function bestResult(results: PairResult[], barcodeId: string): PairResult | undefined {
@@ -520,7 +631,10 @@ export function summarize(
 }
 export type CalculationResult = PairResult
 export type CoverageResult = ReturnType<typeof summarize>
-export function aggregateContainerResults(config: SceneConfig, results: PairResult[]) {
+export function aggregateContainerResults(
+  config: Pick<SceneConfig, 'containers' | 'criteria' | 'barcodes'>,
+  results: PairResult[],
+) {
   return config.containers.items.map((container) => {
     const pairs = results.filter((result) => result.containerId === container.id)
     const scannerIds = [

@@ -27,6 +27,23 @@ async function save(page: Page) {
   const file = (await pending).path()
   return parseConfig(JSON.parse(await readFile((await file)!, 'utf8')))
 }
+async function pngColorCount(page: Page, png: Buffer) {
+  return page.evaluate(async (base64) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${base64}`
+    await image.decode()
+    const copy = document.createElement('canvas')
+    copy.width = 64
+    copy.height = 64
+    const context = copy.getContext('2d')!
+    context.drawImage(image, 0, 0, 64, 64)
+    const pixels = context.getImageData(0, 0, 64, 64).data
+    const colors = new Set<string>()
+    for (let index = 0; index < pixels.length; index += 4)
+      colors.add(`${pixels[index]},${pixels[index + 1]},${pixels[index + 2]}`)
+    return colors.size
+  }, png.toString('base64'))
+}
 async function pixel(page: Page, position: Vector3) {
   const matrices = await page.evaluate(async () => {
     const url = performance
@@ -211,6 +228,9 @@ test('configuration copy is independent and report and CSV are downloadable', as
   const report = await pending
   const html = await readFile((await report.path())!, 'utf8')
   expect(html).toContain('data:image/png;base64,')
+  const pngBase64 = html.match(/data:image\/png;base64,([A-Za-z0-9+/=]+)/)?.[1]
+  expect(pngBase64).toBeTruthy()
+  expect(await pngColorCount(page, Buffer.from(pngBase64!, 'base64'))).toBeGreaterThan(30)
   expect(html).toContain('Резерв')
   const csvPending = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Скачать CSV', exact: true }).click()
@@ -235,22 +255,57 @@ test('WebGL renders visible geometry without runtime or React errors', async ({ 
   })
   await page.goto('/')
   await expect(page.getByTestId('scene-ready')).toBeVisible({ timeout: 30000 })
-  await expect
-    .poll(() =>
-      page.locator('.scene-canvas canvas').evaluate((canvas: HTMLCanvasElement) => {
-        const copy = document.createElement('canvas')
-        copy.width = 64
-        copy.height = 64
-        const ctx = copy.getContext('2d')!
-        ctx.drawImage(canvas, 0, 0, 64, 64)
-        const data = ctx.getImageData(0, 0, 64, 64).data
-        const colors = new Set<string>()
-        for (let i = 0; i < data.length; i += 4)
-          colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`)
-        return colors.size
-      }),
-    )
-    .toBeGreaterThan(50)
+  const diagnostics = await page.evaluate(async () => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.scene-canvas canvas')
+    if (!canvas) throw new Error('Canvas 3D-сцены не найден')
+    const fiberUrl = performance
+      .getEntriesByType('resource')
+      .find((entry) => entry.name.includes('@react-three_fiber'))?.name
+    if (!fiberUrl) throw new Error('Модуль React Three Fiber не загружен')
+    const fiber = (await import(fiberUrl)) as {
+      _roots: Map<
+        HTMLCanvasElement,
+        {
+          store: {
+            getState: () => {
+              camera: { aspect: number; near: number; far: number }
+              gl: { getPixelRatio: () => number; info: { render: { calls: number } } }
+              size: { width: number; height: number }
+            }
+          }
+        }
+      >
+    }
+    const state = fiber._roots.get(canvas)?.store.getState()
+    const rect = canvas.getBoundingClientRect()
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+    return {
+      contextInitialized: Boolean(gl && !gl.isContextLost()),
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+      parentWidth: rect.width,
+      parentHeight: rect.height,
+      actualPixelRatio: state?.gl.getPixelRatio() ?? 0,
+      drawCalls: state?.gl.info.render.calls ?? 0,
+      aspect: state?.camera.aspect ?? 0,
+      near: state?.camera.near ?? 0,
+      far: state?.camera.far ?? 0,
+      stateWidth: state?.size.width ?? 0,
+      stateHeight: state?.size.height ?? 0,
+    }
+  })
+  expect(diagnostics.contextInitialized).toBe(true)
+  expect(diagnostics.canvasWidth).toBeGreaterThan(0)
+  expect(diagnostics.canvasHeight).toBeGreaterThan(0)
+  expect(diagnostics.parentWidth).toBeGreaterThan(0)
+  expect(diagnostics.parentHeight).toBeGreaterThan(0)
+  expect(diagnostics.actualPixelRatio).toBeLessThanOrEqual(1.5)
+  expect(diagnostics.drawCalls).toBeGreaterThan(0)
+  expect(diagnostics.aspect).toBeCloseTo(diagnostics.stateWidth / diagnostics.stateHeight, 5)
+  expect(diagnostics.near).toBeGreaterThan(0)
+  expect(diagnostics.far).toBeGreaterThan(diagnostics.near)
+  const canvas = page.locator('.scene-canvas canvas')
+  await expect.poll(async () => pngColorCount(page, await canvas.screenshot())).toBeGreaterThan(50)
   expect(errors).toEqual([])
   await page.screenshot({ path: 'test-results/parametric-desktop.png', fullPage: true })
 })

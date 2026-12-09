@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Copy, Download, Info, Plus, Save, Trash2, X } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import { compareConfigurations, formatCost } from '../engine/comparison'
 import { evaluateScene } from '../engine/visibility'
 import {
@@ -59,7 +60,24 @@ function ComparisonContent({ close }: { close: () => void }) {
     duplicateConfiguration,
     saveModel,
     deleteModel,
-  } = useSceneStore()
+  } = useSceneStore(
+    useShallow((state) => ({
+      config: state.config,
+      selection: state.selection,
+      variants: state.variants,
+      savedModels: state.savedModels,
+      catalog: state.catalog,
+      setLayout: state.setLayout,
+      assignProfile: state.assignProfile,
+      updateProject: state.updateProject,
+      saveVariant: state.saveVariant,
+      loadVariant: state.loadVariant,
+      deleteVariant: state.deleteVariant,
+      duplicateConfiguration: state.duplicateConfiguration,
+      saveModel: state.saveModel,
+      deleteModel: state.deleteModel,
+    })),
+  )
   const [variantName, setVariantName] = useState('')
   const [countsText, setCountsText] = useState('2,4,6')
   const [layout, setLayoutChoice] = useState<LayoutKind>('front')
@@ -660,7 +678,7 @@ function HelpContent() {
   )
 }
 
-export function Dialogs({
+export const Dialogs = memo(function Dialogs({
   mode,
   close,
 }: {
@@ -707,4 +725,4 @@ export function Dialogs({
       </div>
     </dialog>
   )
-}
+})

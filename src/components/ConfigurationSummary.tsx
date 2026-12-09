@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import type { PairResult } from '../engine/visibility'
 import {
   COVERAGE_STYLES,
@@ -45,7 +45,7 @@ function ContainerLabelResult({
   )
 }
 
-export function ConfigurationSummary({
+export const ConfigurationSummary = memo(function ConfigurationSummary({
   config,
   analysis,
   mode,
@@ -281,4 +281,4 @@ export function ConfigurationSummary({
       </section>
     </section>
   )
-}
+})

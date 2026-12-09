@@ -1,16 +1,29 @@
-import { useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { ArrowRightLeft, Crosshair, Plus } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import { availableProfiles, useSceneStore } from '../store/sceneStore'
 import { LAYOUT_NAMES } from '../store/defaults'
 import type { LayoutKind } from '../types/config'
 import { NumberField, SelectField } from './ui'
 
-export function LayoutToolbar({ compare }: { compare: () => void }) {
-  const { config, catalog, setLayout, addScanner } = useSceneStore()
-  const [count, setCount] = useState(config.scanners.length || 2)
+export const LayoutToolbar = memo(function LayoutToolbar({ compare }: { compare: () => void }) {
+  const { scannerProfiles, catalog, setLayout, addScanner } = useSceneStore(
+    useShallow((state) => ({
+      scannerProfiles: state.config.scannerProfiles,
+      catalog: state.catalog,
+      setLayout: state.setLayout,
+      addScanner: state.addScanner,
+    })),
+  )
+  const [count, setCount] = useState(() => useSceneStore.getState().config.scanners.length || 2)
   const [layout, setType] = useState<LayoutKind>('adjacent')
-  const [profileId, setProfileId] = useState(config.scanners[0]?.profileId ?? '')
-  const profiles = availableProfiles(config, catalog)
+  const [profileId, setProfileId] = useState(
+    () => useSceneStore.getState().config.scanners[0]?.profileId ?? '',
+  )
+  const profiles = useMemo(
+    () => availableProfiles({ scannerProfiles }, catalog),
+    [scannerProfiles, catalog],
+  )
   const effectiveProfile =
     profiles.find((item) => item.id === profileId)?.id ?? profiles[0]?.id ?? ''
   const [distance, setDistance] = useState(1750)
@@ -98,4 +111,4 @@ export function LayoutToolbar({ compare }: { compare: () => void }) {
       <small>Шаблон заменит текущие сканеры и стойки</small>
     </section>
   )
-}
+})

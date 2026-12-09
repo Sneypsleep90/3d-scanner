@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Check,
   Copy,
@@ -10,6 +10,7 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import { summarize, type PairResult } from '../engine/visibility'
 import {
   COVERAGE_STYLES,
@@ -17,11 +18,11 @@ import {
   type CoverageAnalysis,
 } from '../engine/coverageAnalysis'
 import { resolveScanner } from '../engine/mounts'
-import { buildSceneGeometry } from '../engine/geometry'
+import { createGeometrySelector } from '../engine/geometry'
 import { distance } from '../engine/math'
 import { calibrateScanner } from '../engine/calibration'
 import { availableProfiles, useSceneStore } from '../store/sceneStore'
-import { profileSettings, type LookAtTarget, type Scanner, type SceneConfig } from '../types/config'
+import { profileSettings, type LookAtTarget, type Scanner } from '../types/config'
 import { ScannerProfileEditor } from './ScannerProfileEditor'
 import { BarcodeEditor } from './BarcodeEditor'
 import { ContainerEditor, ContainerGroupEditor } from './ContainerEditor'
@@ -39,9 +40,17 @@ import {
 } from './ui'
 
 export const modelPatch = (model: Scanner): Partial<Scanner> => profileSettings(model)
-function StandInspector({ id }: { id: string }) {
-  const { config, updateStand, duplicateStand, removeStand } = useSceneStore()
-  const stand = config.stands.find((item) => item.id === id)
+const StandInspector = memo(function StandInspector({ id }: { id: string }) {
+  const { stand, usage, currency, updateStand, duplicateStand, removeStand } = useSceneStore(
+    useShallow((state) => ({
+      stand: state.config.stands.find((item) => item.id === id),
+      usage: state.config.scanners.filter((scanner) => scanner.mountId === id).length,
+      currency: state.config.currency,
+      updateStand: state.updateStand,
+      duplicateStand: state.duplicateStand,
+      removeStand: state.removeStand,
+    })),
+  )
   if (!stand) return null
   return (
     <aside className="right-panel surface-panel" aria-label="Инспектор стойки">
@@ -52,10 +61,7 @@ function StandInspector({ id }: { id: string }) {
       <div className="scanner-identity">
         <div>
           <h3>{stand.name}</h3>
-          <span>
-            {config.scanners.filter((scanner) => scanner.mountId === id).length} привязанных
-            устройств
-          </span>
+          <span>{usage} привязанных устройств</span>
         </div>
         <IconButton icon={Copy} label="Копировать стойку" onClick={() => duplicateStand(id)} />
         <IconButton icon={Trash2} label="Удалить стойку" onClick={() => removeStand(id)} />
@@ -95,7 +101,7 @@ function StandInspector({ id }: { id: string }) {
         <NullableNumberField
           label="Цена стойки"
           value={stand.price}
-          unit={config.currency}
+          unit={currency}
           min={0}
           step={100}
           onChange={(price) => updateStand(id, { price })}
@@ -107,20 +113,18 @@ function StandInspector({ id }: { id: string }) {
       </div>
     </aside>
   )
-}
-function CoverageResultDetails({
-  barcodeId,
-  config,
-  pair,
-}: {
-  barcodeId: string
-  config: SceneConfig
-  pair?: PairResult
-}) {
-  const barcode = config.barcodes.find((item) => item.id === barcodeId)
+})
+function CoverageResultDetails({ barcodeId, pair }: { barcodeId: string; pair?: PairResult }) {
+  const barcode = useSceneStore((state) =>
+    state.config.barcodes.find((item) => item.id === barcodeId),
+  )
+  const scanner = useSceneStore(
+    (state) => state.config.scanners.find((item) => item.id === pair?.scannerId)?.name,
+  )
+  const container = useSceneStore(
+    (state) => state.config.containers.items.find((item) => item.id === barcode?.containerId)?.name,
+  )
   if (!barcode) return null
-  const scanner = config.scanners.find((item) => item.id === pair?.scannerId)
-  const container = config.containers.items.find((item) => item.id === barcode.containerId)
   const status = pairVisualStatus(pair)
   const presentation = COVERAGE_STYLES[status]
   return (
@@ -129,13 +133,13 @@ function CoverageResultDetails({
         <span aria-hidden="true">{presentation.icon}</span> {presentation.label}
       </strong>
       <p>
-        {container?.name ?? barcode.containerId} · {barcode.id}
+        {container ?? barcode.containerId} · {barcode.id}
       </p>
       {pair ? (
         <>
           <p>
-            {scanner?.name || pair.scannerId}
-            {scanner?.name && scanner.name !== pair.scannerId ? ` · ${pair.scannerId}` : ''}
+            {scanner || pair.scannerId}
+            {scanner && scanner !== pair.scannerId ? ` · ${pair.scannerId}` : ''}
           </p>
           <p>
             {mm(pair.distance)} мм · {pair.angle.toFixed(1)}°
@@ -158,14 +162,21 @@ function CoverageResultDetails({
     </section>
   )
 }
-export function Inspector({
+export const Inspector = memo(function Inspector({
   results,
   analysis,
 }: {
   results: PairResult[]
   analysis: CoverageAnalysis
 }) {
-  const { config, selection, addScanner } = useSceneStore()
+  const selection = useSceneStore((state) => state.selection)
+  const addScanner = useSceneStore((state) => state.addScanner)
+  const scanner = useSceneStore((state) => {
+    if (selection.kind !== 'scanner') return undefined
+    return (
+      state.config.scanners.find((item) => item.id === selection.id) ?? state.config.scanners[0]
+    )
+  })
   if (selection.kind === 'stand') return <StandInspector id={selection.id} />
   if (
     selection.kind === 'container' ||
@@ -189,7 +200,6 @@ export function Inspector({
             <>
               <CoverageResultDetails
                 barcodeId={selection.id}
-                config={config}
                 pair={analysis.bestByBarcode.get(selection.id)}
               />
               <BarcodeEditor key={selection.id} id={selection.id} />
@@ -215,9 +225,6 @@ export function Inspector({
         <CriteriaFields />
       </aside>
     )
-  const scanner =
-    config.scanners.find((item) => selection.kind === 'scanner' && selection.id === item.id) ??
-    config.scanners[0]
   return scanner ? (
     <ScannerInspector key={scanner.id} scanner={scanner} results={results} />
   ) : (
@@ -236,9 +243,16 @@ export function Inspector({
       <CriteriaFields />
     </aside>
   )
-}
-function ScenePropertyFields({ forklift }: { forklift: boolean }) {
-  const { config, updateForklift, updateScene } = useSceneStore()
+})
+const ScenePropertyFields = memo(function ScenePropertyFields({ forklift }: { forklift: boolean }) {
+  const { forkliftConfig, scene, updateForklift, updateScene } = useSceneStore(
+    useShallow((state) => ({
+      forkliftConfig: state.config.forklift,
+      scene: state.config.scene,
+      updateForklift: state.updateForklift,
+      updateScene: state.updateScene,
+    })),
+  )
   return forklift ? (
     <>
       <div className="field-grid two">
@@ -246,21 +260,21 @@ function ScenePropertyFields({ forklift }: { forklift: boolean }) {
           <NumberField
             key={axis}
             label={`Позиция ${axis.toUpperCase()} погрузчика`}
-            value={config.forklift[axis] * 1000}
+            value={forkliftConfig[axis] * 1000}
             onChange={(v) => updateForklift({ [axis]: v / 1000 })}
           />
         ))}
       </div>
       <NumberField
         label="Высота вил"
-        value={config.forklift.forkHeight * 1000}
+        value={forkliftConfig.forkHeight * 1000}
         min={0}
         step={10}
         onChange={(v) => updateForklift({ forkHeight: v / 1000 })}
       />
       <NumberField
         label="Поворот погрузчика"
-        value={config.forklift.yaw}
+        value={forkliftConfig.yaw}
         unit="°"
         onChange={(yaw) => updateForklift({ yaw })}
       />
@@ -281,14 +295,14 @@ function ScenePropertyFields({ forklift }: { forklift: boolean }) {
         <NumberField
           key={key}
           label={label}
-          value={config.scene[key] * 1000}
+          value={scene[key] * 1000}
           min={1}
           onChange={(v) => updateScene({ [key]: v / 1000 })}
         />
       ))}
     </>
   )
-}
+})
 const scannerTabs = [
   { id: 'placement', label: 'Расположение' },
   { id: 'profile', label: 'Профиль' },
@@ -296,10 +310,59 @@ const scannerTabs = [
   { id: 'results', label: 'Расчёт' },
 ] as const
 type ScannerTab = (typeof scannerTabs)[number]['id']
-function ScannerInspector({ scanner, results }: { scanner: Scanner; results: PairResult[] }) {
-  const state = useSceneStore()
+const ScannerInspector = memo(function ScannerInspector({
+  scanner,
+  results,
+}: {
+  scanner: Scanner
+  results: PairResult[]
+}) {
+  const [tab, setTab] = useState<ScannerTab>('placement')
+  const [targetValue, setTargetValue] = useState('')
+  const state = useSceneStore(
+    useShallow((state) => ({
+      containers: state.config.containers,
+      barcodes: state.config.barcodes,
+      stands: state.config.stands,
+      forklift: state.config.forklift,
+      scannerProfiles: state.config.scannerProfiles,
+      currency: state.config.currency,
+      profileUsage: state.config.scanners.filter((item) => item.profileId === scanner.profileId)
+        .length,
+      redundancyTarget: state.config.criteria.redundancyTarget,
+      catalog: state.catalog,
+      updateScanner: state.updateScanner,
+      duplicateScanner: state.duplicateScanner,
+      removeScanner: state.removeScanner,
+      attachScanner: state.attachScanner,
+      aimScanner: state.aimScanner,
+      updateProfile: state.updateProfile,
+      forkScannerProfile: state.forkScannerProfile,
+      saveModel: state.saveModel,
+      pairSelection: state.pairSelection,
+      selectedScannerIds: state.selectedScannerIds,
+      assignProfile: state.assignProfile,
+      showPreview: state.showPreview,
+      toggle: state.toggle,
+      translationStep: state.translationStep,
+      beginHistoryGroup: state.beginHistoryGroup,
+      endHistoryGroup: state.endHistoryGroup,
+      placeScanner: state.placeScanner,
+      shiftScannerGroup: state.shiftScannerGroup,
+      snapEnabled: state.snapEnabled,
+      setSnap: state.setSnap,
+      rotationStep: state.rotationStep,
+      frustumMode: state.frustumMode,
+      setFrustumMode: state.setFrustumMode,
+      selectPair: state.selectPair,
+    })),
+  )
   const {
-    config,
+    containers,
+    barcodes,
+    stands,
+    forklift,
+    scannerProfiles,
     catalog,
     updateScanner,
     duplicateScanner,
@@ -310,30 +373,66 @@ function ScannerInspector({ scanner, results }: { scanner: Scanner; results: Pai
     forkScannerProfile,
     saveModel,
   } = state
-  const [tab, setTab] = useState<ScannerTab>('placement')
-  const [targetValue, setTargetValue] = useState('')
-  const world = resolveScanner(scanner, config.stands)
-  const geometry = useMemo(() => buildSceneGeometry(config), [config])
-  const profiles = availableProfiles(config, catalog)
-  const profile = config.scannerProfiles.find((item) => item.id === scanner.profileId)
-  const calibrated = calibrateScanner(world)
+  const previewConfig = useSceneStore((state) =>
+    tab === 'preview' && !state.showPreview ? state.config : null,
+  )
+  const world = useMemo(() => resolveScanner(scanner, stands), [scanner, stands])
+  const selectGeometry = useMemo(createGeometrySelector, [])
+  const geometry =
+    tab === 'placement' || previewConfig
+      ? selectGeometry({ forklift, containers, barcodes, stands })
+      : null
+  const profiles = useMemo(
+    () => availableProfiles({ scannerProfiles }, catalog),
+    [scannerProfiles, catalog],
+  )
+  const profile = scannerProfiles.find((item) => item.id === scanner.profileId)
+  const calibrated = useMemo(
+    () => (previewConfig ? calibrateScanner(world) : null),
+    [!!previewConfig, world],
+  )
+  const changingHeight = useRef(false)
+  const beginHeightChange = () => {
+    if (changingHeight.current) return
+    changingHeight.current = true
+    const state = useSceneStore.getState()
+    state.beginHistoryGroup()
+    state.setTransformDragging(true)
+  }
+  const endHeightChange = useCallback(() => {
+    if (!changingHeight.current) return
+    changingHeight.current = false
+    const state = useSceneStore.getState()
+    state.endHistoryGroup()
+    state.setTransformDragging(false)
+  }, [])
+  useEffect(() => () => endHeightChange(), [endHeightChange, tab])
   const update = (patch: Partial<Scanner>) => updateScanner(scanner.id, patch)
-  const ownResults = results.filter((pair) => pair.scannerId === scanner.id)
+  const ownResults = useMemo(
+    () => results.filter((pair) => pair.scannerId === scanner.id),
+    [results, scanner.id],
+  )
   const selectedPair =
     state.pairSelection?.scannerId === scanner.id
       ? ownResults.find((pair) => pair.barcodeId === state.pairSelection?.barcodeId)
       : undefined
-  const coverage = summarize(ownResults, config.containers.items, config.criteria.redundancyTarget)
-  const targets = [
-    ...config.containers.items.map((item) => ({
-      value: `container:${item.id}`,
-      label: `${item.name} · ${item.id}`,
-    })),
-    ...config.barcodes.map((item) => ({
-      value: `barcode:${item.id}`,
-      label: `${item.id} · ${item.containerId} · ${item.side === 'front' ? 'А' : item.side === 'right' ? 'Б' : item.side} · ${item.value}`,
-    })),
-  ]
+  const coverage = useMemo(
+    () => summarize(ownResults, containers.items, state.redundancyTarget),
+    [ownResults, containers.items, state.redundancyTarget],
+  )
+  const targets = useMemo(
+    () => [
+      ...containers.items.map((item) => ({
+        value: `container:${item.id}`,
+        label: `${item.name} · ${item.id}`,
+      })),
+      ...barcodes.map((item) => ({
+        value: `barcode:${item.id}`,
+        label: `${item.id} · ${item.containerId} · ${item.side === 'front' ? 'А' : item.side === 'right' ? 'Б' : item.side} · ${item.value}`,
+      })),
+    ],
+    [containers.items, barcodes],
+  )
   const targetKey = targets.some((item) => item.value === targetValue)
     ? targetValue
     : (targets[0]?.value ?? '')
@@ -348,9 +447,12 @@ function ScannerInspector({ scanner, results }: { scanner: Scanner; results: Pai
   const chosenTarget = target()
   const targetObject =
     chosenTarget?.kind === 'barcode'
-      ? geometry.barcodes.find((item) => item.id === chosenTarget.id)
-      : geometry.containers.find((item) => item.id === chosenTarget?.id)
-  const ordered = [...config.containers.items].sort((a, b) => a.position.y - b.position.y)
+      ? geometry?.barcodes.find((item) => item.id === chosenTarget.id)
+      : geometry?.containers.find((item) => item.id === chosenTarget?.id)
+  const ordered = useMemo(
+    () => [...containers.items].sort((a, b) => a.position.y - b.position.y),
+    [containers.items],
+  )
   const groupIds = state.selectedScannerIds.length ? state.selectedScannerIds : [scanner.id]
   return (
     <aside className="right-panel surface-panel" aria-label="Инспектор выбранного сканера">
@@ -411,11 +513,7 @@ function ScannerInspector({ scanner, results }: { scanner: Scanner; results: Pai
       </div>
       {selectedPair ? (
         <div className="properties-block">
-          <CoverageResultDetails
-            barcodeId={selectedPair.barcodeId}
-            config={config}
-            pair={selectedPair}
-          />
+          <CoverageResultDetails barcodeId={selectedPair.barcodeId} pair={selectedPair} />
         </div>
       ) : null}
       <div className="inspector-tabs" role="tablist" aria-label="Свойства сканера">
@@ -463,11 +561,20 @@ function ScannerInspector({ scanner, results }: { scanner: Scanner; results: Pai
                   max={Math.max(4, world.position.y + 1)}
                   step={state.translationStep}
                   value={world.position.y}
-                  onPointerDown={state.beginHistoryGroup}
-                  onPointerUp={state.endHistoryGroup}
-                  onBlur={state.endHistoryGroup}
-                  onKeyDown={state.beginHistoryGroup}
-                  onKeyUp={state.endHistoryGroup}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return
+                    event.currentTarget.setPointerCapture(event.pointerId)
+                    beginHeightChange()
+                  }}
+                  onPointerUp={endHeightChange}
+                  onPointerCancel={endHeightChange}
+                  onLostPointerCapture={endHeightChange}
+                  onBlur={endHeightChange}
+                  onKeyDown={(event) => {
+                    if (/^(Arrow(Left|Right|Up|Down)|Home|End|Page(Up|Down))$/.test(event.key))
+                      beginHeightChange()
+                  }}
+                  onKeyUp={endHeightChange}
                   onChange={(event) =>
                     update({ position: { ...world.position, y: Number(event.target.value) } })
                   }
@@ -569,7 +676,7 @@ function ScannerInspector({ scanner, results }: { scanner: Scanner; results: Pai
                 value={scanner.mountId ?? ''}
                 options={[
                   { value: '', label: 'Без привязки' },
-                  ...config.stands.map((stand) => ({ value: stand.id, label: stand.name })),
+                  ...stands.map((stand) => ({ value: stand.id, label: stand.name })),
                 ]}
                 onChange={(id) => attachScanner(scanner.id, id || null)}
               />
@@ -681,8 +788,8 @@ function ScannerInspector({ scanner, results }: { scanner: Scanner; results: Pai
             </button>
             <ScannerProfileEditor
               profile={profile}
-              usage={config.scanners.filter((item) => item.profileId === profile.id).length}
-              currency={config.currency}
+              usage={state.profileUsage}
+              currency={state.currency}
               onChange={(patch) => updateProfile(profile.id, patch)}
             />
             <button className="editor-action" onClick={() => saveModel(scanner.id)}>
@@ -692,10 +799,12 @@ function ScannerInspector({ scanner, results }: { scanner: Scanner; results: Pai
           </>
         ) : tab === 'preview' ? (
           <div className="inspector-frame">
-            {calibrated ? (
+            {state.showPreview ? (
+              <p className="helper-text">Кадр открыт в 3D-сцене.</p>
+            ) : calibrated && previewConfig && geometry ? (
               <ScannerPreview
                 scanner={calibrated}
-                config={config}
+                config={previewConfig}
                 geometry={geometry}
                 results={results}
                 embedded
@@ -757,14 +866,15 @@ function ScannerInspector({ scanner, results }: { scanner: Scanner; results: Pai
       <CriteriaFields />
     </aside>
   )
-}
-function CriteriaFields() {
-  const { config, updateCriteria } = useSceneStore()
+})
+const CriteriaFields = memo(function CriteriaFields() {
+  const criteria = useSceneStore((state) => state.config.criteria)
+  const updateCriteria = useSceneStore((state) => state.updateCriteria)
   return (
     <PanelSection title="Критерии проверки" defaultOpen={false}>
       <NumberField
         label="Максимальный угол"
-        value={config.criteria.maxAngle}
+        value={criteria.maxAngle}
         unit="°"
         min={0.1}
         max={89.9}
@@ -772,7 +882,7 @@ function CriteriaFields() {
       />
       <NumberField
         label="Минимум пикселей на модуль"
-        value={config.criteria.minPixelsPerModule}
+        value={criteria.minPixelsPerModule}
         unit="px"
         min={0.1}
         step={0.1}
@@ -784,18 +894,18 @@ function CriteriaFields() {
       </p>
       <NumberField
         label="Минимальная высота кода"
-        value={config.criteria.minPixelHeight}
+        value={criteria.minPixelHeight}
         unit="px"
         min={1}
         onChange={(minPixelHeight) => updateCriteria({ minPixelHeight })}
       />
       <NumberField
         label="Сканеров для резервирования"
-        value={config.criteria.redundancyTarget}
+        value={criteria.redundancyTarget}
         unit="шт."
         min={2}
         onChange={(value) => updateCriteria({ redundancyTarget: Math.round(value) })}
       />
     </PanelSection>
   )
-}
+})

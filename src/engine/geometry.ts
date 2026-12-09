@@ -1,4 +1,4 @@
-import type { SceneConfig, Vec3, BarcodeSide, Symbology } from '../types/config'
+import type { SceneConfig, Vec3, BarcodeSide, Symbology, Barcode } from '../types/config'
 import { add, radians, rotateY, scale } from './math'
 import { getMarking, type Marking } from './marking'
 
@@ -23,7 +23,9 @@ export type BarcodeGeometry = {
 }
 export type SceneGeometry = ReturnType<typeof buildSceneGeometry>
 
-export function buildSceneGeometry(config: SceneConfig) {
+export function buildSceneGeometry(
+  config: Pick<SceneConfig, 'forklift' | 'containers' | 'barcodes' | 'stands'>,
+) {
   const f = config.forklift
   const world = (point: Vec3) => add(rotateY(point, f.yaw), { x: f.x, y: 0, z: f.z })
   const containerBoxes: ContainerGeometry[] = config.containers.items.map((item, index) => ({
@@ -84,92 +86,10 @@ export function buildSceneGeometry(config: SceneConfig) {
       )
     }
   }
-  const barcodes: BarcodeGeometry[] = config.barcodes.map((barcode) => {
-    const box = containerBoxes.find((item) => item.id === barcode.containerId)!
-    const { x: w, y: h, z: d } = box.size
-    const sides: Record<
-      BarcodeSide,
-      { origin: Vec3; u: Vec3; v: Vec3; n: Vec3; width: number; height: number }
-    > = {
-      front: {
-        origin: { x: 0, y: 0, z: d / 2 + 0.003 },
-        u: { x: 1, y: 0, z: 0 },
-        v: { x: 0, y: 1, z: 0 },
-        n: { x: 0, y: 0, z: 1 },
-        width: w,
-        height: h,
-      },
-      back: {
-        origin: { x: 0, y: 0, z: -d / 2 - 0.003 },
-        u: { x: -1, y: 0, z: 0 },
-        v: { x: 0, y: 1, z: 0 },
-        n: { x: 0, y: 0, z: -1 },
-        width: w,
-        height: h,
-      },
-      left: {
-        origin: { x: -w / 2 - 0.003, y: 0, z: 0 },
-        u: { x: 0, y: 0, z: 1 },
-        v: { x: 0, y: 1, z: 0 },
-        n: { x: -1, y: 0, z: 0 },
-        width: d,
-        height: h,
-      },
-      right: {
-        origin: { x: w / 2 + 0.003, y: 0, z: 0 },
-        u: { x: 0, y: 0, z: -1 },
-        v: { x: 0, y: 1, z: 0 },
-        n: { x: 1, y: 0, z: 0 },
-        width: d,
-        height: h,
-      },
-      top: {
-        origin: { x: 0, y: h / 2 + 0.003, z: 0 },
-        u: { x: 1, y: 0, z: 0 },
-        v: { x: 0, y: 0, z: -1 },
-        n: { x: 0, y: 1, z: 0 },
-        width: w,
-        height: d,
-      },
-    }
-    const side = sides[barcode.side]
-    const rotation = radians(barcode.rotation)
-    const u = add(scale(side.u, Math.cos(rotation)), scale(side.v, Math.sin(rotation)))
-    const v = add(scale(side.u, -Math.sin(rotation)), scale(side.v, Math.cos(rotation)))
-    const localCenter = add(side.origin, add(scale(side.u, barcode.u), scale(side.v, barcode.v)))
-    const center = add(box.center, rotateY(localCenter, box.yaw))
-    const worldU = rotateY(u, box.yaw),
-      worldV = rotateY(v, box.yaw)
-    const corner = (x: number, y: number) =>
-      add(
-        center,
-        add(scale(worldU, (x * barcode.width) / 2), scale(worldV, (y * barcode.height) / 2)),
-      )
-    const extentU =
-      (Math.abs(Math.cos(rotation)) * barcode.width) / 2 +
-      (Math.abs(Math.sin(rotation)) * barcode.height) / 2
-    const extentV =
-      (Math.abs(Math.sin(rotation)) * barcode.width) / 2 +
-      (Math.abs(Math.cos(rotation)) * barcode.height) / 2
-    return {
-      id: barcode.id,
-      containerId: barcode.containerId,
-      center,
-      normal: rotateY(side.n, box.yaw),
-      corners: [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)],
-      width: barcode.width,
-      height: barcode.height,
-      moduleWidth: barcode.moduleWidth,
-      inverted: barcode.inverted,
-      symbology: barcode.symbology,
-      marking: getMarking(barcode),
-      enabled: barcode.enabled,
-      side: barcode.side,
-      surfaceFits:
-        Math.abs(barcode.u) + extentU + barcode.margin <= side.width / 2 + 1e-9 &&
-        Math.abs(barcode.v) + extentV + barcode.margin <= side.height / 2 + 1e-9,
-    }
-  })
+  const boxesById = new Map(containerBoxes.map((box) => [box.id, box]))
+  const barcodes = config.barcodes.map((barcode) =>
+    buildBarcodeGeometry(barcode, boxesById.get(barcode.containerId)!),
+  )
   return {
     containers: containerBoxes,
     forkliftParts: parts,
@@ -192,5 +112,131 @@ export function buildSceneGeometry(config: SceneConfig) {
       ]),
     ] as BoxObstacle[],
     barcodes,
+  }
+}
+
+function buildBarcodeGeometry(barcode: Barcode, box: ContainerGeometry): BarcodeGeometry {
+  const { x: w, y: h, z: d } = box.size
+  const sides: Record<
+    BarcodeSide,
+    { origin: Vec3; u: Vec3; v: Vec3; n: Vec3; width: number; height: number }
+  > = {
+    front: {
+      origin: { x: 0, y: 0, z: d / 2 + 0.003 },
+      u: { x: 1, y: 0, z: 0 },
+      v: { x: 0, y: 1, z: 0 },
+      n: { x: 0, y: 0, z: 1 },
+      width: w,
+      height: h,
+    },
+    back: {
+      origin: { x: 0, y: 0, z: -d / 2 - 0.003 },
+      u: { x: -1, y: 0, z: 0 },
+      v: { x: 0, y: 1, z: 0 },
+      n: { x: 0, y: 0, z: -1 },
+      width: w,
+      height: h,
+    },
+    left: {
+      origin: { x: -w / 2 - 0.003, y: 0, z: 0 },
+      u: { x: 0, y: 0, z: 1 },
+      v: { x: 0, y: 1, z: 0 },
+      n: { x: -1, y: 0, z: 0 },
+      width: d,
+      height: h,
+    },
+    right: {
+      origin: { x: w / 2 + 0.003, y: 0, z: 0 },
+      u: { x: 0, y: 0, z: -1 },
+      v: { x: 0, y: 1, z: 0 },
+      n: { x: 1, y: 0, z: 0 },
+      width: d,
+      height: h,
+    },
+    top: {
+      origin: { x: 0, y: h / 2 + 0.003, z: 0 },
+      u: { x: 1, y: 0, z: 0 },
+      v: { x: 0, y: 0, z: -1 },
+      n: { x: 0, y: 1, z: 0 },
+      width: w,
+      height: d,
+    },
+  }
+  const side = sides[barcode.side]
+  const rotation = radians(barcode.rotation)
+  const u = add(scale(side.u, Math.cos(rotation)), scale(side.v, Math.sin(rotation)))
+  const v = add(scale(side.u, -Math.sin(rotation)), scale(side.v, Math.cos(rotation)))
+  const localCenter = add(side.origin, add(scale(side.u, barcode.u), scale(side.v, barcode.v)))
+  const center = add(box.center, rotateY(localCenter, box.yaw))
+  const worldU = rotateY(u, box.yaw),
+    worldV = rotateY(v, box.yaw)
+  const corner = (x: number, y: number) =>
+    add(
+      center,
+      add(scale(worldU, (x * barcode.width) / 2), scale(worldV, (y * barcode.height) / 2)),
+    )
+  const extentU =
+    (Math.abs(Math.cos(rotation)) * barcode.width) / 2 +
+    (Math.abs(Math.sin(rotation)) * barcode.height) / 2
+  const extentV =
+    (Math.abs(Math.sin(rotation)) * barcode.width) / 2 +
+    (Math.abs(Math.cos(rotation)) * barcode.height) / 2
+  return {
+    id: barcode.id,
+    containerId: barcode.containerId,
+    center,
+    normal: rotateY(side.n, box.yaw),
+    corners: [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)],
+    width: barcode.width,
+    height: barcode.height,
+    moduleWidth: barcode.moduleWidth,
+    inverted: barcode.inverted,
+    symbology: barcode.symbology,
+    marking: getMarking(barcode),
+    enabled: barcode.enabled,
+    side: barcode.side,
+    surfaceFits:
+      Math.abs(barcode.u) + extentU + barcode.margin <= side.width / 2 + 1e-9 &&
+      Math.abs(barcode.v) + extentV + barcode.margin <= side.height / 2 + 1e-9,
+  }
+}
+
+/** Memoize geometry for immutable scene inputs. Each selector owns its own cache. */
+export function createGeometrySelector() {
+  let previous: Pick<SceneConfig, 'forklift' | 'containers' | 'barcodes' | 'stands'> | undefined
+  let geometry: SceneGeometry
+  return (config: Pick<SceneConfig, 'forklift' | 'containers' | 'barcodes' | 'stands'>) => {
+    if (
+      !previous ||
+      previous.forklift !== config.forklift ||
+      previous.containers !== config.containers ||
+      previous.stands !== config.stands
+    ) {
+      geometry = buildSceneGeometry(config)
+    } else if (previous.barcodes !== config.barcodes) {
+      const boxes = new Map(geometry.containers.map((box) => [box.id, box]))
+      const oldLabels = new Map(
+        previous.barcodes.map((barcode, index) => [
+          barcode.id,
+          { barcode, geometry: geometry.barcodes[index]! },
+        ]),
+      )
+      geometry = {
+        ...geometry,
+        barcodes: config.barcodes.map((barcode) => {
+          const old = oldLabels.get(barcode.id)
+          return old?.barcode === barcode
+            ? old.geometry
+            : buildBarcodeGeometry(barcode, boxes.get(barcode.containerId)!)
+        }),
+      }
+    }
+    previous = {
+      forklift: config.forklift,
+      containers: config.containers,
+      barcodes: config.barcodes,
+      stands: config.stands,
+    }
+    return geometry
   }
 }

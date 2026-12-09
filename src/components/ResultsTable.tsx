@@ -1,6 +1,11 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { memo, useMemo, useState, type KeyboardEvent } from 'react'
 import { Check, ChevronDown, Download, Info, Rows3, TriangleAlert } from 'lucide-react'
-import { aggregateContainerResults, STATUS_LABELS, type PairResult } from '../engine/visibility'
+import {
+  aggregateContainerResults,
+  evaluateScene,
+  STATUS_LABELS,
+  type PairResult,
+} from '../engine/visibility'
 import { useSceneStore } from '../store/sceneStore'
 import { createCsv, downloadText } from '../reports/export'
 import { CODE_NAMES, type SceneConfig } from '../types/config'
@@ -34,10 +39,11 @@ export function buildScannerContainerMatrix(config: SceneConfig, results: PairRe
     if (pairs) pairs.push(pair)
     else container.set(pair.scannerId, [pair])
   }
+  const containersWithEnabledLabels = new Set(
+    config.barcodes.filter((label) => label.enabled).map((label) => label.containerId),
+  )
   return aggregateContainerResults(config, normalized).map((container) => {
-    const hasEnabledLabels = config.barcodes.some(
-      (label) => label.containerId === container.containerId && label.enabled,
-    )
+    const hasEnabledLabels = containersWithEnabledLabels.has(container.containerId)
     const cells: MatrixCell[] = config.scanners.map((scanner) => {
       const pairs = grouped.get(container.containerId)?.get(scanner.id) ?? []
       const confirmedPairs = pairs.filter(isConfirmed)
@@ -106,9 +112,16 @@ const filterPair = (pair: PairResult, filter: string) =>
           ? pair.verdict === 'UNKNOWN'
           : true
 
-export function ResultsTable({ results }: { results: PairResult[] }) {
-  const { config, select } = useSceneStore()
-  const { selectPair, pairSelection } = useSceneStore()
+export const ResultsTable = memo(function ResultsTable({
+  config,
+  results,
+}: {
+  config: SceneConfig
+  results: PairResult[]
+}) {
+  const select = useSceneStore((state) => state.select)
+  const selectPair = useSceneStore((state) => state.selectPair)
+  const pairSelection = useSceneStore((state) => state.pairSelection)
   const [collapsed, setCollapsed] = useState(false)
   const [tab, setTab] = useState<ResultTab>('matrix')
   const [filter, setFilter] = useState('all')
@@ -234,13 +247,14 @@ export function ResultsTable({ results }: { results: PairResult[] }) {
         <button
           className="outline-button csv-button"
           aria-label="Скачать CSV"
-          onClick={() =>
+          onClick={() => {
+            const current = useSceneStore.getState().config
             downloadText(
               'scanlab-results.csv',
-              createCsv(config, results),
+              createCsv(current, evaluateScene(current)),
               'text/csv;charset=utf-8',
             )
-          }
+          }}
         >
           <Download size={13} />
           CSV всех пар
@@ -770,4 +784,4 @@ export function ResultsTable({ results }: { results: PairResult[] }) {
       </div>
     </section>
   )
-}
+})

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, memo, useEffect, useMemo, useState } from 'react'
 import {
   Barcode as BarcodeIcon,
   Box,
@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   ChevronDown,
 } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import { useSceneStore } from '../store/sceneStore'
 import { CODE_NAMES, type Selection } from '../types/config'
 import { BarcodeEditor } from './BarcodeEditor'
@@ -95,7 +96,7 @@ const TITLES: Record<Selection['kind'], string> = {
   scene: 'Параметры площадки',
 }
 
-export function LeftPanel({
+export const LeftPanel = memo(function LeftPanel({
   treeOnly = false,
   results = [],
 }: {
@@ -103,7 +104,11 @@ export function LeftPanel({
   results?: PairResult[]
 }) {
   const {
-    config,
+    containers,
+    barcodes,
+    scanners,
+    stands,
+    scannerProfiles,
     selection,
     select,
     addScanner,
@@ -115,7 +120,26 @@ export function LeftPanel({
     toggle,
     setScannerSelection,
     selectedScannerIds,
-  } = useSceneStore()
+  } = useSceneStore(
+    useShallow((state) => ({
+      containers: state.config.containers.items,
+      barcodes: state.config.barcodes,
+      scanners: state.config.scanners,
+      stands: state.config.stands,
+      scannerProfiles: state.config.scannerProfiles,
+      selection: state.selection,
+      select: state.select,
+      addScanner: state.addScanner,
+      addStand: state.addStand,
+      addContainer: state.addContainer,
+      addBarcode: state.addBarcode,
+      showGrid: state.showGrid,
+      showLabels: state.showLabels,
+      toggle: state.toggle,
+      setScannerSelection: state.setScannerSelection,
+      selectedScannerIds: state.selectedScannerIds,
+    })),
+  )
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const collapse = (key: string) =>
     setCollapsed((current) => {
@@ -134,28 +158,36 @@ export function LeftPanel({
         const owner =
           selection.kind === 'container'
             ? selection.id
-            : config.barcodes.find((item) => item.id === selection.id)?.containerId
+            : barcodes.find((item) => item.id === selection.id)?.containerId
         if (owner) next.delete(owner)
       }
       return next.size === current.size ? current : next
     })
-  }, [selection, config.barcodes])
+  }, [selection, barcodes])
   const selected = (kind: Selection['kind'], id?: string) =>
     selection.kind === kind && (id === undefined || ('id' in selection && selection.id === id))
-  const objectCount =
-    2 +
-    config.containers.items.length +
-    config.barcodes.length +
-    config.scanners.length +
-    config.stands.length
-  const labelsByContainer = new Map<string, typeof config.barcodes>()
-  for (const barcode of config.barcodes) {
-    const labels = labelsByContainer.get(barcode.containerId)
-    if (labels) labels.push(barcode)
-    else labelsByContainer.set(barcode.containerId, [barcode])
-  }
+  const objectCount = 2 + containers.length + barcodes.length + scanners.length + stands.length
+  const labelsByContainer = useMemo(() => {
+    const groups = new Map<string, typeof barcodes>()
+    for (const barcode of barcodes) {
+      const labels = groups.get(barcode.containerId)
+      if (labels) labels.push(barcode)
+      else groups.set(barcode.containerId, [barcode])
+    }
+    return groups
+  }, [barcodes])
+  const coverageByScanner = useMemo(() => {
+    const groups = new Map<string, Set<string>>()
+    for (const pair of results) {
+      if (!pair.eligible) continue
+      const covered = groups.get(pair.scannerId)
+      if (covered) covered.add(pair.containerId)
+      else groups.set(pair.scannerId, new Set([pair.containerId]))
+    }
+    return groups
+  }, [results])
   const scannerCountsByStand = new Map<string, number>()
-  for (const scanner of config.scanners) {
+  for (const scanner of scanners) {
     if (scanner.mountId)
       scannerCountsByStand.set(
         scanner.mountId,
@@ -190,10 +222,10 @@ export function LeftPanel({
             type="button"
             className="add-object"
             onClick={() => addBarcode()}
-            disabled={!config.containers.items.length}
+            disabled={!containers.length}
             aria-label="Добавить этикетку"
             title={
-              config.containers.items.length
+              containers.length
                 ? 'На выбранный контейнер или контейнер выбранной этикетки'
                 : 'Сначала добавьте контейнер'
             }
@@ -240,7 +272,7 @@ export function LeftPanel({
         >
           <Box size={16} aria-hidden="true" />
           <span>Контейнеры</span>
-          <span className="tree-meta">{config.containers.items.length}</span>
+          <span className="tree-meta">{containers.length}</span>
         </button>
         <button
           className="tree-collapse"
@@ -259,7 +291,7 @@ export function LeftPanel({
             <Layers3 size={14} />
             <span>Общий шаблон</span>
           </button>
-          {config.containers.items.map((item) => {
+          {containers.map((item) => {
             const labels = labelsByContainer.get(item.id) ?? []
             return (
               <Fragment key={item.id}>
@@ -324,7 +356,7 @@ export function LeftPanel({
               </Fragment>
             )
           })}
-          {!config.containers.items.length ? (
+          {!containers.length ? (
             <p className="tree-empty">Добавьте контейнер, затем разместите на нём этикетки.</p>
           ) : null}
         </div>
@@ -336,11 +368,11 @@ export function LeftPanel({
         >
           <ScanLine size={16} aria-hidden="true" />
           <span>Сканеры</span>
-          <span className="tree-meta">{config.scanners.length}</span>
+          <span className="tree-meta">{scanners.length}</span>
           <ChevronDown size={12} />
         </button>
         <div className="tree-children scanner-tree" hidden={collapsed.has('scanners')}>
-          {config.scanners.map((scanner) => (
+          {scanners.map((scanner) => (
             <div className="scanner-tree-entry" key={scanner.id}>
               <input
                 type="checkbox"
@@ -364,19 +396,19 @@ export function LeftPanel({
                   {scanner.name}
                   <small>
                     {scanner.id} ·{' '}
-                    {config.scannerProfiles.find((profile) => profile.id === scanner.profileId)
-                      ?.name ?? scanner.model}
+                    {scannerProfiles.find((profile) => profile.id === scanner.profileId)?.name ??
+                      scanner.model}
                   </small>
                 </span>
                 <span className="tree-meta" title={scanner.model}>
                   {scanner.enabled
-                    ? `${new Set(results.filter((pair) => pair.scannerId === scanner.id && pair.eligible).map((pair) => pair.containerId)).size}/${config.containers.items.length}`
+                    ? `${coverageByScanner.get(scanner.id)?.size ?? 0}/${containers.length}`
                     : 'выкл.'}
                 </span>
               </button>
             </div>
           ))}
-          {!config.scanners.length ? <p className="tree-empty">Сканеров пока нет.</p> : null}
+          {!scanners.length ? <p className="tree-empty">Сканеров пока нет.</p> : null}
         </div>
         <button
           type="button"
@@ -386,11 +418,11 @@ export function LeftPanel({
         >
           <MoveVertical size={16} aria-hidden="true" />
           <span>Стойки</span>
-          <span className="tree-meta">{config.stands.length}</span>
+          <span className="tree-meta">{stands.length}</span>
           <ChevronDown size={12} />
         </button>
         <div className="tree-children stand-tree" hidden={collapsed.has('stands')}>
-          {config.stands.map((stand) => (
+          {stands.map((stand) => (
             <button
               type="button"
               key={stand.id}
@@ -409,7 +441,7 @@ export function LeftPanel({
               </span>
             </button>
           ))}
-          {!config.stands.length ? <p className="tree-empty">Стоек пока нет.</p> : null}
+          {!stands.length ? <p className="tree-empty">Стоек пока нет.</p> : null}
         </div>
         <button
           type="button"
@@ -466,4 +498,4 @@ export function LeftPanel({
       </div>
     </aside>
   )
-}
+})

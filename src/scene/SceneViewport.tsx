@@ -1,5 +1,15 @@
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import {
+  Component,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { Canvas, useFrame, useThree, type GLProps } from '@react-three/fiber'
+import { useShallow } from 'zustand/react/shallow'
 import {
   Line,
   GizmoHelper,
@@ -9,7 +19,13 @@ import {
   PerspectiveCamera,
   TransformControls,
 } from '@react-three/drei'
-import { Euler, Group, PerspectiveCamera as ThreePerspectiveCamera } from 'three'
+import {
+  Euler,
+  Group,
+  PerspectiveCamera as ThreePerspectiveCamera,
+  WebGLRenderer,
+  type WebGLRendererParameters,
+} from 'three'
 import {
   ArrowDownToLine,
   Box,
@@ -28,7 +44,7 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react'
-import { buildSceneGeometry, type SceneGeometry } from '../engine/geometry'
+import { createGeometrySelector, type SceneGeometry } from '../engine/geometry'
 import { radians, tuple } from '../engine/math'
 import { summarize, type PairResult } from '../engine/visibility'
 import {
@@ -40,7 +56,7 @@ import {
 } from '../engine/coverageAnalysis'
 import './analysis.css'
 import { calibrateScanner } from '../engine/calibration'
-import { resolveScanners } from '../engine/mounts'
+import { resolveScanner } from '../engine/mounts'
 import { useSceneStore } from '../store/sceneStore'
 import type { CameraView, SceneConfig, Scanner, Stand, CalibratedScanner } from '../types/config'
 import { IconButton } from '../components/ui'
@@ -63,25 +79,107 @@ export const captureScene = () => {
   }
 }
 
-class SceneErrorBoundary extends Component<{ children: ReactNode }, { error: boolean }> {
-  state = { error: false }
-  static getDerivedStateFromError() {
-    return { error: true }
+class SceneErrorBoundary extends Component<
+  { children: ReactNode; onRetry?: () => void },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null }
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+  componentDidCatch(error: Error) {
+    console.error('Ошибка 3D-сцены:', error)
   }
   render() {
     return this.state.error ? (
       <div className="scene-error">
         <TriangleAlert size={32} />
-        <h3>WebGL недоступен</h3>
+        <h3>Не удалось отобразить 3D-сцену</h3>
         <p>
-          Включите аппаратное ускорение в браузере и перезагрузите страницу. Параметры и таблица
-          расчётов доступны.
+          Проверьте поддержку WebGL и аппаратное ускорение браузера. Параметры и таблица расчётов
+          доступны.
         </p>
+        <p>{this.state.error.message}</p>
+        {this.props.onRetry ? (
+          <button type="button" onClick={this.props.onRetry}>
+            Повторить запуск
+          </button>
+        ) : null}
       </div>
     ) : (
       this.props.children
     )
   }
+}
+
+type Quality = 'auto' | 'low' | 'medium' | 'high'
+type RenderQuality = Exclude<Quality, 'auto'>
+type RendererFactory = Extract<GLProps, (...args: never[]) => unknown>
+
+function useRendererFactory(onFailure: () => void): RendererFactory {
+  return useCallback(
+    (props: Parameters<RendererFactory>[0]) => {
+      try {
+        return new WebGLRenderer(props as WebGLRendererParameters)
+      } catch (error) {
+        queueMicrotask(onFailure)
+        throw error
+      }
+    },
+    [onFailure],
+  )
+}
+
+function ContextMonitor({ onLost, onRestored }: { onLost: () => void; onRestored: () => void }) {
+  const { gl, invalidate } = useThree()
+  useEffect(() => {
+    const canvas = gl.domElement
+    const lost = (event: Event) => {
+      event.preventDefault()
+      onLost()
+    }
+    const restored = () => {
+      onRestored()
+      invalidate()
+    }
+    canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', restored)
+    return () => {
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
+    }
+  }, [gl, invalidate, onLost, onRestored])
+  return null
+}
+
+function AdaptiveQuality({
+  enabled,
+  onChange,
+}: {
+  enabled: boolean
+  onChange: (quality: RenderQuality) => void
+}) {
+  const sample = useRef({ count: 0, slow: 0, fast: 0, level: 1 })
+  useFrame((_, delta) => {
+    if (!enabled || delta > 0.25 || delta <= 0) return
+    const current = sample.current
+    current.count++
+    if (delta > 1 / 35) current.slow++
+    if (delta < 1 / 50) current.fast++
+    if (current.count < 90) return
+    const next =
+      current.slow > 45
+        ? Math.max(0, current.level - 1)
+        : current.fast > 75
+          ? Math.min(2, current.level + 1)
+          : current.level
+    current.count = current.slow = current.fast = 0
+    if (next !== current.level) {
+      current.level = next
+      onChange((['low', 'medium', 'high'] as const)[next]!)
+    }
+  })
+  return null
 }
 
 function Runtime({ ready }: { ready: () => void }) {
@@ -188,25 +286,50 @@ function CameraRig({
   )
 }
 
-function ScannerNode({ scanner }: { scanner: Scanner }) {
+const ScannerNode = memo(function ScannerNode({ scanner }: { scanner: Scanner }) {
   const {
-    selection,
+    active,
+    selected,
     select,
     setScannerSelection,
     updateScanner,
     transformMode,
     showLabels,
-    selectedScannerIds,
     snapEnabled,
     translationStep,
     rotationStep,
     beginHistoryGroup,
     endHistoryGroup,
-  } = useSceneStore()
-  const active = selection.kind === 'scanner' && selection.id === scanner.id
-  const selected = active || selectedScannerIds.includes(scanner.id)
+  } = useSceneStore(
+    useShallow((state) => ({
+      active: state.selection.kind === 'scanner' && state.selection.id === scanner.id,
+      selected:
+        (state.selection.kind === 'scanner' && state.selection.id === scanner.id) ||
+        state.selectedScannerIds.includes(scanner.id),
+      select: state.select,
+      setScannerSelection: state.setScannerSelection,
+      updateScanner: state.updateScanner,
+      transformMode: state.transformMode,
+      showLabels: state.showLabels,
+      snapEnabled: state.snapEnabled,
+      translationStep: state.translationStep,
+      rotationStep: state.rotationStep,
+      beginHistoryGroup: state.beginHistoryGroup,
+      endHistoryGroup: state.endHistoryGroup,
+    })),
+  )
   const group = useRef<Group>(null!)
   const dragging = useRef(false)
+  useEffect(
+    () => () => {
+      if (dragging.current) {
+        dragging.current = false
+        useSceneStore.getState().endHistoryGroup()
+        useSceneStore.getState().setTransformDragging(false)
+      }
+    },
+    [active, transformMode],
+  )
   const commit = () => {
     if (!group.current || !dragging.current) return
     const object = group.current
@@ -241,6 +364,7 @@ function ScannerNode({ scanner }: { scanner: Scanner }) {
           rotationSnap={snapEnabled ? radians(rotationStep) : null}
           onMouseDown={() => {
             dragging.current = true
+            useSceneStore.getState().setTransformDragging(true)
             beginHistoryGroup()
           }}
           onObjectChange={commit}
@@ -248,6 +372,7 @@ function ScannerNode({ scanner }: { scanner: Scanner }) {
             commit()
             dragging.current = false
             endHistoryGroup()
+            useSceneStore.getState().setTransformDragging(false)
           }}
         />
       ) : null}
@@ -263,90 +388,126 @@ function ScannerNode({ scanner }: { scanner: Scanner }) {
       ) : null}
     </>
   )
-}
-function StandNode({ stand, scanners }: { stand: Stand; scanners: Scanner[] }) {
-  const {
-    selection,
-    select,
-    updateStand,
-    showLabels,
-    transformMode,
-    beginHistoryGroup,
-    endHistoryGroup,
-    snapEnabled,
-    translationStep,
-    rotationStep,
-  } = useSceneStore()
-  const selected = selection.kind === 'stand' && selection.id === stand.id
-  const group = useRef<Group>(null!)
-  const dragging = useRef(false)
-  const commit = () => {
-    if (!group.current || !dragging.current) return
-    updateStand(stand.id, {
-      position: {
-        x: group.current.position.x,
-        y: group.current.position.y,
-        z: group.current.position.z,
+})
+const StandNode = memo(
+  function StandNode({ stand, scanners }: { stand: Stand; scanners: Scanner[] }) {
+    const {
+      selected,
+      select,
+      updateStand,
+      showLabels,
+      transformMode,
+      beginHistoryGroup,
+      endHistoryGroup,
+      snapEnabled,
+      translationStep,
+      rotationStep,
+    } = useSceneStore(
+      useShallow((state) => ({
+        selected: state.selection.kind === 'stand' && state.selection.id === stand.id,
+        select: state.select,
+        updateStand: state.updateStand,
+        showLabels: state.showLabels,
+        transformMode: state.transformMode,
+        beginHistoryGroup: state.beginHistoryGroup,
+        endHistoryGroup: state.endHistoryGroup,
+        snapEnabled: state.snapEnabled,
+        translationStep: state.translationStep,
+        rotationStep: state.rotationStep,
+      })),
+    )
+    const group = useRef<Group>(null!)
+    const dragging = useRef(false)
+    useEffect(
+      () => () => {
+        if (dragging.current) {
+          dragging.current = false
+          useSceneStore.getState().endHistoryGroup()
+          useSceneStore.getState().setTransformDragging(false)
+        }
       },
-      yaw: (group.current.rotation.y * 180) / Math.PI,
-    })
-  }
-  return (
-    <>
-      <group
-        ref={group}
-        position={tuple(stand.position)}
-        rotation={[0, radians(stand.yaw), 0]}
-        onClick={(event) => {
-          event.stopPropagation()
-          select({ kind: 'stand', id: stand.id })
-        }}
-      >
-        <mesh position={[0, stand.height / 2, 0]} castShadow>
-          <cylinderGeometry args={[0.022, 0.025, stand.height, 12]} />
-          <meshStandardMaterial
-            color={selected ? '#7091c8' : '#81909f'}
-            metalness={0.55}
-            roughness={0.5}
+      [selected, transformMode],
+    )
+    const commit = () => {
+      if (!group.current || !dragging.current) return
+      updateStand(stand.id, {
+        position: {
+          x: group.current.position.x,
+          y: group.current.position.y,
+          z: group.current.position.z,
+        },
+        yaw: (group.current.rotation.y * 180) / Math.PI,
+      })
+    }
+    return (
+      <>
+        <group
+          ref={group}
+          position={tuple(stand.position)}
+          rotation={[0, radians(stand.yaw), 0]}
+          onClick={(event) => {
+            event.stopPropagation()
+            select({ kind: 'stand', id: stand.id })
+          }}
+        >
+          <mesh position={[0, stand.height / 2, 0]} castShadow>
+            <cylinderGeometry args={[0.022, 0.025, stand.height, 12]} />
+            <meshStandardMaterial
+              color={selected ? '#7091c8' : '#81909f'}
+              metalness={0.55}
+              roughness={0.5}
+            />
+          </mesh>
+          <mesh position={[0, 0.025, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.31, 0.05, 0.31]} />
+            <meshStandardMaterial color="#788697" roughness={0.6} metalness={0.3} />
+          </mesh>
+          {showLabels && selected ? (
+            <SceneLabel id={stand.id} position={[0, stand.height / 2, 0.1]} />
+          ) : null}
+        </group>
+        {scanners
+          .filter((scanner) => scanner.mountId === stand.id)
+          .map((scanner) => (
+            <MountArm key={scanner.id} stand={stand} position={scanner.position} />
+          ))}
+        {selected && transformMode !== 'inspect' ? (
+          <TransformControls
+            object={group}
+            mode={transformMode}
+            showX={transformMode !== 'rotate'}
+            showZ={transformMode !== 'rotate'}
+            size={0.75}
+            translationSnap={snapEnabled ? translationStep : null}
+            rotationSnap={snapEnabled ? radians(rotationStep) : null}
+            onMouseDown={() => {
+              dragging.current = true
+              useSceneStore.getState().setTransformDragging(true)
+              beginHistoryGroup()
+            }}
+            onObjectChange={commit}
+            onMouseUp={() => {
+              commit()
+              dragging.current = false
+              endHistoryGroup()
+              useSceneStore.getState().setTransformDragging(false)
+            }}
           />
-        </mesh>
-        <mesh position={[0, 0.025, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.31, 0.05, 0.31]} />
-          <meshStandardMaterial color="#788697" roughness={0.6} metalness={0.3} />
-        </mesh>
-        {showLabels && selected ? (
-          <SceneLabel id={stand.id} position={[0, stand.height / 2, 0.1]} />
         ) : null}
-      </group>
-      {scanners
-        .filter((scanner) => scanner.mountId === stand.id)
-        .map((scanner) => (
-          <MountArm key={scanner.id} stand={stand} position={scanner.position} />
-        ))}
-      {selected && transformMode !== 'inspect' ? (
-        <TransformControls
-          object={group}
-          mode={transformMode}
-          showX={transformMode !== 'rotate'}
-          showZ={transformMode !== 'rotate'}
-          size={0.75}
-          translationSnap={snapEnabled ? translationStep : null}
-          rotationSnap={snapEnabled ? radians(rotationStep) : null}
-          onMouseDown={() => {
-            dragging.current = true
-            beginHistoryGroup()
-          }}
-          onObjectChange={commit}
-          onMouseUp={() => {
-            commit()
-            dragging.current = false
-            endHistoryGroup()
-          }}
-        />
-      ) : null}
-    </>
-  )
-}
+      </>
+    )
+  },
+  (previous, next) =>
+    previous.stand === next.stand &&
+    previous.scanners.filter((scanner) => scanner.mountId === previous.stand.id).length ===
+      next.scanners.filter((scanner) => scanner.mountId === next.stand.id).length &&
+    previous.scanners
+      .filter((scanner) => scanner.mountId === previous.stand.id)
+      .every(
+        (scanner, index) =>
+          scanner === next.scanners.filter((item) => item.mountId === next.stand.id)[index],
+      ),
+)
 function MountArm({ stand, position }: { stand: Stand; position: Scanner['position'] }) {
   return (
     <Line
@@ -379,6 +540,17 @@ function PreviewCamera({ scanner }: { scanner: CalibratedScanner }) {
   return null
 }
 
+const ScannerFrustum = memo(function ScannerFrustum({
+  scanner,
+  selected,
+}: {
+  scanner: Scanner
+  selected: boolean
+}) {
+  const calibrated = useMemo(() => calibrateScanner(scanner), [scanner])
+  return calibrated ? <FrustumMesh scanner={calibrated} selected={selected} /> : null
+})
+
 export function ScannerPreview({
   scanner,
   config,
@@ -392,6 +564,12 @@ export function ScannerPreview({
   results: PairResult[]
   embedded?: boolean
 }) {
+  const [contextLost, setContextLost] = useState(false)
+  const [initFailed, setInitFailed] = useState(false)
+  const rendererFailed = useCallback(() => setInitFailed(true), [])
+  const createRenderer = useRendererFactory(rendererFailed)
+  const onContextLost = useCallback(() => setContextLost(true), [])
+  const onContextRestored = useCallback(() => setContextLost(false), [])
   const ownResults = results.filter((result) => result.scannerId === scanner.id)
   const [selectedTarget, setSelectedTarget] = useState<{
     scannerId: string
@@ -430,18 +608,32 @@ export function ScannerPreview({
           width: `min(100%, ${(30 * scanner.resolutionWidth) / scanner.resolutionHeight}vh)`,
         }}
       >
-        <Canvas
-          dpr={1}
-          frameloop="demand"
-          camera={{ near: 0.035, far: 50 }}
-          gl={{ antialias: true }}
-        >
-          <color attach="background" args={['#e3e7ed']} />
-          <SceneLighting />
-          <Ground config={config} grid={false} />
-          <SceneObjects config={config} geometry={geometry} scannerView />
-          <PreviewCamera scanner={scanner} />
-        </Canvas>
+        {initFailed ? (
+          <div className="scene-context-error" role="alert">
+            WebGL недоступен. Проверьте аппаратное ускорение браузера.
+          </div>
+        ) : (
+          <SceneErrorBoundary>
+            <Canvas
+              dpr={1}
+              frameloop="demand"
+              camera={{ near: 0.035, far: 50 }}
+              gl={createRenderer}
+            >
+              <color attach="background" args={['#e3e7ed']} />
+              <SceneLighting />
+              <Ground config={config} grid={false} />
+              <SceneObjects config={config} geometry={geometry} scannerView />
+              <PreviewCamera scanner={scanner} />
+              <ContextMonitor onLost={onContextLost} onRestored={onContextRestored} />
+            </Canvas>
+          </SceneErrorBoundary>
+        )}
+        {contextLost ? (
+          <div className="scene-context-error" role="alert">
+            Контекст WebGL потерян. Ожидается восстановление.
+          </div>
+        ) : null}
         <svg
           className="preview-frames"
           viewBox={`0 0 ${scanner.resolutionWidth} ${scanner.resolutionHeight}`}
@@ -615,14 +807,73 @@ export function SceneViewport({
     frustumMode,
     setFrustumMode,
     pairSelection,
-  } = useSceneStore()
+  } = useSceneStore(
+    useShallow((state) => ({
+      selection: state.selection,
+      select: state.select,
+      view: state.view,
+      setView: state.setView,
+      showGrid: state.showGrid,
+      showFrustums: state.showFrustums,
+      showLabels: state.showLabels,
+      showPreview: state.showPreview,
+      toggle: state.toggle,
+      transformMode: state.transformMode,
+      setTransformMode: state.setTransformMode,
+      frustumMode: state.frustumMode,
+      setFrustumMode: state.setFrustumMode,
+      pairSelection: state.pairSelection,
+    })),
+  )
   const [reset, setReset] = useState(0)
   const [ready, setReady] = useState(false)
+  const [contextLost, setContextLost] = useState(false)
+  const [initFailed, setInitFailed] = useState(false)
+  const rendererFailed = useCallback(() => {
+    setReady(false)
+    setInitFailed(true)
+  }, [])
+  const createRenderer = useRendererFactory(rendererFailed)
+  const onContextLost = useCallback(() => {
+    setReady(false)
+    setContextLost(true)
+  }, [])
+  const onContextRestored = useCallback(() => {
+    setContextLost(false)
+    setReady(true)
+  }, [])
+  const [canvasGeneration, setCanvasGeneration] = useState(0)
+  const [quality, setQuality] = useState<Quality>('auto')
+  const [automaticQuality, setAutomaticQuality] = useState<RenderQuality>('medium')
+  const renderQuality = quality === 'auto' ? automaticQuality : quality
+  const pixelRatio = { low: 0.75, medium: 1, high: 1.5 }[renderQuality]
   const [showLines, setShowLines] = useState(true)
   const [hoveredBarcode, setHoveredBarcode] = useState<string | null>(null)
   const viewport = useRef<HTMLDivElement>(null)
-  const geometry = useMemo(() => buildSceneGeometry(config), [config])
-  const scanners = useMemo(() => resolveScanners(config), [config])
+  const selectGeometry = useMemo(createGeometrySelector, [])
+  const geometry = selectGeometry(config)
+  const resolvedCache = useRef(
+    new Map<string, { scanner: Scanner; stand: Stand | undefined; resolved: Scanner }>(),
+  )
+  const scanners = useMemo(() => {
+    const cache = resolvedCache.current
+    const next = new Map<
+      string,
+      { scanner: Scanner; stand: Stand | undefined; resolved: Scanner }
+    >()
+    const resolved = config.scanners.map((scanner) => {
+      const stand = config.stands.find((item) => item.id === scanner.mountId)
+      const previous = cache.get(scanner.id)
+      const item =
+        previous && previous.scanner === scanner && previous.stand === stand
+          ? previous
+          : { scanner, stand, resolved: resolveScanner(scanner, config.stands) }
+      next.set(scanner.id, item)
+      return item.resolved
+    })
+    resolvedCache.current = next
+    return resolved
+  }, [config.scanners, config.stands])
   const scanner = scanners.find((item) => item.id === analysisScannerId)
   const previewScanner = scanners.find((item) => item.id === previewScannerId)
   const scannerResults = useMemo(
@@ -726,6 +977,19 @@ export function SceneViewport({
             <option value="selected">Покрытие выбранного сканера</option>
           </select>
         </label>
+        <label className="analysis-mode">
+          Качество:{' '}
+          <select
+            aria-label="Качество визуализации"
+            value={quality}
+            onChange={(event) => setQuality(event.target.value as Quality)}
+          >
+            <option value="auto">Автоматическое</option>
+            <option value="low">Низкое</option>
+            <option value="medium">Среднее</option>
+            <option value="high">Высокое</option>
+          </select>
+        </label>
         <label className="analysis-lines">
           <input
             type="checkbox"
@@ -745,95 +1009,134 @@ export function SceneViewport({
         </button>
       </div>
       <div className="scene-canvas">
-        <SceneErrorBoundary>
-          <Canvas
-            shadows
-            frameloop="demand"
-            dpr={[1, 1.75]}
-            gl={{ antialias: true, preserveDrawingBuffer: true }}
-            camera={{ position: [5.4, 4.1, 6.6], fov: 41 }}
+        {!initFailed ? (
+          <SceneErrorBoundary
+            key={canvasGeneration}
+            onRetry={() => {
+              setReady(false)
+              setCanvasGeneration((value) => value + 1)
+            }}
           >
-            <color attach="background" args={['#eff2f7']} />
-            <fog attach="fog" args={['#eff2f7', 14, 30]} />
-            <SceneLighting />
-            <Ground config={config} grid={showGrid} />
-            <SceneObjects
-              config={config}
-              geometry={geometry}
-              bestByBarcode={analysis.bestByBarcode}
-              onBarcodeHover={setHoveredBarcode}
-              selection={
-                pairSelection ? { kind: 'barcode', id: pairSelection.barcodeId } : selection
-              }
-              labels={showLabels}
-              onSelect={select}
-            />
-            {showLines && scanner
-              ? geometry.barcodes.map((barcode) => {
-                  const pair = scannerResults.get(barcode.id)
-                  if (!pair) return null
-                  const status = pairVisualStatus(pair)
-                  if (status === 'unavailable') return null
-                  const style = COVERAGE_STYLES[status]
-                  return (
-                    <group key={barcode.id}>
-                      <Line
-                        points={[tuple(scanner.position), tuple(barcode.center)]}
-                        color={status === 'outside' ? '#e26762' : style.color}
-                        lineWidth={1.5}
-                        dashed={status === 'fail' || status === 'outside'}
-                        dashSize={0.07}
-                        gapSize={0.045}
-                        raycast={() => null}
-                      />
-                      <SceneAnalysisLabel
-                        title={`${style.icon} ${barcode.containerId.length > 14 ? `${barcode.containerId.slice(0, 13)}…` : barcode.containerId}`}
-                        subtitle={`${(pair.distance * 1000).toFixed(0)} мм${pair.projectedCorners.length === 4 ? ` · ${pair.pixelsPerModule.toFixed(2)} PPM` : ''}`}
-                        color={style.color}
-                        position={[barcode.center.x, barcode.center.y + 0.22, barcode.center.z]}
-                        onClick={() => select({ kind: 'barcode', id: barcode.id })}
-                      />
-                    </group>
-                  )
-                })
-              : null}
-            {config.stands.map((stand) => (
-              <StandNode key={stand.id} stand={stand} scanners={scanners} />
-            ))}
-            {scanners.map((scanner) => (
-              <ScannerNode key={scanner.id} scanner={scanner} />
-            ))}
-            {showFrustums
-              ? scanners
-                  .filter(
-                    (scanner) =>
-                      scanner.showFrustum &&
-                      (frustumMode !== 'selected' ||
-                        (selection.kind === 'scanner' && selection.id === scanner.id)),
-                  )
-                  .map((scanner) => {
-                    const calibrated = calibrateScanner(scanner)
-                    return calibrated ? (
-                      <FrustumMesh
+            <Canvas
+              key={canvasGeneration}
+              shadows={renderQuality === 'high'}
+              frameloop="demand"
+              dpr={Math.min(window.devicePixelRatio || 1, pixelRatio)}
+              gl={createRenderer}
+              camera={{ position: [5.4, 4.1, 6.6], fov: 41 }}
+            >
+              <color attach="background" args={['#eff2f7']} />
+              <fog attach="fog" args={['#eff2f7', 14, 30]} />
+              <SceneLighting shadows={renderQuality === 'high'} />
+              <Ground config={config} grid={showGrid} />
+              <SceneObjects
+                config={config}
+                geometry={geometry}
+                bestByBarcode={analysis.bestByBarcode}
+                onBarcodeHover={setHoveredBarcode}
+                selection={
+                  pairSelection ? { kind: 'barcode', id: pairSelection.barcodeId } : selection
+                }
+                labels={showLabels}
+                onSelect={select}
+              />
+              {showLines && scanner
+                ? geometry.barcodes.map((barcode) => {
+                    const pair = scannerResults.get(barcode.id)
+                    if (!pair) return null
+                    const status = pairVisualStatus(pair)
+                    if (status === 'unavailable') return null
+                    const style = COVERAGE_STYLES[status]
+                    return (
+                      <group key={barcode.id}>
+                        <Line
+                          points={[tuple(scanner.position), tuple(barcode.center)]}
+                          color={status === 'outside' ? '#e26762' : style.color}
+                          lineWidth={1.5}
+                          dashed={status === 'fail' || status === 'outside'}
+                          dashSize={0.07}
+                          gapSize={0.045}
+                          raycast={() => null}
+                        />
+                        <SceneAnalysisLabel
+                          title={`${style.icon} ${barcode.containerId.length > 14 ? `${barcode.containerId.slice(0, 13)}…` : barcode.containerId}`}
+                          subtitle={`${(pair.distance * 1000).toFixed(0)} мм${pair.projectedCorners.length === 4 ? ` · ${pair.pixelsPerModule.toFixed(2)} PPM` : ''}`}
+                          color={style.color}
+                          position={[barcode.center.x, barcode.center.y + 0.22, barcode.center.z]}
+                          onClick={() => select({ kind: 'barcode', id: barcode.id })}
+                        />
+                      </group>
+                    )
+                  })
+                : null}
+              {config.stands.map((stand) => (
+                <StandNode key={stand.id} stand={stand} scanners={scanners} />
+              ))}
+              {scanners.map((scanner) => (
+                <ScannerNode key={scanner.id} scanner={scanner} />
+              ))}
+              {showFrustums
+                ? scanners
+                    .filter(
+                      (scanner) =>
+                        scanner.showFrustum &&
+                        (frustumMode !== 'selected' ||
+                          (selection.kind === 'scanner' && selection.id === scanner.id)),
+                    )
+                    .map((scanner) => (
+                      <ScannerFrustum
                         key={scanner.id}
-                        scanner={calibrated}
+                        scanner={scanner}
                         selected={selection.kind === 'scanner' && selection.id === scanner.id}
                       />
-                    ) : null
-                  })
-              : null}
-            <CameraRig
-              key={`${view}-${reset}`}
-              view={view}
-              geometry={geometry}
-              scanners={scanners}
-            />
-            <GizmoHelper alignment="bottom-left" margin={[48, 48]}>
-              <GizmoViewport axisColors={['#ce797a', '#74a788', '#648bd2']} labelColor="#fff" />
-            </GizmoHelper>
-            <Runtime ready={() => setReady(true)} />
-          </Canvas>
-        </SceneErrorBoundary>
+                    ))
+                : null}
+              <CameraRig
+                key={`${view}-${reset}`}
+                view={view}
+                geometry={geometry}
+                scanners={scanners}
+              />
+              <GizmoHelper alignment="bottom-left" margin={[48, 48]}>
+                <GizmoViewport axisColors={['#ce797a', '#74a788', '#648bd2']} labelColor="#fff" />
+              </GizmoHelper>
+              <Runtime ready={() => setReady(true)} />
+              <ContextMonitor onLost={onContextLost} onRestored={onContextRestored} />
+              <AdaptiveQuality enabled={quality === 'auto'} onChange={setAutomaticQuality} />
+            </Canvas>
+          </SceneErrorBoundary>
+        ) : (
+          <div className="scene-context-error" role="alert">
+            <strong>WebGL недоступен. Проверьте аппаратное ускорение браузера.</strong>
+            <span>Параметры и результаты расчёта доступны.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setInitFailed(false)
+                setCanvasGeneration((value) => value + 1)
+              }}
+            >
+              Повторить запуск
+            </button>
+          </div>
+        )}
+        {contextLost ? (
+          <div className="scene-context-error" role="alert">
+            <strong>Контекст WebGL потерян</strong>
+            <span>
+              Ожидается восстановление браузером. Параметры и результаты расчёта сохранены.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setContextLost(false)
+                setCanvasGeneration((value) => value + 1)
+              }}
+            >
+              Перезапустить 3D-сцену
+            </button>
+          </div>
+        ) : null}
       </div>
       {hoveredBarcode ? (
         <div className="analysis-tooltip" role="status">
@@ -858,7 +1161,11 @@ export function SceneViewport({
       <div className="scene-topline">
         <span className="scene-live-badge" data-testid={ready ? 'scene-ready' : undefined}>
           <span className="live-dot" />
-          {ready ? '3D-сцена' : 'Загрузка сцены'}
+          {ready
+            ? '3D-сцена'
+            : initFailed || contextLost
+              ? '3D-сцена недоступна'
+              : 'Загрузка сцены'}
         </span>
         <span className="scene-coordinate">
           X / Y / Z <span>·</span> мм

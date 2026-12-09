@@ -1,6 +1,13 @@
-import { useEffect, useMemo } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Grid, Line, RoundedBox } from '@react-three/drei'
-import { BufferGeometry, Float32BufferAttribute, DoubleSide } from 'three'
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  DoubleSide,
+  Color,
+  InstancedMesh,
+  Object3D,
+} from 'three'
 import type { SceneConfig, Scanner, Selection, Barcode, CalibratedScanner } from '../types/config'
 import type { BarcodeGeometry, SceneGeometry } from '../engine/geometry'
 import type { PairResult } from '../engine/visibility'
@@ -25,7 +32,11 @@ type ObjectProps = {
   onBarcodeHover?: (id: string | null) => void
 }
 
-export function SceneLighting() {
+export const SceneLighting = memo(function SceneLighting({
+  shadows = false,
+}: {
+  shadows?: boolean
+}) {
   return (
     <>
       <ambientLight intensity={1.35} />
@@ -33,8 +44,8 @@ export function SceneLighting() {
       <directionalLight
         position={[4, 8, 4]}
         intensity={2.2}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
+        castShadow={shadows}
+        shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-7}
         shadow-camera-right={7}
         shadow-camera-top={7}
@@ -44,83 +55,86 @@ export function SceneLighting() {
       <directionalLight position={[-5, 4, -2]} intensity={0.75} />
     </>
   )
-}
+})
 
-export function Ground({ config, grid }: { config: SceneConfig; grid: boolean }) {
-  const texture = useMemo(floorTexture, [])
-  useEffect(() => () => texture.dispose(), [texture])
-  const w = config.scene.stopWidth / 2,
-    d = config.scene.stopDepth / 2
-  const centerZ = -0.75
-  return (
-    <>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow position={[0, -0.012, 0]}>
-        <planeGeometry args={[config.scene.floorSize, config.scene.floorSize]} />
-        <meshStandardMaterial color="#e9edf3" roughness={1} />
-      </mesh>
-      {grid ? (
-        <Grid
-          position={[0, -0.003, 0]}
-          args={[config.scene.floorSize, config.scene.floorSize]}
-          cellSize={0.5}
-          sectionSize={1}
-          cellThickness={0.45}
-          sectionThickness={0.65}
-          cellColor="#b8c5d6"
-          sectionColor="#afbdd0"
-          fadeDistance={16}
-          fadeStrength={1.2}
+export const Ground = memo(
+  function Ground({ config, grid }: { config: SceneConfig; grid: boolean }) {
+    const texture = useMemo(floorTexture, [])
+    useEffect(() => () => texture.dispose(), [texture])
+    const w = config.scene.stopWidth / 2,
+      d = config.scene.stopDepth / 2
+    const centerZ = -0.75
+    return (
+      <>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow position={[0, -0.012, 0]}>
+          <planeGeometry args={[config.scene.floorSize, config.scene.floorSize]} />
+          <meshStandardMaterial color="#e9edf3" roughness={1} />
+        </mesh>
+        {grid ? (
+          <Grid
+            position={[0, -0.003, 0]}
+            args={[config.scene.floorSize, config.scene.floorSize]}
+            cellSize={0.5}
+            sectionSize={1}
+            cellThickness={0.45}
+            sectionThickness={0.65}
+            cellColor="#b8c5d6"
+            sectionColor="#afbdd0"
+            fadeDistance={16}
+            fadeStrength={1.2}
+          />
+        ) : null}
+        <Line
+          points={[
+            [-w, 0.008, centerZ - d],
+            [-w, 0.008, centerZ + d],
+            [w, 0.008, centerZ + d],
+            [w, 0.008, centerZ - d],
+            [-w, 0.008, centerZ - d],
+          ]}
+          color="#c6aa58"
+          lineWidth={2}
+          dashed
+          dashSize={0.14}
+          gapSize={0.1}
         />
-      ) : null}
-      <Line
-        points={[
-          [-w, 0.008, centerZ - d],
-          [-w, 0.008, centerZ + d],
-          [w, 0.008, centerZ + d],
-          [w, 0.008, centerZ - d],
-          [-w, 0.008, centerZ - d],
-        ]}
-        color="#c6aa58"
-        lineWidth={2}
-        dashed
-        dashSize={0.14}
-        gapSize={0.1}
-      />
-      {[
-        [-w, centerZ - d],
-        [w, centerZ - d],
-        [-w, centerZ + d],
-        [w, centerZ + d],
-      ].map(([x, z], index) => (
-        <group key={index}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x!, 0.01, z!]}>
-            <planeGeometry args={[0.14, 0.14]} />
-            <meshBasicMaterial color="#d5b454" transparent opacity={0.8} />
-          </mesh>
-        </group>
-      ))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.011, centerZ + d - 0.16]}>
-        <planeGeometry args={[1.15, 0.18]} />
-        <meshBasicMaterial map={texture} transparent depthWrite={false} />
-      </mesh>
-    </>
-  )
-}
+        {[
+          [-w, centerZ - d],
+          [w, centerZ - d],
+          [-w, centerZ + d],
+          [w, centerZ + d],
+        ].map(([x, z], index) => (
+          <group key={index}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x!, 0.01, z!]}>
+              <planeGeometry args={[0.14, 0.14]} />
+              <meshBasicMaterial color="#d5b454" transparent opacity={0.8} />
+            </mesh>
+          </group>
+        ))}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.011, centerZ + d - 0.16]}>
+          <planeGeometry args={[1.15, 0.18]} />
+          <meshBasicMaterial map={texture} transparent depthWrite={false} />
+        </mesh>
+      </>
+    )
+  },
+  (previous, next) => previous.config.scene === next.config.scene && previous.grid === next.grid,
+)
 
-function ContainerMesh({
+const ContainerMesh = memo(function ContainerMesh({
   box,
   selected,
   labels,
   onSelect,
+  panelTexture,
 }: {
   box: SceneGeometry['containers'][number]
   selected: boolean
   labels?: boolean
   onSelect?: ObjectProps['onSelect']
+  panelTexture: ReturnType<typeof containerPanelTexture>
 }) {
   const { x: w, y: h, z: d } = box.size
-  const panelTexture = useMemo(containerPanelTexture, [])
-  useEffect(() => () => panelTexture.dispose(), [panelTexture])
   return (
     <group
       position={tuple(box.center)}
@@ -149,173 +163,206 @@ function ContainerMesh({
             <planeGeometry args={[d * 0.92, h * 0.76]} />
             <meshStandardMaterial map={panelTexture} roughness={0.85} />
           </mesh>
-          {[-1, 1].map((end) => (
-            <group key={end}>
-              <mesh position={[side * (w / 2 - 0.025), 0, end * (d / 2 - 0.025)]} castShadow>
-                <boxGeometry args={[0.06, h, 0.06]} />
-                <meshStandardMaterial color="#89969f" roughness={0.8} />
-              </mesh>
-              <mesh position={[side * w * 0.38, -h / 2 + 0.03, end * d * 0.36]} castShadow>
-                <boxGeometry args={[w * 0.13, 0.06, d * 0.17]} />
-                <meshStandardMaterial color="#7b8993" />
-              </mesh>
-            </group>
-          ))}
         </group>
       ))}
-      {[h / 2 - 0.026, -h / 2 + 0.026].map((y) => (
-        <group key={y}>
-          {[d / 2 + 0.008, -d / 2 - 0.008].map((z) => (
-            <mesh key={z} position={[0, y, z]} castShadow>
-              <boxGeometry args={[w + 0.018, 0.037, 0.022]} />
-              <meshStandardMaterial color="#87939f" roughness={0.8} />
-            </mesh>
-          ))}
-          {[w / 2 + 0.008, -w / 2 - 0.008].map((x) => (
-            <mesh key={x} position={[x, y, 0]} castShadow>
-              <boxGeometry args={[0.022, 0.037, d + 0.018]} />
-              <meshStandardMaterial color="#87939f" roughness={0.8} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      {[-0.41, -0.25, 0.25, 0.41].map((factor) => (
-        <group key={factor}>
-          {[-1, 1].map((side) => (
-            <mesh key={side} position={[factor * w, 0, side * (d / 2 + 0.008)]} castShadow>
-              <boxGeometry args={[0.018, h - 0.1, 0.016]} />
-              <meshStandardMaterial color="#949fa9" />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      {[-0.28, 0.28].map((factor) => (
-        <group key={factor}>
-          {[-1, 1].map((side) => (
-            <mesh key={side} position={[side * (w / 2 + 0.008), 0, factor * d]} castShadow>
-              <boxGeometry args={[0.016, h - 0.1, 0.018]} />
-              <meshStandardMaterial color="#949fa9" />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * (w / 2 + 0.01), h * 0.27, 0]}>
-          <boxGeometry args={[0.012, 0.036, d * 0.24]} />
-          <meshStandardMaterial color="#6e7c89" />
-        </mesh>
-      ))}
+      <ContainerDetails width={w} height={h} depth={d} />
       {labels ? <SceneLabel id={box.id} position={[-w / 2 - 0.13, h * 0.1, d / 2]} /> : null}
     </group>
   )
-}
+})
 
-export function SceneObjects({
-  config,
-  geometry,
-  selection,
-  labels = false,
-  onSelect,
-  scannerView = false,
-  bestByBarcode,
-  onBarcodeHover,
-}: ObjectProps) {
-  const barcodesById = useMemo(
-    () => new Map(config.barcodes.map((item) => [item.id, item])),
-    [config.barcodes],
-  )
+function ContainerDetails({
+  width: w,
+  height: h,
+  depth: d,
+}: {
+  width: number
+  height: number
+  depth: number
+}) {
+  const mesh = useRef<InstancedMesh>(null!)
+  const details = useMemo(() => {
+    const items: {
+      position: [number, number, number]
+      size: [number, number, number]
+      color: string
+    }[] = []
+    const add = (
+      position: [number, number, number],
+      size: [number, number, number],
+      color: string,
+    ) => items.push({ position, size, color })
+    for (const side of [-1, 1])
+      for (const end of [-1, 1]) {
+        add([side * (w / 2 - 0.025), 0, end * (d / 2 - 0.025)], [0.06, h, 0.06], '#89969f')
+        add([side * w * 0.38, -h / 2 + 0.03, end * d * 0.36], [w * 0.13, 0.06, d * 0.17], '#7b8993')
+      }
+    for (const y of [h / 2 - 0.026, -h / 2 + 0.026]) {
+      for (const z of [d / 2 + 0.008, -d / 2 - 0.008])
+        add([0, y, z], [w + 0.018, 0.037, 0.022], '#87939f')
+      for (const x of [w / 2 + 0.008, -w / 2 - 0.008])
+        add([x, y, 0], [0.022, 0.037, d + 0.018], '#87939f')
+    }
+    for (const factor of [-0.41, -0.25, 0.25, 0.41])
+      for (const side of [-1, 1])
+        add([factor * w, 0, side * (d / 2 + 0.008)], [0.018, h - 0.1, 0.016], '#949fa9')
+    for (const factor of [-0.28, 0.28])
+      for (const side of [-1, 1])
+        add([side * (w / 2 + 0.008), 0, factor * d], [0.016, h - 0.1, 0.018], '#949fa9')
+    for (const side of [-1, 1])
+      add([side * (w / 2 + 0.01), h * 0.27, 0], [0.012, 0.036, d * 0.24], '#6e7c89')
+    return items
+  }, [w, h, d])
+  useLayoutEffect(() => {
+    const object = new Object3D()
+    const color = new Color()
+    details.forEach((detail, index) => {
+      object.position.set(...detail.position)
+      object.scale.set(...detail.size)
+      object.updateMatrix()
+      mesh.current.setMatrixAt(index, object.matrix)
+      mesh.current.setColorAt(index, color.set(detail.color))
+    })
+    mesh.current.instanceMatrix.needsUpdate = true
+    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true
+    mesh.current.computeBoundingSphere()
+  }, [details])
   return (
-    <>
-      {labels && !scannerView ? <SceneDimensions geometry={geometry} /> : null}
-      {geometry.forkliftParts.map((part) => (
-        <group
-          key={part.id}
-          position={tuple(part.center)}
-          rotation={[0, radians(part.yaw), 0]}
-          onClick={(event) => {
-            if (onSelect) {
-              event.stopPropagation()
-              onSelect({ kind: 'forklift' })
-            }
-          }}
-        >
-          {part.shape === 'wheel' ? (
-            <group rotation={[0, 0, Math.PI / 2]}>
-              <mesh castShadow receiveShadow>
-                <cylinderGeometry args={[part.radius, part.radius, part.size.x, 28]} />
-                <meshStandardMaterial color={part.color} roughness={0.9} />
-              </mesh>
-              <mesh>
-                <cylinderGeometry
-                  args={[
-                    (part.radius ?? 0.25) * 0.47,
-                    (part.radius ?? 0.25) * 0.47,
-                    part.size.x + 0.009,
-                    20,
-                  ]}
-                />
-                <meshStandardMaterial color="#85909b" metalness={0.6} roughness={0.4} />
-              </mesh>
-              <mesh>
-                <cylinderGeometry args={[0.04, 0.04, part.size.x + 0.012, 12]} />
-                <meshStandardMaterial color="#444e5a" />
-              </mesh>
-            </group>
-          ) : (
-            <mesh castShadow receiveShadow>
-              <boxGeometry args={tuple(part.size)} />
-              <meshStandardMaterial color={part.color} roughness={0.65} metalness={0.15} />
-            </mesh>
-          )}
-        </group>
-      ))}
-      <group
-        position={[config.forklift.x, 0, config.forklift.z]}
-        rotation={[0, radians(config.forklift.yaw), 0]}
-      >
-        <mesh position={[0, 1.22, -0.47]} rotation={[0.75, 0, 0]} castShadow>
-          <torusGeometry args={[0.15, 0.022, 8, 24]} />
-          <meshStandardMaterial color="#28313a" />
-        </mesh>
-        <mesh position={[0, 1.09, -0.52]} rotation={[0.35, 0, 0]}>
-          <cylinderGeometry args={[0.018, 0.018, 0.3, 10]} />
-          <meshStandardMaterial color="#424b55" />
-        </mesh>
-      </group>
-      {geometry.containers.map((box) => (
-        <ContainerMesh
-          key={box.id}
-          box={box}
-          selected={
-            selection?.kind === 'containers' ||
-            (selection?.kind === 'container' && selection.id === box.id)
-          }
-          labels={labels}
-          onSelect={onSelect}
-        />
-      ))}
-      {geometry.barcodes.map((barcode) => {
-        const result = bestByBarcode?.get(barcode.id)
-        const style = COVERAGE_STYLES[pairVisualStatus(result)]
-        return (
-          <BarcodeMesh
-            key={barcode.id}
-            barcode={barcode}
-            label={barcodesById.get(barcode.id)!}
-            color={style.color}
-            icon={style.icon}
-            onHover={onBarcodeHover}
-            selected={selection?.kind === 'barcode' && selection.id === barcode.id}
-            onSelect={onSelect}
-            showBorder={!scannerView}
-          />
-        )
-      })}
-    </>
+    <instancedMesh
+      ref={mesh}
+      args={[undefined, undefined, details.length]}
+      castShadow
+      raycast={() => null}
+    >
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial roughness={0.8} />
+    </instancedMesh>
   )
 }
 
-function BarcodeMesh({
+export const SceneObjects = memo(
+  function SceneObjects({
+    config,
+    geometry,
+    selection,
+    labels = false,
+    onSelect,
+    scannerView = false,
+    bestByBarcode,
+    onBarcodeHover,
+  }: ObjectProps) {
+    const panelTexture = useMemo(containerPanelTexture, [])
+    useEffect(() => () => panelTexture.dispose(), [panelTexture])
+    const barcodesById = useMemo(
+      () => new Map(config.barcodes.map((item) => [item.id, item])),
+      [config.barcodes],
+    )
+    return (
+      <>
+        {labels && !scannerView ? <SceneDimensions geometry={geometry} /> : null}
+        {geometry.forkliftParts.map((part) => (
+          <group
+            key={part.id}
+            position={tuple(part.center)}
+            rotation={[0, radians(part.yaw), 0]}
+            onClick={(event) => {
+              if (onSelect) {
+                event.stopPropagation()
+                onSelect({ kind: 'forklift' })
+              }
+            }}
+          >
+            {part.shape === 'wheel' ? (
+              <group rotation={[0, 0, Math.PI / 2]}>
+                <mesh castShadow receiveShadow>
+                  <cylinderGeometry args={[part.radius, part.radius, part.size.x, 28]} />
+                  <meshStandardMaterial color={part.color} roughness={0.9} />
+                </mesh>
+                <mesh>
+                  <cylinderGeometry
+                    args={[
+                      (part.radius ?? 0.25) * 0.47,
+                      (part.radius ?? 0.25) * 0.47,
+                      part.size.x + 0.009,
+                      20,
+                    ]}
+                  />
+                  <meshStandardMaterial color="#85909b" metalness={0.6} roughness={0.4} />
+                </mesh>
+                <mesh>
+                  <cylinderGeometry args={[0.04, 0.04, part.size.x + 0.012, 12]} />
+                  <meshStandardMaterial color="#444e5a" />
+                </mesh>
+              </group>
+            ) : (
+              <mesh castShadow receiveShadow>
+                <boxGeometry args={tuple(part.size)} />
+                <meshStandardMaterial color={part.color} roughness={0.65} metalness={0.15} />
+              </mesh>
+            )}
+          </group>
+        ))}
+        <group
+          position={[config.forklift.x, 0, config.forklift.z]}
+          rotation={[0, radians(config.forklift.yaw), 0]}
+        >
+          <mesh position={[0, 1.22, -0.47]} rotation={[0.75, 0, 0]} castShadow>
+            <torusGeometry args={[0.15, 0.022, 8, 24]} />
+            <meshStandardMaterial color="#28313a" />
+          </mesh>
+          <mesh position={[0, 1.09, -0.52]} rotation={[0.35, 0, 0]}>
+            <cylinderGeometry args={[0.018, 0.018, 0.3, 10]} />
+            <meshStandardMaterial color="#424b55" />
+          </mesh>
+        </group>
+        {geometry.containers.map((box) => (
+          <ContainerMesh
+            key={box.id}
+            box={box}
+            panelTexture={panelTexture}
+            selected={
+              selection?.kind === 'containers' ||
+              (selection?.kind === 'container' && selection.id === box.id)
+            }
+            labels={labels}
+            onSelect={onSelect}
+          />
+        ))}
+        {geometry.barcodes.map((barcode) => {
+          const result = bestByBarcode?.get(barcode.id)
+          const style = COVERAGE_STYLES[pairVisualStatus(result)]
+          return (
+            <BarcodeMesh
+              key={barcode.id}
+              barcode={barcode}
+              label={barcodesById.get(barcode.id)!}
+              color={style.color}
+              icon={style.icon}
+              onHover={onBarcodeHover}
+              selected={selection?.kind === 'barcode' && selection.id === barcode.id}
+              onSelect={onSelect}
+              showBorder={!scannerView}
+            />
+          )
+        })}
+      </>
+    )
+  },
+  (previous, next) =>
+    previous.geometry === next.geometry &&
+    previous.config.forklift === next.config.forklift &&
+    previous.config.barcodes === next.config.barcodes &&
+    previous.selection?.kind === next.selection?.kind &&
+    (previous.selection && 'id' in previous.selection ? previous.selection.id : undefined) ===
+      (next.selection && 'id' in next.selection ? next.selection.id : undefined) &&
+    previous.labels === next.labels &&
+    previous.onSelect === next.onSelect &&
+    previous.scannerView === next.scannerView &&
+    previous.bestByBarcode === next.bestByBarcode &&
+    previous.onBarcodeHover === next.onBarcodeHover,
+)
+
+const BarcodeMesh = memo(function BarcodeMesh({
   barcode,
   label,
   color,
@@ -390,7 +437,7 @@ function BarcodeMesh({
       ) : null}
     </group>
   )
-}
+})
 
 export function ScannerBody({
   scanner,

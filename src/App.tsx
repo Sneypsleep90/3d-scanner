@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownToLine,
   BookOpen,
@@ -22,7 +22,8 @@ import { Dialogs } from './components/Dialogs'
 import { LayoutToolbar } from './components/LayoutToolbar'
 import { SceneViewport, captureScene } from './scene/SceneViewport'
 import { useSceneStore } from './store/sceneStore'
-import { evaluateScene } from './engine/visibility'
+import { createSceneEvaluator, evaluateScene } from './engine/visibility'
+import type { SceneConfig } from './types/config'
 import {
   buildCoverageAnalysis,
   COVERAGE_VERDICTS,
@@ -36,19 +37,48 @@ import { ConfigurationSummary } from './components/ConfigurationSummary'
 import { BarcodeWorkbenchDialog } from './components/BarcodeWorkbench'
 import { serializeConfig } from './types/config'
 
+// Keep the last complete analysis visible during a drag and refresh at most ten
+// times per second. Releasing the control immediately uses the current scene.
+function useAnalysisConfig(config: SceneConfig, dragging: boolean) {
+  const [sample, setSample] = useState(config)
+  const latest = useRef(config)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  latest.current = config
+  useEffect(() => {
+    if (!dragging) {
+      if (timer.current !== null) clearTimeout(timer.current)
+      timer.current = null
+      setSample(config)
+    } else if (timer.current === null) {
+      timer.current = setTimeout(() => {
+        timer.current = null
+        setSample(latest.current)
+      }, 100)
+    }
+  }, [config, dragging])
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current)
+    },
+    [],
+  )
+  return dragging ? sample : config
+}
+
 function App() {
-  const {
-    config,
-    variants,
-    selection,
-    load,
-    reset,
-    notice,
-    notify,
-    duplicateConfiguration,
-    saveVariant,
-  } = useSceneStore()
-  const results = useMemo(() => evaluateScene(config), [config])
+  const config = useSceneStore((state) => state.config)
+  const transformDragging = useSceneStore((state) => state.transformDragging)
+  const variants = useSceneStore((state) => state.variants)
+  const selection = useSceneStore((state) => state.selection)
+  const load = useSceneStore((state) => state.load)
+  const reset = useSceneStore((state) => state.reset)
+  const notice = useSceneStore((state) => state.notice)
+  const notify = useSceneStore((state) => state.notify)
+  const duplicateConfiguration = useSceneStore((state) => state.duplicateConfiguration)
+  const saveVariant = useSceneStore((state) => state.saveVariant)
+  const analysisConfig = useAnalysisConfig(config, transformDragging)
+  const evaluateCached = useMemo(() => createSceneEvaluator(), [])
+  const results = useMemo(() => evaluateCached(analysisConfig), [evaluateCached, analysisConfig])
   const [analysisMode, setAnalysisMode] = useState<CoverageAnalysisMode>('all')
   const [lastScannerId, setLastScannerId] = useState<string | null>(null)
   const selectedScannerId = selection.kind === 'scanner' ? selection.id : null
@@ -57,14 +87,17 @@ function App() {
   }, [selection.kind, selectedScannerId])
   const targetScannerId = selection.kind === 'barcode' ? lastScannerId : selectedScannerId
   const analysisScannerId =
-    config.scanners.find((item) => item.enabled && item.id === targetScannerId)?.id ?? null
+    analysisConfig.scanners.find((item) => item.enabled && item.id === targetScannerId)?.id ?? null
   const analysis = useMemo(
-    () => buildCoverageAnalysis(config, results, analysisMode, analysisScannerId),
-    [config, results, analysisMode, analysisScannerId],
+    () => buildCoverageAnalysis(analysisConfig, results, analysisMode, analysisScannerId),
+    [analysisConfig, results, analysisMode, analysisScannerId],
   )
   const { summary } = analysis
   const cost = useMemo(() => equipmentCost(config), [config])
   const [dialog, setDialog] = useState<'compare' | 'help' | 'catalog' | null>(null)
+  const closeDialog = useCallback(() => setDialog(null), [])
+  const openCatalog = useCallback(() => setDialog('catalog'), [])
+  const openComparison = useCallback(() => setDialog('compare'), [])
   const fileInput = useRef<HTMLInputElement>(null)
   const [resetPending, setResetPending] = useState(false)
   const scanner =
@@ -199,7 +232,9 @@ function App() {
               onClick={() => {
                 downloadText(
                   'scanlab-report.html',
-                  createHtmlReport(config, results, captureScene(), scanner, { variants }),
+                  createHtmlReport(config, evaluateScene(config), captureScene(), scanner, {
+                    variants,
+                  }),
                   'text/html;charset=utf-8',
                 )
                 notify('HTML-отчёт экспортирован')
@@ -254,8 +289,8 @@ function App() {
             <span>Вариант</span>
           </button>
         </div>
-        <EditorActions catalog={() => setDialog('catalog')} />
-        <LayoutToolbar compare={() => setDialog('compare')} />
+        <EditorActions catalog={openCatalog} />
+        <LayoutToolbar compare={openComparison} />
         <div className="workspace">
           <LeftPanel treeOnly results={results} />
           <SceneViewport
@@ -270,12 +305,12 @@ function App() {
           <Inspector results={results} analysis={analysis} />
         </div>
         <ConfigurationSummary
-          config={config}
+          config={analysisConfig}
           analysis={analysis}
           mode={analysisMode}
           scannerId={analysisScannerId}
         />
-        <ResultsTable results={results} />
+        <ResultsTable config={analysisConfig} results={results} />
         <footer className="app-footer">
           <span>
             <ShieldCheck size={13} />
@@ -311,7 +346,7 @@ function App() {
           </div>
         </footer>
       </main>
-      <Dialogs mode={dialog} close={() => setDialog(null)} />
+      <Dialogs mode={dialog} close={closeDialog} />
       <BarcodeWorkbenchDialog />
       {notice ? (
         <div className="toast" role="status">

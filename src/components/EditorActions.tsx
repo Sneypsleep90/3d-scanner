@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 import { Copy, Move3D, Plus, Redo2, Rotate3D, Trash2, Undo2 } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import { useSceneStore } from '../store/sceneStore'
 import { IconButton } from './ui'
 
@@ -19,20 +20,32 @@ function removeSelection() {
   else if (selection.kind === 'container') state.removeContainer(selection.id)
   else if (selection.kind === 'stand') state.removeStand(selection.id)
 }
-export function EditorActions({ catalog }: { catalog: () => void }) {
+export const EditorActions = memo(function EditorActions({ catalog }: { catalog: () => void }) {
   const {
-    config,
+    name,
     variants,
     loadVariant,
-    selection,
-    past,
-    future,
+    editable,
+    canUndo,
+    canRedo,
     undo,
     redo,
     transformMode,
     setTransformMode,
-  } = useSceneStore()
-  const editable = 'id' in selection
+  } = useSceneStore(
+    useShallow((state) => ({
+      name: state.config.name,
+      variants: state.variants,
+      loadVariant: state.loadVariant,
+      editable: 'id' in state.selection,
+      canUndo: state.past.length > 0,
+      canRedo: state.future.length > 0,
+      undo: state.undo,
+      redo: state.redo,
+      transformMode: state.transformMode,
+      setTransformMode: state.setTransformMode,
+    })),
+  )
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (
@@ -92,13 +105,8 @@ export function EditorActions({ catalog }: { catalog: () => void }) {
         onClick={() => setTransformMode('rotate')}
       />
       <span className="toolbar-divider" />
-      <IconButton icon={Undo2} label="Отменить действие" disabled={!past.length} onClick={undo} />
-      <IconButton
-        icon={Redo2}
-        label="Повторить действие"
-        disabled={!future.length}
-        onClick={redo}
-      />
+      <IconButton icon={Undo2} label="Отменить действие" disabled={!canUndo} onClick={undo} />
+      <IconButton icon={Redo2} label="Повторить действие" disabled={!canRedo} onClick={redo} />
       <span className="editor-history-hint">⌘/Ctrl Z · Shift Z</span>
       <label className="quick-variants">
         <span>Конфигурация</span>
@@ -107,7 +115,7 @@ export function EditorActions({ catalog }: { catalog: () => void }) {
           value=""
           onChange={(event) => loadVariant(event.target.value)}
         >
-          <option value="">{config.name}</option>
+          <option value="">{name}</option>
           {variants.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -117,4 +125,4 @@ export function EditorActions({ catalog }: { catalog: () => void }) {
       </label>
     </section>
   )
-}
+})
