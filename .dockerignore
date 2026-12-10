@@ -1,0 +1,14 @@
+.git
+.github
+.idea
+.vscode
+node_modules
+dist
+test-results
+playwright-report
+coverage
+*.tsbuildinfo
+*.log
+.DS_Store
+.env
+.env.*
