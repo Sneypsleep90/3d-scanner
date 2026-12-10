@@ -1,4 +1,3 @@
-import { BARCODE_SIDE_NAMES } from '../types/config'
 import { FrameCaptureBridge, rasterDataUrl, type FrameCapture } from '../decoder/FrameCapture'
 import { VirtualBarcodeDecoder } from '../decoder/client'
 import { DecoderPanel } from '../decoder/DecoderPanel'
@@ -58,7 +57,14 @@ import './analysis.css'
 import { calibrateCamera, calibrateScanner } from '../engine/calibration'
 import { resolveScanner, resolveAssembly } from '../engine/mounts'
 import { useSceneStore } from '../store/sceneStore'
-import type { CameraView, SceneConfig, Scanner, Stand, CameraIntrinsics } from '../types/config'
+import {
+  BARCODE_SIDE_NAMES,
+  type CameraView,
+  type SceneConfig,
+  type Scanner,
+  type Stand,
+  type CameraIntrinsics,
+} from '../types/config'
 import { IconButton } from '../components/ui'
 import {
   FrustumMesh,
@@ -592,7 +598,13 @@ function MountArm({ stand, position }: { stand: Stand; position: Scanner['positi
   )
 }
 
-function PreviewCamera({ scanner, geometry }: { scanner: Scanner & CameraIntrinsics; geometry: SceneGeometry }) {
+function PreviewCamera({
+  scanner,
+  geometry,
+}: {
+  scanner: Scanner & CameraIntrinsics
+  geometry: SceneGeometry
+}) {
   const { camera, invalidate } = useThree()
   useEffect(() => {
     if (!(camera instanceof ThreePerspectiveCamera)) return
@@ -601,9 +613,20 @@ function PreviewCamera({ scanner, geometry }: { scanner: Scanner & CameraIntrins
     camera.position.set(...tuple(scanner.position))
     camera.rotation.set(radians(scanner.pitch), radians(scanner.yaw), radians(scanner.roll), 'YXZ')
     const near = 0.0001
-    const far = geometry.obstacles.reduce((limit, obstacle) => Math.max(limit,
-      Math.hypot(obstacle.center.x - scanner.position.x, obstacle.center.y - scanner.position.y, obstacle.center.z - scanner.position.z) +
-      Math.hypot(obstacle.size.x, obstacle.size.y, obstacle.size.z) / 2 + 1), 1)
+    const far = geometry.obstacles.reduce(
+      (limit, obstacle) =>
+        Math.max(
+          limit,
+          Math.hypot(
+            obstacle.center.x - scanner.position.x,
+            obstacle.center.y - scanner.position.y,
+            obstacle.center.z - scanner.position.z,
+          ) +
+            Math.hypot(obstacle.size.x, obstacle.size.y, obstacle.size.z) / 2 +
+            1,
+        ),
+      1,
+    )
     const h = near * Math.tan(radians(scanner.verticalFov / 2)),
       w = near * Math.tan(radians(scanner.horizontalFov / 2))
     camera.projectionMatrix.makePerspective(-w, w, h, -h, near, far)
@@ -726,9 +749,16 @@ export function ScannerPreview({
       (result) =>
         selectedTarget?.scannerId === scanner.id && result.barcodeId === selectedTarget.barcodeId,
     ) ?? frameResults[0]
-  const annotationSize = Math.min(scanner.resolutionWidth * 0.045, scanner.resolutionHeight * 0.12)
+  const targetName = (pair: PairResult) =>
+    `${config.containers.items.find((container) => container.id === pair.containerId)?.name ?? pair.containerId} · ${BARCODE_SIDE_NAMES[pair.side]}`
+  const annotationSize = Math.min(scanner.resolutionWidth * 0.035, scanner.resolutionHeight * 0.09)
   const close = useSceneStore((state) => state.toggle)
-  const coverage = summarize(ownResults, config.containers.items, config.criteria.redundancyTarget)
+  const coverage = summarize(
+    ownResults,
+    config.containers.items,
+    config.criteria.redundancyTarget,
+    config.criteria.coverageMode,
+  )
   const content = (
     <div
       className={`scanner-preview ${embedded ? 'embedded-preview' : 'scanner-preview-modal'}`}
@@ -736,7 +766,7 @@ export function ScannerPreview({
     >
       <div className="preview-title">
         <Camera size={13} />
-        <strong>{scanner.id}</strong>
+        <strong>{scanner.name}</strong>
         <span>{scanner.fovSource === 'table' ? 'Огибающая таблицы' : 'Вид сканера'}</span>
         {!embedded ? (
           <button aria-label="Закрыть вид сканера" onClick={() => close('showPreview')}>
@@ -850,11 +880,7 @@ export function ScannerPreview({
                       Math.min(scanner.resolutionWidth * 0.2, result.projectedFramePolygon![0]!.x),
                     )}
                   >
-                    {COVERAGE_STYLES[pairVisualStatus(result)].icon}{' '}
-                    {result.containerId.length > 8
-                      ? `${result.containerId.slice(0, 7)}…`
-                      : result.containerId}{' '}
-                    · {COVERAGE_STYLES[pairVisualStatus(result)].label}
+                    {COVERAGE_STYLES[pairVisualStatus(result)].icon} {targetName(result)}
                   </tspan>
                   <tspan
                     x={Math.max(
@@ -914,8 +940,8 @@ export function ScannerPreview({
                   setSelectedTarget({ scannerId: scanner.id, barcodeId: pair.barcodeId })
                 }
               >
-                {COVERAGE_STYLES[pairVisualStatus(pair)].icon} {pair.containerId} · {pair.barcodeId}{' '}
-                · {COVERAGE_STYLES[pairVisualStatus(pair)].label}
+                {COVERAGE_STYLES[pairVisualStatus(pair)].icon} {targetName(pair)} ·{' '}
+                {COVERAGE_STYLES[pairVisualStatus(pair)].label}
               </button>
               <span>
                 {pair.projectedCorners.length === 4 ? (
@@ -941,8 +967,7 @@ export function ScannerPreview({
             .map((pair) => (
               <p key={pair.barcodeId}>
                 <strong>
-                  {COVERAGE_STYLES[pairVisualStatus(pair)].icon} {pair.containerId} ·{' '}
-                  {pair.barcodeId}
+                  {COVERAGE_STYLES[pairVisualStatus(pair)].icon} {targetName(pair)}
                 </strong>
                 <small>
                   {pair.reason} · расстояние {(pair.distance * 1000).toFixed(0)} мм
@@ -1081,7 +1106,10 @@ export function SceneViewport({
       ),
     [results, analysisScannerId],
   )
-  const calibrated = useMemo(() => previewScanner ? calibrateCamera(previewScanner) : null, [previewScanner])
+  const calibrated = useMemo(
+    () => (previewScanner ? calibrateCamera(previewScanner) : null),
+    [previewScanner],
+  )
   const hoveredPair = hoveredBarcode ? analysis.bestByBarcode.get(hoveredBarcode) : undefined
   const hoveredScanner = scanners.find((item) => item.id === hoveredPair?.scannerId)
   const viewLabels = { perspective: 'Перспектива', top: 'Сверху', side: 'Сбоку', front: 'Спереди' }
@@ -1170,49 +1198,60 @@ export function SceneViewport({
           />{' '}
           Линии к этикеткам
         </label>
-        <details className="action-menu display-settings"><summary>Отображение <ChevronDown size={12}/></summary><div>
-          <label>Поля зрения      <select
-        aria-label="Режим полей зрения"
-        title="Поля зрения"
-        value={frustumMode}
-        onChange={(event) => {
-          const mode = event.target.value
-          if (mode === 'all' || mode === 'selected' || mode === 'hidden') useSceneStore.getState().setFrustumMode(mode)
-        }}
-      >
-        <option value="selected">FOV: выбранный</option>
-        <option value="all">FOV: все</option>
-        <option value="hidden">FOV: скрыть</option>
-      </select>
-</label>
-          <label>Метки объектов<select
-        aria-label="Режим меток"
-        title="Метки объектов"
-        value={labelMode}
-        onChange={(event) => {
-          const mode = event.target.value
-          if (mode === 'compact' || mode === 'selected' || mode === 'hidden') useSceneStore.getState().setLabelMode(mode)
-        }}
-      >
-        <option value="compact">Метки: компактно</option>
-        <option value="selected">Метки: выбранные</option>
-        <option value="hidden">Метки: скрыть</option>
-      </select>
-</label>
-        <label className="analysis-mode">
-          Качество:{' '}
-          <select
-            aria-label="Качество визуализации"
-            value={quality}
-            onChange={(event) => setQuality(event.target.value as Quality)}
-          >
-            <option value="auto">Автоматическое</option>
-            <option value="low">Низкое</option>
-            <option value="medium">Среднее</option>
-            <option value="high">Высокое</option>
-          </select>
-        </label>
-        </div></details>
+        <details className="action-menu display-settings">
+          <summary>
+            Отображение <ChevronDown size={12} />
+          </summary>
+          <div>
+            <label>
+              Поля зрения{' '}
+              <select
+                aria-label="Режим полей зрения"
+                title="Поля зрения"
+                value={frustumMode}
+                onChange={(event) => {
+                  const mode = event.target.value
+                  if (mode === 'all' || mode === 'selected' || mode === 'hidden')
+                    useSceneStore.getState().setFrustumMode(mode)
+                }}
+              >
+                <option value="selected">FOV: выбранный</option>
+                <option value="all">FOV: все</option>
+                <option value="hidden">FOV: скрыть</option>
+              </select>
+            </label>
+            <label>
+              Метки объектов
+              <select
+                aria-label="Режим меток"
+                title="Метки объектов"
+                value={labelMode}
+                onChange={(event) => {
+                  const mode = event.target.value
+                  if (mode === 'compact' || mode === 'selected' || mode === 'hidden')
+                    useSceneStore.getState().setLabelMode(mode)
+                }}
+              >
+                <option value="compact">Метки: компактно</option>
+                <option value="selected">Метки: выбранные</option>
+                <option value="hidden">Метки: скрыть</option>
+              </select>
+            </label>
+            <label className="analysis-mode">
+              Качество:{' '}
+              <select
+                aria-label="Качество визуализации"
+                value={quality}
+                onChange={(event) => setQuality(event.target.value as Quality)}
+              >
+                <option value="auto">Автоматическое</option>
+                <option value="low">Низкое</option>
+                <option value="medium">Среднее</option>
+                <option value="high">Высокое</option>
+              </select>
+            </label>
+          </div>
+        </details>
         <button
           className="analysis-preview-button"
           disabled={!previewScanner}
@@ -1223,7 +1262,12 @@ export function SceneViewport({
           Посмотреть кадр
         </button>
       </div>
-      {assessmentMode === 'visibility' && <p className="visibility-mode-note">Рамка показывает только геометрическую доступность. Расчётная пригодность — в таблице покрытия.</p>}
+      {assessmentMode === 'visibility' && (
+        <p className="visibility-mode-note">
+          Рамка показывает только геометрическую доступность. Расчётная пригодность — в таблице
+          покрытия.
+        </p>
+      )}
       <div className="scene-canvas">
         {!initFailed ? (
           <SceneErrorBoundary

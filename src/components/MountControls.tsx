@@ -27,7 +27,7 @@ export function MountControls({
   )
   const update = (patch: Partial<Scanner>) => updateScanner(scanner.id, patch)
   const optical = opticalPosition ?? position
-  const stand = useSceneStore(s => s.config.stands.find(item => item.id === scanner.mountId))
+  const stand = useSceneStore((s) => s.config.stands.find((item) => item.id === scanner.mountId))
   const separation = targetPoint ? distance(optical, targetPoint) : 0
   return (
     <section className="mount-controls" aria-label="Узел крепления сканера">
@@ -72,58 +72,80 @@ export function MountControls({
           onChange={(value) => update({ position: { ...position, y: value / 1000 } })}
         />
       </div>
-      {mountPart === 'mount' ? <div className="field-grid two"><NumberField label="Поворот стойки" value={stand?.yaw ?? scanner.yaw} unit="°" onChange={yaw => { if (stand) useSceneStore.getState().updateStand(stand.id, { yaw }); else update({ yaw }) }}/><NumberField label="Наклон сканера" value={scanner.pitch} unit="°" onChange={pitch => update({ pitch })}/></div> : null}
-      {mountPart === 'bracket' ? <PanelSection title="Кронштейн">
+      {mountPart === 'mount' ? (
         <div className="field-grid two">
           <NumberField
-            label="Поворот"
-            ariaLabel="Горизонтальный поворот кронштейна"
-            value={scanner.bracketYaw}
+            label="Поворот стойки"
+            value={stand?.yaw ?? scanner.yaw}
             unit="°"
-            onChange={(bracketYaw) => update({ bracketYaw })}
+            onChange={(yaw) => {
+              if (stand) useSceneStore.getState().updateStand(stand.id, { yaw })
+              else update({ yaw })
+            }}
           />
           <NumberField
-            label="Наклон"
-            ariaLabel="Вертикальный наклон кронштейна"
-            value={scanner.bracketPitch}
+            label="Наклон сканера"
+            value={scanner.pitch}
             unit="°"
-            onChange={(bracketPitch) => update({ bracketPitch })}
+            onChange={(pitch) => update({ pitch })}
           />
         </div>
-        <div className="quick-actions">
-          <button
-            className="text-button"
-            onClick={() => update({ bracketYaw: 0, bracketPitch: 0 })}
-          >
-            Выровнять кронштейн
-          </button>
-          <button
-            className="text-button"
-            disabled={!targetPoint}
-            onClick={() => aimScanner(scanner.id, target, 'bracket')}
-          >
-            Кронштейн на цель
-          </button>
-        </div>
-      </PanelSection> : null}
-      {mountPart === 'scanner' ? <PanelSection title="Корпус относительно кронштейна">
-        <div className="field-grid three">
-          {(['yaw', 'pitch', 'roll'] as const).map((key) => (
+      ) : null}
+      {mountPart === 'bracket' ? (
+        <PanelSection title="Кронштейн">
+          <div className="field-grid two">
             <NumberField
-              key={key}
-              label={key === 'yaw' ? 'Поворот' : key === 'pitch' ? 'Наклон' : 'Крен'}
-              ariaLabel={`${key} сканера`}
-              value={scanner[key]}
+              label="Поворот"
+              ariaLabel="Горизонтальный поворот кронштейна"
+              value={scanner.bracketYaw}
               unit="°"
-              onChange={(value) => update({ [key]: value })}
-              compact
+              onChange={(bracketYaw) => update({ bracketYaw })}
             />
-          ))}
-        </div>
-        <button className="text-button" onClick={() => update({ yaw: 0, pitch: 0, roll: 0 })}>
-          Сбросить поворот сканера
-        </button>
-      </PanelSection> : null}
+            <NumberField
+              label="Наклон"
+              ariaLabel="Вертикальный наклон кронштейна"
+              value={scanner.bracketPitch}
+              unit="°"
+              onChange={(bracketPitch) => update({ bracketPitch })}
+            />
+          </div>
+          <div className="quick-actions">
+            <button
+              className="text-button"
+              onClick={() => update({ bracketYaw: 0, bracketPitch: 0 })}
+            >
+              Выровнять кронштейн
+            </button>
+            <button
+              className="text-button"
+              disabled={!targetPoint}
+              onClick={() => aimScanner(scanner.id, target, 'bracket')}
+            >
+              Кронштейн на цель
+            </button>
+          </div>
+        </PanelSection>
+      ) : null}
+      {mountPart === 'scanner' ? (
+        <PanelSection title="Корпус относительно кронштейна">
+          <div className="field-grid three">
+            {(['yaw', 'pitch', 'roll'] as const).map((key) => (
+              <NumberField
+                key={key}
+                label={key === 'yaw' ? 'Поворот' : key === 'pitch' ? 'Наклон' : 'Крен'}
+                ariaLabel={`${key} сканера`}
+                value={scanner[key]}
+                unit="°"
+                onChange={(value) => update({ [key]: value })}
+                compact
+              />
+            ))}
+          </div>
+          <button className="text-button" onClick={() => update({ yaw: 0, pitch: 0, roll: 0 })}>
+            Сбросить поворот сканера
+          </button>
+        </PanelSection>
+      ) : null}
     </section>
   )
 }

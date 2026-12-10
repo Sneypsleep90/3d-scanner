@@ -63,13 +63,17 @@ export function scannerFov(scanner: Scanner) {
 /** Image formation needs a projection and a sensor raster. Working distances are assessed separately. */
 export function calibrateCamera(scanner: Scanner): (Scanner & CameraIntrinsics) | null {
   const fov = scannerFov(scanner)
-  const {resolutionWidth, resolutionHeight} = scanner
-  return fov && resolutionWidth && resolutionHeight ? { ...scanner, ...fov, resolutionWidth, resolutionHeight } : null
+  const { resolutionWidth, resolutionHeight } = scanner
+  return fov && resolutionWidth && resolutionHeight
+    ? { ...scanner, ...fov, resolutionWidth, resolutionHeight }
+    : null
 }
 export function calibrateScanner(scanner: Scanner): CalibratedScanner | null {
   const camera = calibrateCamera(scanner)
-  const {minDistance, maxDistance} = scanner
-  return camera && minDistance && maxDistance && minDistance < maxDistance ? { ...camera, minDistance, maxDistance } : null
+  const { minDistance, maxDistance } = scanner
+  return camera && minDistance && maxDistance && minDistance < maxDistance
+    ? { ...camera, minDistance, maxDistance }
+    : null
 }
 export function missingSpecifications(
   scanner: Scanner,
@@ -112,15 +116,19 @@ export function missingSpecifications(
 
 export function specificationGaps(scanner: Scanner, labels?: Barcode[], frameCount?: number) {
   const missing = [...missingSpecifications(scanner)]
-  const enabled = labels?.filter(label => label.enabled)
+  const enabled = labels?.filter((label) => label.enabled)
   const multi = frameCount === undefined || frameCount > 1
   if (multi && scanner.maxCodes === null) missing.push('лимит кодов')
   if (multi && scanner.supportsMulticode === null) missing.push('MultiCode')
-  if (scanner.supportsInverse === null && (!enabled || enabled.some(label => label.inverted))) missing.push('инверсия')
+  if (scanner.supportsInverse === null && (!enabled || enabled.some((label) => label.inverted)))
+    missing.push('инверсия')
   for (const code of Object.keys(CODE_NAMES) as (keyof typeof CODE_NAMES)[]) {
-    if (scanner.supportedCodes[code] === null && (!enabled || enabled.some(label => label.symbology === code))) missing.push(`поддержка ${CODE_NAMES[code]}`)
+    if (
+      scanner.supportedCodes[code] === null &&
+      (!enabled || enabled.some((label) => label.symbology === code))
+    )
+      missing.push(`поддержка ${CODE_NAMES[code]}`)
   }
-  if (scanner.dataSource !== 'datasheet')
-    missing.push('паспортный источник')
+  if (scanner.dataSource !== 'datasheet') missing.push('паспортный источник')
   return missing
 }

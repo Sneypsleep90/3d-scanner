@@ -509,25 +509,53 @@ function evaluatePairCalibrated(
     : geometry.status !== 'VISIBLE'
       ? geometryLegacy[geometry.status]
       : (opticalFailureStatus ?? (optical.status === 'UNKNOWN' ? 'unknown_optics' : 'visible'))
-  const check = (failed: boolean, known: boolean): CriterionStatus => failed ? 'FAIL' : known ? 'PASS' : 'UNKNOWN'
-  const capabilityCheck = (value: boolean | null): CriterionStatus => check(value === false, value !== null)
+  const check = (failed: boolean, known: boolean): CriterionStatus =>
+    failed ? 'FAIL' : known ? 'PASS' : 'UNKNOWN'
+  const capabilityCheck = (value: boolean | null): CriterionStatus =>
+    check(value === false, value !== null)
   const checks: PairCheck[] = [
-    { label: 'Вся маркировка в поле зрения', status: check(!!fov && !table?.missing && !allInside, !!fov && !table?.missing) },
+    {
+      label: 'Вся маркировка в поле зрения',
+      status: check(!!fov && !table?.missing && !allInside, !!fov && !table?.missing),
+    },
     { label: 'Открыта лицевая сторона', status: check(angle >= 90, true) },
-    { label: 'Нет перекрытий', status: check(visibleSamples < samples.length, true), detail: `${visibleSamples} / ${samples.length} лучей свободны` },
-    { label: 'Рабочая дистанция', status: check(
-      (source.minDistance !== null && nearestDistance < source.minDistance) || (source.maxDistance !== null && farthestDistance > source.maxDistance),
-      source.minDistance !== null && source.maxDistance !== null) },
-    { label: 'Глубина резкости', status: check(
-      (source.depthOfFieldNear !== null && nearDepth < source.depthOfFieldNear) || (source.depthOfFieldFar !== null && farDepth > source.depthOfFieldFar),
-      source.depthOfFieldNear !== null && source.depthOfFieldFar !== null) },
-    { label: 'Угол считывания', status: check(angle > maxAngle, source.maxReadAngle !== null), detail: `${angle.toFixed(1)}°` },
-    { label: 'Оптическое разрешение', status: check(
-      resolutionFailed, camera !== null && !ppmThresholdAssumed),
-      detail: camera ? `${pixelsPerModule.toFixed(2)} PPM, минимум ${ppmThreshold}${ppmThresholdAssumed ? ' (предварительный)' : ''}` : 'Нет проекции в пикселях' },
+    {
+      label: 'Нет перекрытий',
+      status: check(visibleSamples < samples.length, true),
+      detail: `${visibleSamples} / ${samples.length} лучей свободны`,
+    },
+    {
+      label: 'Рабочая дистанция',
+      status: check(
+        (source.minDistance !== null && nearestDistance < source.minDistance) ||
+          (source.maxDistance !== null && farthestDistance > source.maxDistance),
+        source.minDistance !== null && source.maxDistance !== null,
+      ),
+    },
+    {
+      label: 'Глубина резкости',
+      status: check(
+        (source.depthOfFieldNear !== null && nearDepth < source.depthOfFieldNear) ||
+          (source.depthOfFieldFar !== null && farDepth > source.depthOfFieldFar),
+        source.depthOfFieldNear !== null && source.depthOfFieldFar !== null,
+      ),
+    },
+    {
+      label: 'Угол считывания',
+      status: check(angle > maxAngle, source.maxReadAngle !== null),
+      detail: `${angle.toFixed(1)}°`,
+    },
+    {
+      label: 'Оптическое разрешение',
+      status: check(resolutionFailed, camera !== null && !ppmThresholdAssumed),
+      detail: camera
+        ? `${pixelsPerModule.toFixed(2)} PPM, минимум ${ppmThreshold}${ppmThresholdAssumed ? ' (предварительный)' : ''}`
+        : 'Нет проекции в пикселях',
+    },
     { label: 'Поддержка формата', status: capabilityCheck(capability) },
   ]
-  if (barcode.inverted) checks.push({ label: 'Поддержка инверсии', status: capabilityCheck(source.supportsInverse) })
+  if (barcode.inverted)
+    checks.push({ label: 'Поддержка инверсии', status: capabilityCheck(source.supportsInverse) })
   const result: PairResult = {
     checks,
     scannerId: source.id,
@@ -618,7 +646,9 @@ function evaluateSceneWith(
         const failures: string[] = []
         const unknowns: string[] = []
         if (scanner.supportsMulticode === false)
-          failures.push(`${frameCount} этикеток в кадре; MultiCode не поддерживается (лимит 1). Отдельный код может быть прочитан, состав полного набора не подтверждён`)
+          failures.push(
+            `${frameCount} этикеток в кадре; MultiCode не поддерживается (лимит 1). Отдельный код может быть прочитан, состав полного набора не подтверждён`,
+          )
         else if (scanner.supportsMulticode === null)
           unknowns.push('Паспортная поддержка MultiCode для нескольких этикеток в кадре неизвестна')
         if (scanner.maxCodes !== null && frameCount > scanner.maxCodes)
@@ -628,10 +658,14 @@ function evaluateSceneWith(
         else if (scanner.maxCodes === null && scanner.supportsMulticode !== false)
           unknowns.push('Паспортный лимит кодов в кадре неизвестен')
         const frameCompatibility = category(failures, unknowns)
-        result.checks = [...(result.checks ?? []), {
-          label: 'Одновременное чтение кодов', status: frameCompatibility.status,
-          detail: `${frameCount} этикеток в кадре`,
-        }]
+        result.checks = [
+          ...(result.checks ?? []),
+          {
+            label: 'Одновременное чтение кодов',
+            status: frameCompatibility.status,
+            detail: `${frameCount} этикеток в кадре`,
+          },
+        ]
         result.compatibility = {
           status:
             result.compatibility.status === 'FAIL' || frameCompatibility.status === 'FAIL'
@@ -643,10 +677,7 @@ function evaluateSceneWith(
         }
         if (unknowns.length) result.dataStatus = 'incomplete'
       }
-      updateOutcome(
-        result,
-        scanner.dataSource === 'datasheet',
-      )
+      updateOutcome(result, scanner.dataSource === 'datasheet')
     }
     return results
   })

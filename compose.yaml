@@ -1,0 +1,7 @@
+services:
+  scanlab:
+    build: .
+    image: scanlab:local
+    ports:
+      - '${SCANLAB_PORT:-8080}:80'
+    restart: unless-stopped

@@ -4,26 +4,7 @@
 
 ## Запуск
 
-Требуется Node.js 22.12+ и npm.
-
-```bash
-npm ci
-npm run dev
-```
-
-Откройте **http://127.0.0.1:5173/**. После установки зависимостей приложение работает локально, без внешних моделей, шрифтов, текстур и серверного API.
-
-```bash
-npm run typecheck
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
-npm run format:check
-npm run preview
-```
-
-`npm run preview` открывает production-сборку по адресу [127.0.0.1:4173](http://127.0.0.1:4173/). `package-lock.json` фиксирует версии зависимостей.
+Подробная инструкция по запуску через Docker и Node.js, обновлению и проверкам: [RUNNING.md](RUNNING.md).
 
 ## Рабочий сценарий
 
