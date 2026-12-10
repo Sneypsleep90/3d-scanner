@@ -44,15 +44,23 @@ export type SceneGeometry = ReturnType<typeof buildSceneGeometry>
 type GeometryConfig = Pick<SceneConfig, 'forklift' | 'containers' | 'barcodes' | 'stands'> &
   Partial<Pick<SceneConfig, 'scanners'>>
 
-/** Same schematic dimensions as the rendered mount, bracket and scanner body. */
+/** Measured dimensions use the body pivot as their geometric center. */
+export function scannerHousing(scanner: Scanner) {
+  const measured = [scanner.bodyWidth, scanner.bodyHeight, scanner.bodyDepth].some(value => value != null)
+  return {
+    size: { x: scanner.bodyWidth ?? 0.19, y: scanner.bodyHeight ?? 0.145, z: scanner.bodyDepth ?? 0.15 },
+    center: { x: 0, y: 0, z: measured ? 0 : 0.03 },
+  }
+}
 function scannerObstacles(source: Scanner, config: GeometryConfig): BoxObstacle[] {
   const pose = resolveAssembly(source, config.stands)
   const arm = bracketArmGeometry(source.bracketOffset)
+  const housing = scannerHousing(source)
   return [
     {
       id: `scanner:${source.id}`,
-      center: add(pose.bodyPosition, rotateVector({ x: 0, y: 0, z: 0.03 }, pose.bodyRotation)),
-      size: { x: 0.19, y: 0.145, z: 0.15 },
+      center: add(pose.bodyPosition, rotateVector(housing.center, pose.bodyRotation)),
+      size: housing.size,
       ...pose.bodyRotation,
     },
     {
@@ -292,6 +300,7 @@ export function createGeometrySelector() {
       'bracketPitch',
       'bracketOffset',
       'opticalOffset',
+      'bodyWidth', 'bodyHeight', 'bodyDepth', 'lensOffsetX', 'lensOffsetY', 'lensOffsetZ',
       'position',
       'mountId',
       'mountOffset',

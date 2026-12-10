@@ -1,3 +1,4 @@
+import { saveScene, openPreview, scannerPart } from './workspace-helpers'
 import { expect, test, type Page } from '@playwright/test'
 import type { Camera, Mesh, Scene, Object3D } from 'three'
 import { createDefaultConfig } from '../src/store/defaults'
@@ -28,22 +29,28 @@ test('чистая сцена, выбор профиля и независимы
   const bracket = page.getByLabel('Горизонтальный поворот кронштейна', { exact: true })
   await bracket.fill('35')
   await bracket.press('Enter')
-  await page.getByRole('button', { name: 'Корпус', exact: true }).click()
+  await page.getByRole('button', { name: 'Сканер', exact: true }).click()
   const body = page.getByLabel('yaw сканера', { exact: true })
   await body.fill('12')
   await body.press('Enter')
+  await scannerPart(page, 'Кронштейн')
   await expect(bracket).toHaveValue('35')
-  const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Сохранить JSON', exact: true }).click()
-  const file = await download
-  const filePath = await file.path()
-  if (!filePath) throw new Error('JSON не скачан')
-  await page.getByLabel('Загрузить JSON').setInputFiles(filePath)
-  await page.getByRole('button', { name: /Сканер S1 ·/ }).click()
+  const config = await saveScene(page)
+  const added = config.scanners.at(-1)!
+  await page.getByLabel('Загрузить JSON').setInputFiles({
+    name: 'round-trip.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(config)),
+  })
+  await page
+    .getByRole('button', { name: `Сканер ${added.id} · ${added.name}`, exact: true })
+    .click()
+  await scannerPart(page, 'Кронштейн')
   await expect(page.getByLabel('Горизонтальный поворот кронштейна', { exact: true })).toHaveValue(
     '35',
   )
-  await expect(page.getByLabel('yaw сканера', { exact: true })).toHaveValue('12')
+  await scannerPart(page, 'Сканер')
+  await expect(body).toHaveValue('12')
   await page.screenshot({ path: 'test-results/clean-workspace.png' })
   await page.setViewportSize({ width: 390, height: 844 })
   await expect
@@ -139,12 +146,33 @@ async function rotationHandle(page: Page, axis: 'X' | 'Y' = 'Y', overlap = false
   )
 }
 
+async function renderedBodyYaw(page: Page, scannerId: string) {
+  return page.evaluate(async (scannerId) => {
+    const url = performance
+      .getEntriesByType('resource')
+      .find((entry) => entry.name.includes('@react-three_fiber'))!.name
+    const fiber = (await import(url)) as {
+      _roots: Map<HTMLCanvasElement, { store: { getState: () => { scene: Scene } } }>
+    }
+    const canvas = document.querySelector<HTMLCanvasElement>('.scene-canvas canvas')!
+    const body = fiber._roots
+      .get(canvas)!
+      .store.getState()
+      .scene.getObjectByName(`body:${scannerId}`)
+    if (!body) throw new Error('Не найден корпус выбранного сканера')
+    return (body.rotation.y * 180) / Math.PI
+  }, scannerId)
+}
+
 test('поворот кронштейна в 3D сохраняет наклон и локальные углы корпуса', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByTestId('scene-ready')).toBeVisible()
+  const scannerId = (await saveScene(page)).scanners[0]!.id
+  await scannerPart(page, 'Кронштейн')
   const pitch = page.getByLabel('Вертикальный наклон кронштейна', { exact: true })
   await pitch.fill('45')
   await pitch.press('Enter')
+  await scannerPart(page, 'Сканер')
   const body = page.getByLabel('yaw сканера', { exact: true })
   await body.fill('45')
   await body.press('Enter')
@@ -157,7 +185,7 @@ test('поворот кронштейна в 3D сохраняет наклон 
   await page.mouse.move(point.x + 35, point.y + 20, { steps: 10 })
   await expect(yaw).not.toHaveValue(before)
   await expect(pitch).toHaveValue('45')
-  await expect(body).toHaveValue('45')
+  await expect.poll(() => renderedBodyYaw(page, scannerId)).toBeCloseTo(45, 7)
   const during = await yaw.inputValue()
   await page.mouse.up()
   await page.getByRole('button', { name: 'Отменить действие', exact: true }).click()
@@ -165,8 +193,10 @@ test('поворот кронштейна в 3D сохраняет наклон 
   await page.getByRole('button', { name: 'Повторить действие', exact: true }).click()
   await expect(yaw).toHaveValue(during)
   await page.reload()
+  await scannerPart(page, 'Кронштейн')
   await expect(yaw).toHaveValue(during)
   await expect(pitch).toHaveValue('45')
+  await scannerPart(page, 'Сканер')
   await expect(body).toHaveValue('45')
 })
 
@@ -195,7 +225,7 @@ test('кадр сканера показывает перекрывающий ч
     buffer: Buffer.from(JSON.stringify(config)),
   })
   await expect(page.getByRole('status').filter({ hasText: 'Конфигурация загружена' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Кадр', exact: true }).click()
+  await openPreview(page)
   const preview = page.getByTestId('scanner-preview')
   await expect(preview).toBeVisible()
   const coloredPixels = async () => {
@@ -222,6 +252,7 @@ test('кадр сканера показывает перекрывающий ч
 test('наклон кронштейна за 90 градусов не отражается при 3D-повороте', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByTestId('scene-ready')).toBeVisible()
+  await scannerPart(page, 'Кронштейн')
   const pitch = page.getByLabel('Вертикальный наклон кронштейна', { exact: true })
   await pitch.fill('140')
   await pitch.press('Enter')
@@ -235,12 +266,14 @@ test('наклон кронштейна за 90 градусов не отраж
   await page.mouse.up()
   const after = await pitch.inputValue()
   await page.reload()
+  await scannerPart(page, 'Кронштейн')
   await expect(pitch).toHaveValue(after)
 })
 
 test('пересечение колец не захватывает два шарнира одновременно', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByTestId('scene-ready')).toBeVisible()
+  await scannerPart(page, 'Кронштейн')
   const pitch = page.getByLabel('Вертикальный наклон кронштейна', { exact: true })
   await pitch.fill('45')
   await pitch.press('Enter')

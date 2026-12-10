@@ -1,9 +1,16 @@
+import {
+  saveScene,
+  configurationAction,
+  expandSection,
+  openPreview,
+  scannerPart,
+  openCoverageDetails,
+} from './workspace-helpers'
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { Matrix4, Vector3, type Camera, type Mesh, type Scene } from 'three'
 import { createDefaultConfig } from '../src/store/defaults'
 import { resolveAssembly } from '../src/engine/mounts'
-import { parseConfig } from '../src/types/config'
 import type { SceneConfig } from '../src/types/config'
 
 function fixture(confirmed = false) {
@@ -22,12 +29,7 @@ async function load(page: Page, config: SceneConfig) {
     buffer: Buffer.from(JSON.stringify(config)),
   })
 }
-async function save(page: Page) {
-  const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Сохранить JSON', exact: true }).click()
-  const file = (await pending).path()
-  return parseConfig(JSON.parse(await readFile((await file)!, 'utf8')))
-}
+
 async function pngColorCount(page: Page, png: Buffer) {
   return page.evaluate(async (base64) => {
     const image = new Image()
@@ -93,7 +95,7 @@ test('demo geometry is useful but cannot pass without passport data', async ({ p
   await expect(page.getByTestId('scene-ready')).toBeVisible({ timeout: 30000 })
   await expect(page.getByTestId('coverage-count')).toHaveText('0 / 3')
   await expect(page.getByTestId('geometric-coverage')).toContainText('3 / 3')
-  await page.getByRole('tab', { name: 'Профиль', exact: true }).click()
+  await page.getByRole('tab', { name: 'Характеристики', exact: true }).click()
   await page.getByLabel('Документ или ссылка на паспорт').fill('Test specification from fixture')
   await page.getByLabel('Документ или ссылка на паспорт').press('Tab')
   await page.getByLabel('Источник характеристик').selectOption('datasheet')
@@ -101,22 +103,26 @@ test('demo geometry is useful but cannot pass without passport data', async ({ p
   await page.getByLabel('Ширина матрицы', { exact: true }).fill('')
   await page.getByLabel('Ширина матрицы', { exact: true }).press('Tab')
   await expect(page.getByTestId('coverage-count')).toHaveText('0 / 3')
-  expect((await save(page)).scanners[0]!.resolutionWidth).toBeNull()
+  expect((await saveScene(page)).scanners[0]!.resolutionWidth).toBeNull()
 })
 
 test('arbitrary scanner count and side layouts survive JSON round trip', async ({ page }) => {
   await page.goto('/')
-  await page.getByText('Шаблоны размещения', { exact: true }).click()
+  await page.getByRole('button', { name: 'Разместить группу', exact: true }).click()
+  await expandSection(page, 'Заменить оборудование шаблоном')
   await page.getByLabel('Количество сканеров в шаблоне').fill('7')
   await page.getByLabel('Количество сканеров в шаблоне').press('Tab')
   await page.getByLabel('Стороны установки', { exact: true }).selectOption('opposite')
   await page.getByRole('button', { name: 'Применить шаблон размещения' }).click()
-  const config = await save(page)
+  await page
+    .getByRole('button', { name: 'Закрыть: Размещение группы сканеров', exact: true })
+    .click()
+  const config = await saveScene(page)
   expect(config.version).toBe(2)
   expect(config.scanners).toHaveLength(7)
   expect(config.stands).toHaveLength(7)
   await load(page, config)
-  expect((await save(page)).scanners).toEqual(config.scanners)
+  expect((await saveScene(page)).scanners).toEqual(config.scanners)
 })
 
 test('mount height, detach and Look At target preserve the correct world pose', async ({
@@ -125,6 +131,7 @@ test('mount height, detach and Look At target preserve the correct world pose', 
   await page.goto('/')
   const config = fixture(true)
   await load(page, config)
+  await expandSection(page, 'Стойки')
   await page.getByRole('button', { name: 'Стойка ST-1', exact: true }).click()
   const stand = config.stands[0]!
   await page.getByLabel('Высота стойки', { exact: true }).fill(String((stand.height + 0.4) * 1000))
@@ -140,10 +147,11 @@ test('mount height, detach and Look At target preserve the correct world pose', 
   await page.getByLabel('Монтажная стойка', { exact: true }).selectOption('')
   await page.getByLabel('Цель Look At').selectOption('barcode:BC-5')
   await page.getByRole('button', { name: 'Направить на выбранный объект' }).click()
+  await scannerPart(page, 'Сканер')
   expect(
     Number(await page.getByLabel('pitch сканера', { exact: true }).inputValue()),
   ).toBeGreaterThan(0)
-  const saved = await save(page)
+  const saved = await saveScene(page)
   expect(saved.scanners[0]!.mountId).toBeNull()
   expect(saved.scanners[0]!.position.y).toBeCloseTo(
     resolveAssembly(config.scanners[0]!, config.stands).mountPosition.y + 0.4,
@@ -176,6 +184,7 @@ test('scanner rotation is live, forms one undo action and persists after reload'
   page,
 }) => {
   await expect(page.getByTestId('scene-ready')).toBeVisible({ timeout: 30000 })
+  await scannerPart(page, 'Сканер')
   await page.getByRole('button', { name: 'Инструмент вращения', exact: true }).click()
   const point = await page.evaluate(async () => {
     const url = performance
@@ -223,6 +232,7 @@ test('scanner rotation is live, forms one undo action and persists after reload'
   await page.getByRole('button', { name: 'Повторить действие', exact: true }).click()
   await expect(page.getByLabel('yaw сканера', { exact: true })).toHaveValue(during)
   await page.reload()
+  await scannerPart(page, 'Сканер')
   await expect(page.getByLabel('yaw сканера', { exact: true })).toHaveValue(during)
 })
 
@@ -230,14 +240,13 @@ test('configuration copy is independent and report and CSV are downloadable', as
   await page.goto('/')
   await load(page, fixture(true))
   await expect(page.getByTestId('coverage-count')).toHaveText('3 / 3')
-  await page.getByText('Варианты конфигурации', { exact: true }).click()
-  await page.getByRole('button', { name: 'Дублировать конфигурацию', exact: true }).click()
-  expect((await save(page)).name).toContain('копия')
+  await configurationAction(page, 'Дублировать')
+  expect((await saveScene(page)).name).toContain('копия')
   await page.getByRole('button', { name: 'Сравнение', exact: true }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.getByRole('button', { name: 'Закрыть окно', exact: true }).click()
   const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Экспорт отчёта' }).click()
+  await configurationAction(page, 'Экспорт HTML-отчёта')
   const report = await pending
   const html = await readFile((await report.path())!, 'utf8')
   expect(html).toContain('data:image/png;base64,')
@@ -245,7 +254,7 @@ test('configuration copy is independent and report and CSV are downloadable', as
   expect(pngBase64).toBeTruthy()
   expect(await pngColorCount(page, Buffer.from(pngBase64!, 'base64'))).toBeGreaterThan(30)
   expect(html).toContain('Резерв')
-  await page.getByText('Подробная таблица расчётов', { exact: true }).click()
+  await openCoverageDetails(page)
   const csvPending = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Скачать CSV', exact: true }).click()
   await csvPending
@@ -257,7 +266,7 @@ test('invalid reference import leaves the existing scene intact', async ({ page 
   invalid.barcodes[0]!.containerId = 'non-existent-container'
   await load(page, invalid)
   await expect(page.getByRole('status').filter({ hasText: 'Не удалось загрузить' })).toBeVisible()
-  const config = await save(page)
+  const config = await saveScene(page)
   expect(config.barcodes[0]!.containerId).toBe('C1')
 })
 
@@ -329,7 +338,7 @@ test('mobile workspace has no horizontal page overflow and calibrated preview su
 }) => {
   await page.goto('/')
   await expect(page.getByTestId('scene-ready')).toBeVisible({ timeout: 30000 })
-  await page.getByRole('button', { name: 'Посмотреть кадр', exact: true }).click()
+  await openPreview(page)
   await expect(page.getByTestId('scanner-preview')).toBeVisible()
   const projection = () =>
     page.evaluate(async () => {

@@ -1,3 +1,12 @@
+import {
+  saveScene,
+  configurationAction,
+  expandSection,
+  openPreview,
+  closePreview,
+  openCoverageDetails,
+  closeCoverageDetails,
+} from './workspace-helpers'
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { parseConfig } from '../src/types/config'
@@ -19,14 +28,8 @@ async function commit(page: Page, name: string, value: string) {
   await field.fill(value)
   await field.press('Enter')
 }
-async function saved(page: Page) {
-  const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Сохранить JSON', exact: true }).click()
-  const raw: unknown = JSON.parse(await readFile((await (await pending).path())!, 'utf8'))
-  return parseConfig(raw)
-}
 
-test('catalog profiles update linked devices, fork independently and retain snapshot optics', async ({
+test('catalog profiles update linked devices across saved scenes and fork independently', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'Каталог сканеров', exact: true }).click()
@@ -70,24 +73,30 @@ test('catalog profiles update linked devices, fork independently and retain snap
   expect(profileJson.profile.name).toBe('Лабораторный профиль')
   expect(profileJson.profile.resolutionWidth).toBe(5120)
   await page.getByRole('button', { name: 'Добавить экземпляр в сцену', exact: true }).click()
+  const addedScanner = page
+    .getByLabel('Объекты и параметры сцены', { exact: true })
+    .getByRole('button')
+    .filter({ hasText: 'Тестовая модель, не коммерческий паспорт' })
+  await expect(addedScanner).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'На центр стопки', exact: true }).click()
+  await expect(addedScanner).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('coverage-count')).toHaveText('3 / 3')
   await page.getByRole('button', { name: 'Копировать сканер', exact: true }).click()
-  let config = await saved(page)
+  let config = await saveScene(page)
   const copies = config.scanners.filter(
     (scanner) => scanner.model === 'Тестовая модель, не коммерческий паспорт',
   )
   expect(copies).toHaveLength(2)
   expect(copies[0]!.profileId).toBe(copies[1]!.profileId)
   const positions = copies.map((scanner) => scanner.position)
-  await page.getByText('Варианты конфигурации', { exact: true }).click()
+  await configurationAction(page, 'Сохранить как…')
   await page.getByRole('button', { name: 'Сохранить вариант', exact: true }).click()
-  await page.getByRole('tab', { name: 'Профиль', exact: true }).click()
+  await page.getByRole('tab', { name: 'Характеристики', exact: true }).click()
   await expect(
-    page.getByText('Изменения профиля применятся к 2 экз.', { exact: false }),
+    page.getByText('Изменения общего профиля применятся к', { exact: false }),
   ).toBeVisible()
   await commit(page, 'Ширина матрицы', '4096')
-  config = await saved(page)
+  config = await saveScene(page)
   expect(
     config.scanners
       .filter((scanner) => scanner.profileId === copies[0]!.profileId)
@@ -102,13 +111,14 @@ test('catalog profiles update linked devices, fork independently and retain snap
     .getByRole('button', { name: 'Создать отдельный профиль на основе текущего', exact: true })
     .click()
   await commit(page, 'Ширина матрицы', '2048')
-  config = await saved(page)
+  config = await saveScene(page)
   expect(
     config.scanners
       .filter((scanner) => scanner.model === copies[0]!.model)
       .map((scanner) => scanner.resolutionWidth),
   ).toEqual([4096, 2048])
   await page.getByRole('button', { name: 'Сравнение', exact: true }).click()
+  await expandSection(page, 'Мои варианты, произвольное количество и сравнение моделей')
   await expect(
     page.getByRole('columnheader', { name: 'Коды / мин. PPM / запас', exact: true }),
   ).toBeVisible()
@@ -121,11 +131,11 @@ test('catalog profiles update linked devices, fork independently and retain snap
   expect(
     parseConfig(workspace.variants[0]!.config)
       .scanners.filter((scanner) => scanner.model === copies[0]!.model)
-      .every((scanner) => scanner.resolutionWidth === 5120),
-  ).toBe(true)
+      .map((scanner) => scanner.resolutionWidth),
+  ).toEqual([4096, 2048])
   await page.getByRole('button', { name: 'Закрыть окно', exact: true }).click()
   await page.reload()
-  config = await saved(page)
+  config = await saveScene(page)
   expect(
     config.scanners
       .filter((scanner) => scanner.model === copies[0]!.model)
@@ -162,7 +172,7 @@ test('face editor drags and resizes shared left side, keeps right side independe
   await expect(page.getByLabel('Штриховая часть · ширина', { exact: true })).not.toHaveValue('90')
   await page.mouse.up()
   await page.getByRole('button', { name: 'Закрыть редактор штрихкодов', exact: true }).click()
-  let config = await saved(page)
+  let config = await saveScene(page)
   const a = config.barcodes.filter((label) => label.side === 'left')
   expect(new Set(a.map((label) => label.u)).size).toBe(1)
   expect(a.every((label) => label.moduleWidth * 95 > 0.09)).toBe(true)
@@ -172,7 +182,7 @@ test('face editor drags and resizes shared left side, keeps right side independe
       .every((label) => Math.abs(label.moduleWidth * 95 - 0.08) < 1e-8),
   ).toBe(true)
   await page.getByRole('button', { name: 'Отменить действие', exact: true }).click()
-  config = await saved(page)
+  config = await saveScene(page)
   expect(
     config.barcodes
       .filter((label) => label.side === 'left')
@@ -187,7 +197,7 @@ test('face editor drags and resizes shared left side, keeps right side independe
   await commit(page, 'Высота штрихкода', '40')
   await dialog.screenshot({ path: 'test-results/engineering-marking-editor.png' })
   await page.getByRole('button', { name: 'Закрыть редактор штрихкодов', exact: true }).click()
-  config = await saved(page)
+  config = await saveScene(page)
   expect(
     config.barcodes
       .filter((label) => label.side === 'right')
@@ -197,7 +207,7 @@ test('face editor drags and resizes shared left side, keeps right side independe
     config.barcodes.filter((label) => label.side === 'left' && !label.templateLinked),
   ).toHaveLength(1)
   await page.reload()
-  expect((await saved(page)).barcodes).toEqual(config.barcodes)
+  expect((await saveScene(page)).barcodes).toEqual(config.barcodes)
 })
 
 test('deleted unused catalog profiles stay deleted after restart', async ({ page }) => {
@@ -213,13 +223,15 @@ test('deleted unused catalog profiles stay deleted after restart', async ({ page
 test('scanner frame, selected pair and mobile editors preserve geometry without overflow', async ({
   page,
 }) => {
-  await page.getByRole('tab', { name: 'Кадр', exact: true }).click()
+  await openPreview(page)
   const preview = page.getByTestId('scanner-preview')
   await expect(preview).toBeVisible()
   const frame = (await preview.locator('.preview-image').boundingBox())!
   expect(frame.width / frame.height).toBeCloseTo(1, 2)
+  await expandSection(page, 'Коды в кадре · размер, PPM и причины')
   await expect(preview.getByText(/px · .*px\/мод\./).first()).toBeVisible()
-  await page.getByText('Подробная таблица расчётов', { exact: true }).click()
+  await closePreview(page)
+  await openCoverageDetails(page)
   await page.getByRole('tab', { name: 'Все пары с этикетками', exact: false }).click()
   const pairs = page.getByTestId('results-pairs-table')
   await page.getByLabel('Фильтр результатов', { exact: true }).selectOption('unknown')
@@ -232,7 +244,7 @@ test('scanner frame, selected pair and mobile editors preserve geometry without 
   const row = page.getByTestId('results-pairs-table').locator('tbody tr').first()
   await row.click()
   await expect(row).toHaveAttribute('aria-selected', 'true')
-  await page.getByRole('button', { name: 'Свернуть результаты', exact: true }).click()
+  await closeCoverageDetails(page)
   await expect(page.getByTestId('results-pairs-table')).toBeHidden()
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

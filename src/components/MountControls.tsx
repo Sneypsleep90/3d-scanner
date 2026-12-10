@@ -27,15 +27,16 @@ export function MountControls({
   )
   const update = (patch: Partial<Scanner>) => updateScanner(scanner.id, patch)
   const optical = opticalPosition ?? position
+  const stand = useSceneStore(s => s.config.stands.find(item => item.id === scanner.mountId))
   const separation = targetPoint ? distance(optical, targetPoint) : 0
   return (
     <section className="mount-controls" aria-label="Узел крепления сканера">
       <div className="mount-part-switch" role="group" aria-label="Часть узла для манипулятора">
         {(
           [
-            { id: 'mount', label: 'Узел' },
+            { id: 'mount', label: stand ? 'Стойка' : 'Узел' },
             { id: 'bracket', label: 'Кронштейн' },
-            { id: 'scanner', label: 'Корпус' },
+            { id: 'scanner', label: 'Сканер' },
           ] as const
         ).map((part) => (
           <button
@@ -71,7 +72,8 @@ export function MountControls({
           onChange={(value) => update({ position: { ...position, y: value / 1000 } })}
         />
       </div>
-      <PanelSection title="Кронштейн">
+      {mountPart === 'mount' ? <div className="field-grid two"><NumberField label="Поворот стойки" value={stand?.yaw ?? scanner.yaw} unit="°" onChange={yaw => { if (stand) useSceneStore.getState().updateStand(stand.id, { yaw }); else update({ yaw }) }}/><NumberField label="Наклон сканера" value={scanner.pitch} unit="°" onChange={pitch => update({ pitch })}/></div> : null}
+      {mountPart === 'bracket' ? <PanelSection title="Кронштейн">
         <div className="field-grid two">
           <NumberField
             label="Поворот"
@@ -103,8 +105,8 @@ export function MountControls({
             Кронштейн на цель
           </button>
         </div>
-      </PanelSection>
-      <PanelSection title="Корпус относительно кронштейна">
+      </PanelSection> : null}
+      {mountPart === 'scanner' ? <PanelSection title="Корпус относительно кронштейна">
         <div className="field-grid three">
           {(['yaw', 'pitch', 'roll'] as const).map((key) => (
             <NumberField
@@ -121,7 +123,7 @@ export function MountControls({
         <button className="text-button" onClick={() => update({ yaw: 0, pitch: 0, roll: 0 })}>
           Сбросить поворот сканера
         </button>
-      </PanelSection>
+      </PanelSection> : null}
     </section>
   )
 }

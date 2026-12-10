@@ -70,7 +70,7 @@ describe('coverage analysis', () => {
       status: 'out_of_fov' as const,
       geometry: { status: 'OUT_OF_FOV' as const, reason: 'test outside plane' },
     }
-    expect(pairVisualStatus(outside)).toBe('fail')
+    expect(pairVisualStatus(outside)).toBe('outside')
     expect(geometryVisualStatus(outside)).toBe('outside')
     expect(pairVisualStatus({ ...pair, verdict: 'FAIL', status: 'disabled' })).toBe('unavailable')
   })

@@ -1,3 +1,4 @@
+import { expandSection, openPreview, closePreview } from './workspace-helpers'
 import { expect, test, type Page } from '@playwright/test'
 import { createDefaultConfig } from '../src/store/defaults'
 
@@ -56,6 +57,7 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
   await mode.selectOption('selected')
   await expect(geometricCoverage).toContainText('0 / 3')
 
+  await expandSection(page, 'Контейнеры и маркировка')
   await page.getByRole('button', { name: 'Штрихкод LABEL-DUPLICATE', exact: true }).click()
   const labelResult = page.getByLabel('Результат по этикетке')
   await expect(labelResult).toBeVisible()
@@ -83,7 +85,7 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
   await page.getByRole('button', { name: 'Сканер S02 · Сканер 02', exact: true }).click()
   const preview = page.getByTestId('scanner-preview')
   await expect(preview).toBeHidden()
-  await page.getByRole('button', { name: 'Посмотреть кадр', exact: true }).click()
+  await openPreview(page)
   await expect(preview).toBeVisible()
   const { resolutionWidth, resolutionHeight } = coverageFixture().scanners[1]!
   if (resolutionWidth === null || resolutionHeight === null)
@@ -102,7 +104,9 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
   await unavailable.click()
   await expect(preview.getByText(/PALLET-X · LABEL-DUPLICATE$/)).toBeVisible()
 
+  await closePreview(page)
   await page.getByRole('button', { name: 'Сканер S01 · Сканер 01', exact: true }).click()
+  await openPreview(page)
   await preview.getByText('Коды в кадре · размер, PPM и причины', { exact: true }).click()
   const annotation = preview.locator('.preview-frames text')
   await expect(annotation).toHaveCount(1)
@@ -113,6 +117,7 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
     .press('Enter')
   await expect(annotation).toHaveCount(1)
   await expect(annotation).not.toHaveText(firstAnnotation ?? '')
+  await closePreview(page)
 
   await expect
     .poll(async () => {

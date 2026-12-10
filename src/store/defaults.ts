@@ -217,10 +217,11 @@ export function createLayout(config: SceneConfig, options: LayoutOptions, templa
     const worldAngles = aimAngles(position, world(target))
     const bracketOffset = { x: 0, y: 0, z: -0.18 }
     const opticalOffset = { x: -0.012, y: 0, z: -0.092 }
+    const optical = { x: template?.lensOffsetX ?? opticalOffset.x, y: template?.lensOffsetY ?? opticalOffset.y, z: template?.lensOffsetZ ?? opticalOffset.z }
     const basis = scannerBasis(worldAngles)
     const lensOffset = add(
-      add(scale(basis.right, opticalOffset.x), scale(basis.up, opticalOffset.y)),
-      scale(basis.forward, -opticalOffset.z),
+      add(scale(basis.right, optical.x), scale(basis.up, optical.y)),
+      scale(basis.forward, -optical.z),
     )
     const mountPosition = sub(
       sub(position, lensOffset),

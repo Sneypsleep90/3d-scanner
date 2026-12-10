@@ -1,3 +1,4 @@
+import { openPreview, closePreview } from './workspace-helpers'
 import { expect, test } from '@playwright/test'
 
 test('visual quality changes leave engineering coverage unchanged and resize the canvas', async ({
@@ -8,6 +9,7 @@ test('visual quality changes leave engineering coverage unchanged and resize the
 
   const coverage = page.getByTestId('coverage-count')
   const initialCoverage = await coverage.innerText()
+  await page.getByText('Отображение', { exact: true }).click()
   const quality = page.getByLabel('Качество визуализации', { exact: true })
   for (const value of ['low', 'medium', 'high', 'auto']) {
     await quality.selectOption(value)
@@ -143,16 +145,19 @@ test('scanner preview stays a single canvas when switching between inspector and
 }) => {
   await page.goto('/')
   await expect(page.getByTestId('scene-ready')).toBeVisible({ timeout: 30000 })
-  await page.getByRole('button', { name: 'Сканер S01 · Сканер 01', exact: true }).click()
-  await page.getByRole('tab', { name: 'Кадр', exact: true }).click()
+  await page.getByRole('button', { name: /Сканер .* · Сканер 01$/ }).click()
+  await page
+    .getByLabel('Инспектор выбранного сканера', { exact: true })
+    .getByRole('button', { name: 'Посмотреть кадр', exact: true })
+    .click()
   const previewCanvases = page.locator('[data-testid="scanner-preview"] canvas')
   await expect(previewCanvases).toHaveCount(1)
 
-  await page.getByRole('button', { name: 'Посмотреть кадр', exact: true }).click()
-  await expect(page.getByTestId('scanner-preview')).toBeVisible()
+  await closePreview(page)
+  await expect(previewCanvases).toHaveCount(0)
+  await openPreview(page)
   await expect(previewCanvases).toHaveCount(1)
-  await page.getByRole('button', { name: 'Закрыть вид сканера', exact: true }).click()
-  await expect(previewCanvases).toHaveCount(1)
-  await page.getByRole('button', { name: 'Посмотреть кадр', exact: true }).click()
+  await closePreview(page)
+  await openPreview(page)
   await expect(previewCanvases).toHaveCount(1)
 })

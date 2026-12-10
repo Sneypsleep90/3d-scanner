@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { Grid, Line, RoundedBox } from '@react-three/drei'
 import {
   BufferGeometry,
@@ -7,21 +8,25 @@ import {
   Color,
   InstancedMesh,
   Object3D,
+  Vector3,
+  type Sprite,
   type Group,
 } from 'three'
 import type { SceneConfig, Scanner, Selection, Barcode, CalibratedScanner } from '../types/config'
 import {
   barcodeIndicatorLayout,
   bracketArmGeometry,
+  scannerHousing,
   type BarcodeGeometry,
   type SceneGeometry,
 } from '../engine/geometry'
 import type { PairResult } from '../engine/visibility'
 import { COVERAGE_STYLES, pairVisualStatus, geometryVisualStatus } from '../engine/coverageAnalysis'
-import { resolveAssembly } from '../engine/mounts'
+import { opticalOffsetFor, resolveAssembly } from '../engine/mounts'
 import { radians, tuple } from '../engine/math'
 import {
   analysisLabelTexture,
+  coverageIconTexture,
   barcodeTexture,
   containerPanelTexture,
   floorTexture,
@@ -36,6 +41,7 @@ type ObjectProps = {
   labelMode?: 'compact' | 'selected' | 'hidden'
   onSelect?: (selection: Selection) => void
   scannerView?: boolean
+  assessmentMode?: 'readability' | 'visibility'
   bestByBarcode?: ReadonlyMap<string, PairResult>
   geometryByBarcode?: ReadonlyMap<string, PairResult>
   onBarcodeHover?: (id: string | null) => void
@@ -258,6 +264,7 @@ export const SceneObjects = memo(
     labelMode = 'compact',
     onSelect,
     scannerView = false,
+    assessmentMode = 'readability',
     bestByBarcode,
     geometryByBarcode,
     onBarcodeHover,
@@ -340,17 +347,14 @@ export const SceneObjects = memo(
         ))}
         {geometry.barcodes.map((barcode) => {
           const result = bestByBarcode?.get(barcode.id)
-          const style = COVERAGE_STYLES[pairVisualStatus(result)]
+          const style = COVERAGE_STYLES[assessmentMode === 'visibility' ? geometryVisualStatus(geometryByBarcode?.get(barcode.id) ?? result) : pairVisualStatus(result)]
           return (
             <BarcodeMesh
               key={barcode.id}
               barcode={barcode}
               label={barcodesById.get(barcode.id)!}
               color={style.color}
-              borderColor={
-                COVERAGE_STYLES[geometryVisualStatus(geometryByBarcode?.get(barcode.id) ?? result)]
-                  .color
-              }
+              borderColor={style.color}
               icon={style.icon}
               onHover={onBarcodeHover}
               selected={selection?.kind === 'barcode' && selection.id === barcode.id}
@@ -378,6 +382,7 @@ export const SceneObjects = memo(
     previous.labelMode === next.labelMode &&
     previous.onSelect === next.onSelect &&
     previous.scannerView === next.scannerView &&
+    previous.assessmentMode === next.assessmentMode &&
     previous.bestByBarcode === next.bestByBarcode &&
     previous.geometryByBarcode === next.geometryByBarcode &&
     previous.onBarcodeHover === next.onBarcodeHover,
@@ -425,30 +430,6 @@ const BarcodeMesh = memo(function BarcodeMesh({
   useEffect(() => () => texture.dispose(), [texture])
   useEffect(() => () => geometry.dispose(), [geometry])
   const overlay = useMemo(() => barcodeIndicatorLayout(barcode), [barcode])
-  const badgeTexture = useMemo(
-    () => sceneLabelTexture(icon, '', color, selected),
-    [icon, color, selected],
-  )
-  const badgeGeometry = useMemo(() => {
-    const value = new BufferGeometry()
-    value.setAttribute('position', new Float32BufferAttribute(overlay.icon.flatMap(tuple), 3))
-    value.setAttribute('uv', new Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2))
-    value.setIndex([0, 1, 2, 0, 2, 3])
-    value.computeVertexNormals()
-    return value
-  }, [overlay])
-  useEffect(
-    () => () => {
-      badgeTexture.dispose()
-    },
-    [badgeTexture],
-  )
-  useEffect(
-    () => () => {
-      badgeGeometry.dispose()
-    },
-    [badgeGeometry],
-  )
   return (
     <group>
       <mesh
@@ -476,39 +457,50 @@ const BarcodeMesh = memo(function BarcodeMesh({
           raycast={() => null}
         />
       ) : null}
-      {showBorder ? (
-        <mesh
-          geometry={badgeGeometry}
-          onPointerOver={(event) => {
-            event.stopPropagation()
-            onHover?.(barcode.id)
-          }}
-          onPointerOut={() => onHover?.(null)}
-          onClick={(event) => {
-            event.stopPropagation()
-            onSelect?.({ kind: 'barcode', id: barcode.id })
-          }}
-        >
-          <meshBasicMaterial
-            map={badgeTexture}
-            transparent
-            depthTest
-            depthWrite={false}
-            toneMapped={false}
-            polygonOffset
-            polygonOffsetFactor={-1}
-          />
-        </mesh>
-      ) : null}
+      {showBorder && <CoverageIcon barcode={barcode} anchor={overlay.icon[2]!} color={color} icon={icon} onSelect={onSelect} onHover={onHover} />}
+
     </group>
   )
 })
+
+function CoverageIcon({barcode, anchor, color, icon, onSelect, onHover}: {
+  barcode: BarcodeGeometry; anchor: BarcodeGeometry['center']; color: string; icon: string;
+  onSelect?: (selection: Selection) => void; onHover?: (id: string | null) => void
+}) {
+  const sprite = useRef<Sprite>(null)
+  const texture = useMemo(() => coverageIconTexture(icon, color), [icon, color])
+  const vectors = useMemo(() => ({
+    anchor: new Vector3(...tuple(anchor)), center: new Vector3(...tuple(barcode.center)),
+    normal: new Vector3(...tuple(barcode.normal)), work: new Vector3(), projectedCenter: new Vector3(),
+  }), [anchor, barcode.center, barcode.normal])
+  useEffect(() => () => texture.dispose(), [texture])
+  useFrame(({camera, size}) => {
+    const marker = sprite.current
+    if (!marker) return
+    const {work, projectedCenter} = vectors
+    marker.visible = work.copy(camera.position).sub(vectors.anchor).dot(vectors.normal) > 0
+    if (!marker.visible) return
+    const depth = -work.copy(vectors.anchor).applyMatrix4(camera.matrixWorldInverse).z
+    const span = 2 * (camera.type === 'PerspectiveCamera' ? depth : 1) / camera.projectionMatrix.elements[5]!
+    marker.scale.setScalar(Math.max(0, span) * 17 / Math.max(1, size.height))
+    work.copy(vectors.anchor).project(camera)
+    projectedCenter.copy(vectors.center).project(camera)
+    marker.center.set(work.x >= projectedCenter.x ? 0 : 1, work.y >= projectedCenter.y ? 0 : 1)
+  })
+  return <sprite ref={sprite} position={tuple(anchor)}
+    onPointerOver={event => {event.stopPropagation(); onHover?.(barcode.id)}}
+    onPointerOut={() => onHover?.(null)}
+    onClick={event => {event.stopPropagation(); onSelect?.({kind:'barcode', id:barcode.id})}}>
+    <spriteMaterial map={texture} transparent depthTest depthWrite={false} toneMapped={false}/>
+  </sprite>
+}
 
 export function ScannerAssembly({
   scanner,
   position,
   mountYaw = 0,
   selected = false,
+  showBody = true,
   selectedPart,
   refs,
   onSelect,
@@ -517,6 +509,7 @@ export function ScannerAssembly({
   position: Scanner['position']
   mountYaw?: number
   selected?: boolean
+  showBody?: boolean
   selectedPart?: 'mount' | 'bracket' | 'scanner'
   refs?: {
     mount: RefObject<Group>
@@ -588,11 +581,11 @@ export function ScannerAssembly({
                 'YXZ',
               ]}
             >
-              <ScannerBody
+              {showBody && <ScannerBody
                 scanner={{ ...scanner, yaw: 0, pitch: 0, roll: 0 }}
                 selected={selected}
-              />
-              <group name={`optical:${scanner.id}`} position={tuple(scanner.opticalOffset)} />
+              />}
+              <group name={`optical:${scanner.id}`} position={tuple(opticalOffsetFor(scanner))} />
             </group>
           </group>
         </group>
@@ -610,32 +603,26 @@ export const PreviewHardware = memo(function PreviewHardware({
   geometry: SceneGeometry
   scannerId: string
 }) {
-  const ownMount = config.scanners.find((scanner) => scanner.id === scannerId)?.mountId
   return (
     <>
       {geometry.obstacles
-        .filter(
-          (box) =>
-            (box.id.startsWith('stand:') || box.id.startsWith('stand-base:')) &&
-            box.id !== `stand:${ownMount}` &&
-            box.id !== `stand-base:${ownMount}`,
-        )
+        .filter((box) => box.id.startsWith('stand:') || box.id.startsWith('stand-base:'))
         .map((box) => (
           <mesh key={box.id} position={tuple(box.center)} rotation={[0, radians(box.yaw), 0]}>
             <boxGeometry args={tuple(box.size)} />
             <meshStandardMaterial color="#81909f" roughness={0.5} metalness={0.5} />
           </mesh>
         ))}
-      {config.scanners
-        .filter((scanner) => scanner.id !== scannerId)
-        .map((scanner) => (
-          <ScannerAssembly
-            key={scanner.id}
-            scanner={scanner}
-            position={resolveAssembly(scanner, config.stands).mountPosition}
-            mountYaw={resolveAssembly(scanner, config.stands).mountRotation.yaw}
-          />
-        ))}
+      {config.scanners.map((scanner) => {
+        const pose = resolveAssembly(scanner, config.stands)
+        return <ScannerAssembly
+          key={scanner.id}
+          scanner={scanner}
+          position={pose.mountPosition}
+          mountYaw={pose.mountRotation.yaw}
+          showBody={scanner.id !== scannerId}
+        />
+      })}
     </>
   )
 })
@@ -647,13 +634,17 @@ export function ScannerBody({
   scanner: Scanner
   selected?: boolean
 }) {
+  const {size, center} = scannerHousing(scanner)
+  const lens = opticalOffsetFor(scanner)
+  const radius = Math.min(size.x, size.y) * 0.25
+  const front = center.z - size.z / 2
   return (
     <group rotation={[radians(scanner.pitch), radians(scanner.yaw), radians(scanner.roll), 'YXZ']}>
       <RoundedBox
-        args={[0.19, 0.145, 0.15]}
-        radius={0.014}
+        args={tuple(size)}
+        radius={Math.min(size.x, size.y, size.z) * 0.09}
         smoothness={2}
-        position={[0, 0, 0.03]}
+        position={tuple(center)}
         castShadow
       >
         <meshStandardMaterial
@@ -662,16 +653,16 @@ export function ScannerBody({
           metalness={0.2}
         />
       </RoundedBox>
-      <mesh position={[0, 0, -0.052]}>
-        <boxGeometry args={[0.16, 0.116, 0.022]} />
+      <mesh position={[0, 0, front - 0.003]}>
+        <boxGeometry args={[size.x * 0.84, size.y * 0.8, size.z * 0.05]} />
         <meshStandardMaterial color="#253344" roughness={0.4} />
       </mesh>
-      <mesh position={[-0.012, 0, -0.075]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.037, 0.037, 0.028, 24]} />
+      <mesh position={[lens.x, lens.y, lens.z + radius * 0.4]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[radius, radius, radius * 0.8, 24]} />
         <meshStandardMaterial color="#0f2030" metalness={0.65} roughness={0.2} />
       </mesh>
-      <mesh position={[-0.012, 0, -0.092]}>
-        <circleGeometry args={[0.025, 24]} />
+      <mesh position={tuple(lens)}>
+        <circleGeometry args={[radius * 0.68, 24]} />
         <meshStandardMaterial
           color="#559ac0"
           emissive="#214968"
@@ -681,18 +672,18 @@ export function ScannerBody({
           side={DoubleSide}
         />
       </mesh>
-      <mesh position={[0.057, 0.031, -0.065]}>
+      <mesh position={[size.x * 0.3, size.y * 0.23, front - size.z * 0.07]}>
         <sphereGeometry args={[0.007, 10, 10]} />
         <meshBasicMaterial color={scanner.enabled ? '#9dedb5' : '#7b8592'} />
       </mesh>
       {selected ? (
         <Line
           points={[
-            [-0.12, -0.095, 0.12],
-            [0.12, -0.095, 0.12],
-            [0.12, 0.095, 0.12],
-            [-0.12, 0.095, 0.12],
-            [-0.12, -0.095, 0.12],
+            [-size.x * 0.58, -size.y * 0.6, center.z + size.z * 0.56],
+            [size.x * 0.58, -size.y * 0.6, center.z + size.z * 0.56],
+            [size.x * 0.58, size.y * 0.6, center.z + size.z * 0.56],
+            [-size.x * 0.58, size.y * 0.6, center.z + size.z * 0.56],
+            [-size.x * 0.58, -size.y * 0.6, center.z + size.z * 0.56],
           ]}
           color={scanner.color}
           lineWidth={1}

@@ -14,7 +14,10 @@ import { createLayout, createScanner, LAYOUT_NAMES } from '../store/defaults'
 import type { LayoutKind, SavedConfiguration, Scanner } from '../types/config'
 import './comparison.css'
 import { ScannerCatalog } from './ScannerCatalog'
-import { applyProfile, profileSettings, serializeConfig } from '../types/config'
+import { reportsForScene } from '../decoder/reports'
+import { downloadWorkspace } from '../reports/workspace'
+import { StarterComparison } from './StarterComparison'
+import { applyProfile, profileSettings } from '../types/config'
 
 export function parseComparisonCounts(text: string): number[] | null {
   const tokens = text
@@ -130,7 +133,7 @@ function ComparisonContent({ close }: { close: () => void }) {
 
   return (
     <>
-      <h2 id="dialog-title">Сравнение конфигураций</h2>
+      <h3>Дополнительное сравнение</h3>
       <p className="dialog-description">
         Сравнивайте текущую сцену, сохранённые варианты, количество устройств и модели. Покрытие —
         число контейнеров с хотя бы одной читаемой этикеткой; резервирование — минимум{' '}
@@ -319,26 +322,7 @@ function ComparisonContent({ close }: { close: () => void }) {
         </p>
         <button
           className="outline-button"
-          onClick={() =>
-            downloadText(
-              'scanlab-workspace.json',
-              JSON.stringify(
-                {
-                  kind: 'scanlab-workspace',
-                  version: 1,
-                  config: serializeConfig(config),
-                  variants: variants.map((variant) => ({
-                    ...variant,
-                    config: serializeConfig(variant.config),
-                  })),
-                  catalog,
-                },
-                null,
-                2,
-              ),
-              'application/json',
-            )
-          }
+          onClick={downloadWorkspace}
         >
           <Download size={14} />
           JSON рабочего пространства
@@ -349,7 +333,8 @@ function ComparisonContent({ close }: { close: () => void }) {
             downloadText(
               'scanlab-comparison.html',
               createHtmlReport(config, evaluateScene(config), null, scanner, {
-                variants,
+                variants: [...useSceneStore.getState().starterConfigurations, ...variants],
+                decoderReports: reportsForScene(config),
                 ...(counts && validDistance ? { counts, layout, distance } : {}),
               }),
               'text/html;charset=utf-8',
@@ -592,59 +577,12 @@ function HelpContent() {
         Результаты пересчитываются при изменении параметров и перемещении объектов.
       </p>
       <div className="help-grid">
-        <article>
-          <h3>1. Соберите сцену</h3>
-          <p>
-            Добавляйте, копируйте и удаляйте объекты слева. Размеры и положение каждого контейнера
-            независимы. Сканер можно закрепить на стойке или оставить свободным; поворот и движение
-            стойки перемещают установленный сканер.
-          </p>
-        </article>
-        <article>
-          <h3>2. Разместите маркировку</h3>
-          <p>
-            На контейнере может быть любое число этикеток. Выберите EAN-13, Code 128, QR или Data
-            Matrix, задайте значение, грань, смещения U/V, размеры, модуль, свободные зоны и
-            поворот. Значения могут повторяться; экземпляры различаются по ID. Проверяется реальная
-            структура закодированного символа.
-          </p>
-        </article>
-        <article>
-          <h3>3. Настройте оборудование</h3>
-          <p>
-            Выберите сканер, настройте оптику и поддержку форматов или примените сохранённую модель.
-            Пустое поле означает неизвестное значение. Внесите паспортные данные и ссылку на
-            источник; учебный профиль даёт только геометрическую оценку. Изменения в инспекторе и 3D
-            отображаются сразу.
-          </p>
-        </article>
-        <article>
-          <h3>4. Проверьте покрытие и резерв</h3>
-          <p>
-            Для чтения контейнера достаточно одной подходящей этикетки. Резервирование считает
-            разные включённые сканеры, а не количество этикеток. Зелёное подтверждение требует
-            полного паспорта, совместимого декодера и выполнения критериев. Учебные и неполные
-            данные остаются предварительной оценкой.
-          </p>
-        </article>
-        <article>
-          <h3>5. Сравните варианты</h3>
-          <p>
-            Сохраните независимую копию сцены, измените размещение этикеток или оборудование и
-            сравните результаты. Количества в сравнении вводятся произвольно. Доступны передняя,
-            боковая, смежная, противоположная и круговая раскладки. Применение раскладки заменяет
-            сканеры и стойки.
-          </p>
-        </article>
-        <article>
-          <h3>6. Сохраните результат</h3>
-          <p>
-            Таблица содержит матрицу сканер × контейнер, все пары сканер × этикетка и сводку
-            контейнеров. CSV экспортирует все пары, HTML — сцену, паспортные данные и результаты.
-            JSON рабочего пространства переносит текущую сцену и варианты. Неизвестные цены
-            исключают полный итог; валюты не пересчитываются.
-          </p>
-        </article>
+        <article><h3>1. Выберите схему</h3><p>Кнопки 2, 4 и 6 сканеров восстанавливают три независимые расстановки. Чтобы начать с погрузчика и трёх контейнеров без оборудования, откройте «Новая конфигурация».</p></article>
+        <article><h3>2. Задайте модель</h3><p>Введите паспортные характеристики в каталоге. «Заменить модель» применяет профиль к выбранному сканеру, стороне, текущей схеме или всем трём схемам. Учебные профили предназначены для оценки геометрии.</p></article>
+        <article><h3>3. Разместите оборудование</h3><p>Выберите устройство в сцене или списке. Во вкладке «Расположение» меняются дистанция, высота, повороты стойки, кронштейна и корпуса. «Разместить группу» одновременно перемещает несколько устройств.</p></article>
+        <article><h3>4. Проверьте контейнеры</h3><p>У каждого контейнера два противоположных штрихкода с одним значением. Под сценой показаны покрытие каждой стороны и резерв разными сканерами. Нажмите на статус стороны, чтобы увидеть дистанцию, PPM, перекрытия и возможности декодера.</p></article>
+        <article><h3>5. Распознайте кадр</h3><p>«Посмотреть кадр» открывает калиброванную камеру. По кнопке «Распознать штрихкоды» ZXing читает растровое изображение. Результат хранится с исходными параметрами. Промышленное оборудование требует отдельной натурной проверки.</p></article>
+        <article><h3>6. Сравните и сохраните</h3><p>«Сравнение» показывает покрытие, PPM, результаты декодирования и известную стоимость. «Сохранить как…» создаёт именованный вариант. JSON рабочего пространства переносит все конфигурации, каталог и результаты.</p></article>
       </div>
       <div className="help-note">
         <h3>Как считается оптика</h3>
@@ -677,8 +615,10 @@ function HelpContent() {
 export const Dialogs = memo(function Dialogs({
   mode,
   close,
+  initialProfileId,
 }: {
   mode: 'compare' | 'help' | 'catalog' | null
+  initialProfileId?: string
   close: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -712,9 +652,9 @@ export const Dialogs = memo(function Dialogs({
           </button>
         </div>
         {mode === 'catalog' ? (
-          <ScannerCatalog close={close} />
+          <ScannerCatalog close={close} initialProfileId={initialProfileId} />
         ) : mode === 'compare' ? (
-          <ComparisonContent close={close} />
+          <><h2 id="dialog-title">Сравнение конфигураций</h2><StarterComparison close={close}/><details className="advanced-comparison"><summary>Мои варианты, произвольное количество и сравнение моделей</summary><ComparisonContent close={close}/></details></>
         ) : mode === 'help' ? (
           <HelpContent />
         ) : null}

@@ -83,6 +83,27 @@ export function containerPanelTexture() {
   return texture
 }
 
+export function coverageIconTexture(icon: string, color: string) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 96
+  const context = canvas.getContext('2d')!
+  context.fillStyle = '#ffffff'
+  context.strokeStyle = color
+  context.lineWidth = 6
+  context.beginPath()
+  context.arc(48, 48, 43, 0, Math.PI * 2)
+  context.fill()
+  context.stroke()
+  context.font = 'bold 69px system-ui'
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillStyle = color
+  context.fillText(icon, 48, 49)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  return texture
+}
+
 export function sceneLabelTexture(id: string, subtitle: string, color: string, selected: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = subtitle ? 640 : 192
