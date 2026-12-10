@@ -240,13 +240,21 @@ export function createHtmlReport(
     ]),
     'Нет конфигураций',
   )
-  const decoderTable = table('report-decoding', ['Сканер', 'Кадр', 'Найденные значения', 'Контейнеры', 'Время', 'Обработка'],
-    (options.decoderReports ?? []).map(report => [
-      scanners.get(report.scannerId)?.name ?? report.scannerId, `${report.width} × ${report.height} px`,
-      report.detections.map(item => item.value).join(', ') || 'Не распознано',
-      `${report.matchedContainerIds.length} / ${config.containers.items.length}`, `${report.durationMs.toFixed(0)} мс`,
-      report.detections.some(item => item.inverted) ? 'С программной инверсией' : 'Исходная полярность',
-    ]), 'Для текущих параметров декодирование не выполнялось')
+  const decoderTable = table(
+    'report-decoding',
+    ['Сканер', 'Кадр', 'Найденные значения', 'Контейнеры', 'Время', 'Обработка'],
+    (options.decoderReports ?? []).map((report) => [
+      scanners.get(report.scannerId)?.name ?? report.scannerId,
+      `${report.width} × ${report.height} px`,
+      report.detections.map((item) => item.value).join(', ') || 'Не распознано',
+      `${report.matchedContainerIds.length} / ${config.containers.items.length}`,
+      `${report.durationMs.toFixed(0)} мс`,
+      report.detections.some((item) => item.inverted)
+        ? 'С программной инверсией'
+        : 'Исходная полярность',
+    ]),
+    'Для текущих параметров декодирование не выполнялось',
+  )
   const containerTable = table(
     'report-containers',
     [

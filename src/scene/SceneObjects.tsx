@@ -347,7 +347,12 @@ export const SceneObjects = memo(
         ))}
         {geometry.barcodes.map((barcode) => {
           const result = bestByBarcode?.get(barcode.id)
-          const style = COVERAGE_STYLES[assessmentMode === 'visibility' ? geometryVisualStatus(geometryByBarcode?.get(barcode.id) ?? result) : pairVisualStatus(result)]
+          const style =
+            COVERAGE_STYLES[
+              assessmentMode === 'visibility'
+                ? geometryVisualStatus(geometryByBarcode?.get(barcode.id) ?? result)
+                : pairVisualStatus(result)
+            ]
           return (
             <BarcodeMesh
               key={barcode.id}
@@ -457,42 +462,79 @@ const BarcodeMesh = memo(function BarcodeMesh({
           raycast={() => null}
         />
       ) : null}
-      {showBorder && <CoverageIcon barcode={barcode} anchor={overlay.icon[2]!} color={color} icon={icon} onSelect={onSelect} onHover={onHover} />}
-
+      {showBorder && (
+        <CoverageIcon
+          barcode={barcode}
+          anchor={overlay.icon[2]!}
+          color={color}
+          icon={icon}
+          onSelect={onSelect}
+          onHover={onHover}
+        />
+      )}
     </group>
   )
 })
 
-function CoverageIcon({barcode, anchor, color, icon, onSelect, onHover}: {
-  barcode: BarcodeGeometry; anchor: BarcodeGeometry['center']; color: string; icon: string;
-  onSelect?: (selection: Selection) => void; onHover?: (id: string | null) => void
+function CoverageIcon({
+  barcode,
+  anchor,
+  color,
+  icon,
+  onSelect,
+  onHover,
+}: {
+  barcode: BarcodeGeometry
+  anchor: BarcodeGeometry['center']
+  color: string
+  icon: string
+  onSelect?: (selection: Selection) => void
+  onHover?: (id: string | null) => void
 }) {
   const sprite = useRef<Sprite>(null)
   const texture = useMemo(() => coverageIconTexture(icon, color), [icon, color])
-  const vectors = useMemo(() => ({
-    anchor: new Vector3(...tuple(anchor)), center: new Vector3(...tuple(barcode.center)),
-    normal: new Vector3(...tuple(barcode.normal)), work: new Vector3(), projectedCenter: new Vector3(),
-  }), [anchor, barcode.center, barcode.normal])
+  const vectors = useMemo(
+    () => ({
+      anchor: new Vector3(...tuple(anchor)),
+      center: new Vector3(...tuple(barcode.center)),
+      normal: new Vector3(...tuple(barcode.normal)),
+      work: new Vector3(),
+      projectedCenter: new Vector3(),
+    }),
+    [anchor, barcode.center, barcode.normal],
+  )
   useEffect(() => () => texture.dispose(), [texture])
-  useFrame(({camera, size}) => {
+  useFrame(({ camera, size }) => {
     const marker = sprite.current
     if (!marker) return
-    const {work, projectedCenter} = vectors
+    const { work, projectedCenter } = vectors
     marker.visible = work.copy(camera.position).sub(vectors.anchor).dot(vectors.normal) > 0
     if (!marker.visible) return
     const depth = -work.copy(vectors.anchor).applyMatrix4(camera.matrixWorldInverse).z
-    const span = 2 * (camera.type === 'PerspectiveCamera' ? depth : 1) / camera.projectionMatrix.elements[5]!
-    marker.scale.setScalar(Math.max(0, span) * 17 / Math.max(1, size.height))
+    const span =
+      (2 * (camera.type === 'PerspectiveCamera' ? depth : 1)) / camera.projectionMatrix.elements[5]!
+    marker.scale.setScalar((Math.max(0, span) * 17) / Math.max(1, size.height))
     work.copy(vectors.anchor).project(camera)
     projectedCenter.copy(vectors.center).project(camera)
     marker.center.set(work.x >= projectedCenter.x ? 0 : 1, work.y >= projectedCenter.y ? 0 : 1)
   })
-  return <sprite ref={sprite} position={tuple(anchor)}
-    onPointerOver={event => {event.stopPropagation(); onHover?.(barcode.id)}}
-    onPointerOut={() => onHover?.(null)}
-    onClick={event => {event.stopPropagation(); onSelect?.({kind:'barcode', id:barcode.id})}}>
-    <spriteMaterial map={texture} transparent depthTest depthWrite={false} toneMapped={false}/>
-  </sprite>
+  return (
+    <sprite
+      ref={sprite}
+      position={tuple(anchor)}
+      onPointerOver={(event) => {
+        event.stopPropagation()
+        onHover?.(barcode.id)
+      }}
+      onPointerOut={() => onHover?.(null)}
+      onClick={(event) => {
+        event.stopPropagation()
+        onSelect?.({ kind: 'barcode', id: barcode.id })
+      }}
+    >
+      <spriteMaterial map={texture} transparent depthTest depthWrite={false} toneMapped={false} />
+    </sprite>
+  )
 }
 
 export function ScannerAssembly({
@@ -581,10 +623,12 @@ export function ScannerAssembly({
                 'YXZ',
               ]}
             >
-              {showBody && <ScannerBody
-                scanner={{ ...scanner, yaw: 0, pitch: 0, roll: 0 }}
-                selected={selected}
-              />}
+              {showBody && (
+                <ScannerBody
+                  scanner={{ ...scanner, yaw: 0, pitch: 0, roll: 0 }}
+                  selected={selected}
+                />
+              )}
               <group name={`optical:${scanner.id}`} position={tuple(opticalOffsetFor(scanner))} />
             </group>
           </group>
@@ -615,13 +659,15 @@ export const PreviewHardware = memo(function PreviewHardware({
         ))}
       {config.scanners.map((scanner) => {
         const pose = resolveAssembly(scanner, config.stands)
-        return <ScannerAssembly
-          key={scanner.id}
-          scanner={scanner}
-          position={pose.mountPosition}
-          mountYaw={pose.mountRotation.yaw}
-          showBody={scanner.id !== scannerId}
-        />
+        return (
+          <ScannerAssembly
+            key={scanner.id}
+            scanner={scanner}
+            position={pose.mountPosition}
+            mountYaw={pose.mountRotation.yaw}
+            showBody={scanner.id !== scannerId}
+          />
+        )
       })}
     </>
   )
@@ -634,7 +680,7 @@ export function ScannerBody({
   scanner: Scanner
   selected?: boolean
 }) {
-  const {size, center} = scannerHousing(scanner)
+  const { size, center } = scannerHousing(scanner)
   const lens = opticalOffsetFor(scanner)
   const radius = Math.min(size.x, size.y) * 0.25
   const front = center.z - size.z / 2

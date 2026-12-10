@@ -29,7 +29,8 @@ export function ScannerProfileEditor({ profile: p, onChange, usage, currency }: 
   return (
     <div className="profile-editor">
       <div className="profile-impact" role="status">
-        Версия {p.revision}. Изменения общего профиля применятся к {usage} связанным экземплярам во всех конфигурациях. Для индивидуальных характеристик создайте копию профиля.
+        Версия {p.revision}. Изменения общего профиля применятся к {usage} связанным экземплярам во
+        всех конфигурациях. Для индивидуальных характеристик создайте копию профиля.
       </div>
       <div className="properties-block">
         <TextField
@@ -67,7 +68,11 @@ export function ScannerProfileEditor({ profile: p, onChange, usage, currency }: 
             { value: 'datasheet', label: 'Внесены из паспорта' },
           ]}
         />
-        <TextField label="Комментарий к характеристикам" value={p.comment} onChange={comment => onChange({ comment })} />
+        <TextField
+          label="Комментарий к характеристикам"
+          value={p.comment}
+          onChange={(comment) => onChange({ comment })}
+        />
         <TextField
           label="Документ или ссылка на паспорт"
           value={p.datasheetReference}
@@ -210,13 +215,30 @@ export function ScannerProfileEditor({ profile: p, onChange, usage, currency }: 
         </div>
       </PanelSection>
       <PanelSection title="Корпус и оптический центр" defaultOpen={false}>
-        <p className="helper-text">Размеры корпуса и координаты объектива задаются в миллиметрах относительно шарнира корпуса. Для неизвестных размеров отображается схематический корпус. Пустая координата объектива использует монтажное смещение экземпляра.</p>
+        <p className="helper-text">
+          Размеры корпуса и координаты объектива задаются в миллиметрах относительно шарнира
+          корпуса. Для неизвестных размеров отображается схематический корпус. Пустая координата
+          объектива использует монтажное смещение экземпляра.
+        </p>
         <div className="field-grid three">
-          {([['bodyWidth','Ширина корпуса'],['bodyHeight','Высота корпуса'],['bodyDepth','Глубина корпуса'],
-            ['lensOffsetX','Объектив X'],['lensOffsetY','Объектив Y'],['lensOffsetZ','Объектив Z']] as const).map(([field,label]) =>
-              <NullableNumberField key={field} label={label} value={p[field] === null ? null : p[field] * 1000}
-                min={field.startsWith('body') ? 0.001 : undefined}
-                onChange={value => onChange({ [field]: value === null ? null : value / 1000 })}/>)}
+          {(
+            [
+              ['bodyWidth', 'Ширина корпуса'],
+              ['bodyHeight', 'Высота корпуса'],
+              ['bodyDepth', 'Глубина корпуса'],
+              ['lensOffsetX', 'Объектив X'],
+              ['lensOffsetY', 'Объектив Y'],
+              ['lensOffsetZ', 'Объектив Z'],
+            ] as const
+          ).map(([field, label]) => (
+            <NullableNumberField
+              key={field}
+              label={label}
+              value={p[field] === null ? null : p[field] * 1000}
+              min={field.startsWith('body') ? 0.001 : undefined}
+              onChange={(value) => onChange({ [field]: value === null ? null : value / 1000 })}
+            />
+          ))}
         </div>
       </PanelSection>
       <PanelSection title="Резкость и пороги распознавания">

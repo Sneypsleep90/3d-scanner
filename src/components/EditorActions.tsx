@@ -1,13 +1,5 @@
 import { memo, useEffect, type ReactNode } from 'react'
-import {
-  Copy,
-  Move3D,
-  Plus,
-  Redo2,
-  Rotate3D,
-  Trash2,
-  Undo2,
-} from 'lucide-react'
+import { Copy, Move3D, Plus, Redo2, Rotate3D, Trash2, Undo2 } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useSceneStore } from '../store/sceneStore'
 import { IconButton } from './ui'
@@ -35,15 +27,7 @@ export const EditorActions = memo(function EditorActions({
   catalog: () => void
   children?: ReactNode
 }) {
-  const {
-    editable,
-    canUndo,
-    canRedo,
-    undo,
-    redo,
-    transformMode,
-    setTransformMode,
-  } = useSceneStore(
+  const { editable, canUndo, canRedo, undo, redo, transformMode, setTransformMode } = useSceneStore(
     useShallow((state) => ({
       editable: 'id' in state.selection,
       canUndo: state.past.length > 0,

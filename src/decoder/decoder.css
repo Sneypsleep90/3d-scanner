@@ -2,6 +2,7 @@
   width: min(1120px, 94vw);
   max-height: 94vh;
   padding: 0;
+  margin: auto;
   border: 1px solid #d5dfe6;
   border-radius: 16px;
   background: #fff;
@@ -11,7 +12,7 @@
 .scanner-preview-dialog::backdrop {
   background: #1c2b3c70;
 }
-.scanner-preview.scanner-preview-modal {
+.viewport-section .scanner-preview.scanner-preview-modal {
   position: relative;
   inset: auto;
   width: 100%;
@@ -21,6 +22,8 @@
 }
 .scanner-preview-modal .preview-image {
   max-height: 54vh;
+  height: auto;
+  flex: none;
   width: 100%;
 }
 .decoder-panel {
@@ -92,4 +95,31 @@
   .decoder-panel {
     padding: 10px;
   }
+}
+
+.scanner-preview-modal .preview-title {
+  height: 42px;
+  font-size: 13px;
+  padding-inline: 14px;
+}
+.scanner-preview-modal .preview-title > strong {
+  font:
+    600 14px system-ui,
+    sans-serif;
+  color: #233346;
+}
+.scanner-preview-modal .preview-title > button {
+  width: 32px;
+  height: 32px;
+}
+.scanner-preview-modal .preview-footer {
+  height: 34px;
+  font-size: 11px;
+}
+.scanner-preview-modal .preview-pair-details {
+  font-size: 12px;
+  padding: 10px 14px;
+}
+.scanner-preview-modal .preview-pair-details summary {
+  cursor: pointer;
 }

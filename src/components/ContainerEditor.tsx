@@ -9,27 +9,29 @@ export function ContainerEditor({ id }: { id: string }) {
   )
   const update = useSceneStore((state) => state.updateContainerItem)
   if (!item)
-    return <p className="helper-text">Контейнер удалён. Выберите другой объект в дереве.</p>
+    return <p className="helper-text">Контейнер удалён. Выберите другой объект в списке.</p>
   return (
     <>
       <div className="object-label editor-object-label">
         <Box size={16} aria-hidden="true" />
-        <strong title={item.id}>{item.id}</strong>
-        <span title={item.name}>{item.name}</span>
+        <strong title={item.name}>{item.name}</strong>
       </div>
-      <TextField
-        label="ID контейнера"
-        value={item.id}
-        onChange={(value) => update(id, { id: value.trim() })}
-      />
       <TextField
         label="Имя контейнера"
         value={item.name}
         onChange={(name) => update(id, { name })}
       />
-      <p className="helper-text">
-        ID уникален. При его изменении все этикетки остаются на этом контейнере.
-      </p>
+      <details className="rename-device">
+        <summary>Идентификатор контейнера</summary>
+        <TextField
+          label="ID контейнера"
+          value={item.id}
+          onChange={(value) => update(id, { id: value.trim() })}
+        />
+        <p className="helper-text">
+          ID уникален. При его изменении все этикетки остаются на этом контейнере.
+        </p>
+      </details>
       <fieldset className="editor-fieldset">
         <legend>Размеры всех трёх контейнеров</legend>
         <NumberField

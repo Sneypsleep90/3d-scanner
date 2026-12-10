@@ -19,9 +19,25 @@ export function PairDiagnostics({ pair }: { pair: PairResult }) {
         Перекрытия:{' '}
         {pair.visibleSamples === 9 ? 'отсутствуют' : `${9 - pair.visibleSamples} из 9 лучей`}
       </p>
-      {pair.checks && <ul className="criterion-list" aria-label="Независимые критерии">
-        {pair.checks.map(item => <li key={item.label} data-status={item.status}><b aria-label={{PASS:'Выполнено',FAIL:'Нарушено',UNKNOWN:'Неизвестно'}[item.status]}>{{PASS:'✓',FAIL:'×',UNKNOWN:'?'}[item.status]}</b><span>{item.label}{item.detail && <small>{item.detail}</small>}</span></li>)}
-      </ul>}
+      {pair.checks && (
+        <ul className="criterion-list" aria-label="Независимые критерии">
+          {pair.checks.map((item) => (
+            <li key={item.label} data-status={item.status}>
+              <b
+                aria-label={
+                  { PASS: 'Выполнено', FAIL: 'Нарушено', UNKNOWN: 'Неизвестно' }[item.status]
+                }
+              >
+                {{ PASS: '✓', FAIL: '×', UNKNOWN: '?' }[item.status]}
+              </b>
+              <span>
+                {item.label}
+                {item.detail && <small>{item.detail}</small>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {pair.geometry.status !== 'VISIBLE' ? <p>{pair.geometry.reason}</p> : null}
       {pair.optical.reasons.length ? (
         <ul>

@@ -23,7 +23,8 @@ export function pairVisualStatus(pair?: PairResult): VisualStatus {
   if (!pair) return 'unavailable'
   if (pair.status === 'disabled') return 'unavailable'
   if (pair.geometry.status === 'OUT_OF_FOV') return 'outside'
-  if (pair.geometry.status === 'BACK_FACING' || pair.geometry.status === 'OCCLUDED') return 'unavailable'
+  if (pair.geometry.status === 'BACK_FACING' || pair.geometry.status === 'OCCLUDED')
+    return 'unavailable'
   if (pair.eligible && pair.verdict === 'PASS') return 'pass'
   if (pair.verdict === 'UNKNOWN') return 'review'
   return 'fail'
