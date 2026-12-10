@@ -7,10 +7,6 @@ import {
   Rotate3D,
   Trash2,
   Undo2,
-  Focus,
-  ArrowDownToLine,
-  PanelLeft,
-  PanelBottom,
 } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useSceneStore } from '../store/sceneStore'
@@ -39,17 +35,7 @@ export const EditorActions = memo(function EditorActions({
   catalog: () => void
   children?: ReactNode
 }) {
-  const view = useSceneStore((state) => state.view)
-  const setView = useSceneStore((state) => state.setView)
-  const resetCamera = useSceneStore((state) => state.resetCamera)
-  const frustumMode = useSceneStore((state) => state.frustumMode)
-  const setFrustumMode = useSceneStore((state) => state.setFrustumMode)
-  const labelMode = useSceneStore((state) => state.labelMode)
-  const setLabelMode = useSceneStore((state) => state.setLabelMode)
   const {
-    name,
-    variants,
-    loadVariant,
     editable,
     canUndo,
     canRedo,
@@ -59,9 +45,6 @@ export const EditorActions = memo(function EditorActions({
     setTransformMode,
   } = useSceneStore(
     useShallow((state) => ({
-      name: state.config.name,
-      variants: state.variants,
-      loadVariant: state.loadVariant,
       editable: 'id' in state.selection,
       canUndo: state.past.length > 0,
       canRedo: state.future.length > 0,
@@ -107,6 +90,7 @@ export const EditorActions = memo(function EditorActions({
         onClick={catalog}
       >
         <Plus size={14} />
+        <span>Добавить сканер</span>
       </button>
       <IconButton
         icon={Copy}
@@ -138,67 +122,6 @@ export const EditorActions = memo(function EditorActions({
       <IconButton icon={Redo2} label="Повторить действие" disabled={!canRedo} onClick={redo} />
       <span className="toolbar-divider" />
       {children}
-      <span className="toolbar-divider" />
-      <IconButton icon={Focus} label="Сброс камеры" onClick={resetCamera} />
-      <IconButton
-        icon={ArrowDownToLine}
-        label="Вид сверху"
-        active={view === 'top'}
-        onClick={() => setView('top')}
-      />
-      <IconButton
-        icon={PanelBottom}
-        label="Вид спереди"
-        active={view === 'front'}
-        onClick={() => setView('front')}
-      />
-      <IconButton
-        icon={PanelLeft}
-        label="Вид сбоку"
-        active={view === 'side'}
-        onClick={() => setView('side')}
-      />
-      <select
-        aria-label="Режим полей зрения"
-        title="Поля зрения"
-        value={frustumMode}
-        onChange={(event) => {
-          const mode = event.target.value
-          if (mode === 'all' || mode === 'selected' || mode === 'hidden') setFrustumMode(mode)
-        }}
-      >
-        <option value="selected">FOV: выбранный</option>
-        <option value="all">FOV: все</option>
-        <option value="hidden">FOV: скрыть</option>
-      </select>
-      <select
-        aria-label="Режим меток"
-        title="Метки объектов"
-        value={labelMode}
-        onChange={(event) => {
-          const mode = event.target.value
-          if (mode === 'compact' || mode === 'selected' || mode === 'hidden') setLabelMode(mode)
-        }}
-      >
-        <option value="compact">Метки: компактно</option>
-        <option value="selected">Метки: выбранные</option>
-        <option value="hidden">Метки: скрыть</option>
-      </select>
-      <label className="quick-variants">
-        <span>Конфигурация</span>
-        <select
-          aria-label="Быстрое переключение конфигураций"
-          value=""
-          onChange={(event) => loadVariant(event.target.value)}
-        >
-          <option value="">{name}</option>
-          {variants.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
     </section>
   )
 })

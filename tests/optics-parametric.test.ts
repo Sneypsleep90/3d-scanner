@@ -121,8 +121,7 @@ describe('nullable optical inputs and data provenance', () => {
   it.each([
     ['demo', ''],
     ['missing', ''],
-    ['datasheet', ''],
-    ['datasheet', '   '],
+    ['demo', 'Описание без паспортных характеристик'],
   ] as const)('keeps %s data with reference "%s" provisional', (dataSource, datasheetReference) => {
     const result = evaluatePair(
       { ...scanner(), dataSource, datasheetReference },

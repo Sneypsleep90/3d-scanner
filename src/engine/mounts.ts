@@ -26,6 +26,15 @@ export type AssemblyPose = {
 export type ResolvedScanner = Scanner & { readonly worldPose: true }
 const resolvedMetadata = new WeakMap<Scanner, { source: Scanner; assembly: AssemblyPose }>()
 
+/** Model measurements override the installation's original schematic optical offset. */
+export function opticalOffsetFor(scanner: Scanner): Vec3 {
+  return {
+    x: scanner.lensOffsetX ?? scanner.opticalOffset.x,
+    y: scanner.lensOffsetY ?? scanner.opticalOffset.y,
+    z: scanner.lensOffsetZ ?? scanner.opticalOffset.z,
+  }
+}
+
 /** Resolve every pivot from the same parent × local transforms used by the renderer. */
 export function resolveAssembly(scanner: Scanner, stands: Stand[]): AssemblyPose {
   const cached = resolvedMetadata.get(scanner)
@@ -45,7 +54,7 @@ export function resolveAssembly(scanner: Scanner, stands: Stand[]): AssemblyPose
   })
   const bodyPosition = add(mountPosition, rotateVector(scanner.bracketOffset, bracketRotation))
   const bodyRotation = composeRotations(bracketRotation, scanner)
-  const opticalPosition = add(bodyPosition, rotateVector(scanner.opticalOffset, bodyRotation))
+  const opticalPosition = add(bodyPosition, rotateVector(opticalOffsetFor(scanner), bodyRotation))
   return {
     mountPosition,
     mountRotation,
@@ -125,7 +134,7 @@ function directionRotation(vector: Vec3): Rotation {
 export function aimScannerAt(scanner: Scanner, stands: Stand[], target: Vec3): Scanner {
   const source = resolvedMetadata.get(scanner)?.source ?? scanner
   const bodyToTarget = sub(target, resolveAssembly(scanner, stands).bodyPosition)
-  const offset = source.opticalOffset
+  const offset = opticalOffsetFor(source)
   const axialSquared = dot(bodyToTarget, bodyToTarget) - offset.x ** 2 - offset.y ** 2
   if (axialSquared < 0) return source
   const axialDistance = Math.sqrt(axialSquared)

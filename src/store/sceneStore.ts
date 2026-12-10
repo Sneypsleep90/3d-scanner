@@ -42,8 +42,18 @@ import {
 import { add, rotateY, scale } from '../engine/math'
 import { buildSceneGeometry } from '../engine/geometry'
 import { offsetFromWorld, resolveAssembly, scannerForMount, aimScannerAt } from '../engine/mounts'
+import {
+  applyConfigurationProfile,
+  copyCommonConditions,
+  createConfigurationScene,
+  createStarterConfigurations,
+  STARTER_SCHEMES,
+} from './configurations'
+import { arrangeScannerGroup, scannerIdsInScope, type GroupArrangement } from './groupPlacement'
 
 export const STORAGE_KEY = 'scanlab:scene:v2'
+export const WORKSPACE_STORAGE_KEY = 'scanlab:workspace:v1'
+export type ConfigurationScope = 'selected' | 'left' | 'right' | 'current' | 'starters'
 export type TransformMode = 'inspect' | 'translate' | 'rotate'
 const ids = (items: { id: string }[], prefix: string) => {
   let n = 1
@@ -100,6 +110,45 @@ function loadVariants() {
   } catch {
     return []
   }
+}
+function completeWorkspace(workspace: ReturnType<typeof parseWorkspace>, fallback: SavedConfiguration[]) {
+  const starterConfigurations = workspace.starterConfigurations ?? fallback
+  const used = new Set(starterConfigurations.map(item => item.id))
+  const remapped = new Map<string, string>()
+  const variants = workspace.variants.map(item => {
+    const id = used.has(item.id) ? uid('configuration') : item.id
+    used.add(id)
+    remapped.set(item.id, id)
+    return id === item.id ? item : { ...item, id }
+  })
+  const active = workspace.activeConfigurationId
+  return { ...workspace, starterConfigurations, variants, activeConfigurationId: active ? workspace.starterConfigurations?.some(item => item.id === active) ? active : remapped.get(active) ?? active : null }
+}
+function loadInitialWorkspace() {
+  try {
+    const saved = readStorage(WORKSPACE_STORAGE_KEY)
+    if (saved) {
+      const workspace = completeWorkspace(parseWorkspace(saved), createStarterConfigurations())
+      return {
+        ...workspace,
+        config: registerProfiles(workspace.config),
+        starterConfigurations: workspace.starterConfigurations ?? createStarterConfigurations(),
+        activeConfigurationId: workspace.activeConfigurationId ?? null,
+      }
+    }
+  } catch {
+    // Keep legacy scene/variant recovery available if a workspace is damaged.
+  }
+  const starterConfigurations = createStarterConfigurations()
+  const hasLegacyScene =
+    readStorage(STORAGE_KEY) !== null || readStorage('scanlab:scene:v1') !== null
+  return completeWorkspace({
+    config: hasLegacyScene ? loadInitial() : cloneConfig(starterConfigurations[0]!.config),
+    variants: loadVariants(),
+    starterConfigurations,
+    activeConfigurationId: hasLegacyScene ? null : starterConfigurations[0]!.id,
+    catalog: undefined,
+  }, starterConfigurations)
 }
 function loadModels(): SavedModel[] {
   try {
@@ -167,11 +216,25 @@ function shareUnchanged(previous: unknown, next: unknown): unknown {
   return equal ? previous : next
 }
 
-type HistorySnapshot = { config: SceneConfig; catalog: ScannerProfile[] }
+type HistorySnapshot = {
+  config: SceneConfig
+  catalog: ScannerProfile[]
+  starterConfigurations: SavedConfiguration[]
+  variants: SavedConfiguration[]
+  activeConfigurationId: string | null
+}
 
 type SceneStore = {
   config: SceneConfig
   variants: SavedConfiguration[]
+  starterConfigurations: SavedConfiguration[]
+  activeConfigurationId: string | null
+  switchConfiguration: (id: string) => void
+  createConfiguration: (kind: 'blank' | 'template' | 'copy', count?: number) => void
+  saveConfiguration: (name?: string, asNew?: boolean) => void
+  restoreConfiguration: () => void
+  replaceProfile: (profileId: string, scope: ConfigurationScope, scannerId?: string) => void
+  applyCommonConditions: (ids: string[]) => void
   savedModels: SavedModel[]
   catalog: ScannerProfile[]
   past: HistorySnapshot[]
@@ -196,6 +259,7 @@ type SceneStore = {
   pairSelection: { scannerId: string; barcodeId: string } | null
   selectPair: (scannerId: string, barcodeId: string) => void
   shiftScannerGroup: (ids: string[], delta: Vec3) => void
+  arrangeScannerGroup: (ids: string[], operation: GroupArrangement) => void
   placeScanner: (id: string, side: 'left' | 'right') => void
   snapEnabled: boolean
   translationStep: number
@@ -269,16 +333,49 @@ export const useSceneStore = create<SceneStore>((set, get) => {
   const snapshot = (): HistorySnapshot => ({
     config: cloneConfig(get().config),
     catalog: structuredClone(get().catalog),
+    starterConfigurations: structuredClone(get().starterConfigurations),
+    variants: structuredClone(get().variants),
+    activeConfigurationId: get().activeConfigurationId,
   })
-  const commit = (config: SceneConfig, catalog = get().catalog): boolean => {
+  const commit = (
+    config: SceneConfig,
+    catalog = get().catalog,
+    collections?: Pick<SceneStore, 'starterConfigurations' | 'variants'>,
+  ): boolean => {
     try {
       const parsed = parseConfig(registerProfiles(config))
       const state = get()
       const next = shareUnchanged(state.config, parsed) as SceneConfig
-      if (next === state.config && catalog === state.catalog) return true
+      if (next === state.config && catalog === state.catalog && !collections) return true
+      const changedProfiles =
+        catalog === state.catalog
+          ? []
+          : catalog.filter(
+              (profile) =>
+                JSON.stringify(profile) !==
+                JSON.stringify(state.catalog.find((old) => old.id === profile.id)),
+            )
+      const sync = (items: SavedConfiguration[]) => {
+        const updatedItems = items.map((item) => {
+          let updated =
+            item.id === state.activeConfigurationId && next !== state.config
+              ? cloneConfig(next)
+              : item.config
+          for (const profile of changedProfiles)
+            updated = applyConfigurationProfile(updated, profile)
+          return updated === item.config ? item : { ...item, name: updated.name, config: updated }
+        })
+        return updatedItems.every((item, index) => item === items[index]) ? items : updatedItems
+      }
+      const starterConfigurations = sync(
+        collections?.starterConfigurations ?? state.starterConfigurations,
+      )
+      const variants = sync(collections?.variants ?? state.variants)
       set({
         config: next,
         catalog,
+        starterConfigurations,
+        variants,
         ...(historyBase ? {} : { past: [...state.past.slice(-99), snapshot()], future: [] }),
       })
       return true
@@ -289,10 +386,52 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       return false
     }
   }
-  const initial = loadInitial()
+  const workspace = loadInitialWorkspace()
+  let initial = workspace.config
+  const catalog = workspace.catalog ? availableProfiles(initial, workspace.catalog) : initialCatalog(initial)
+  const storedWorkspace = readStorage(WORKSPACE_STORAGE_KEY)
+  const hasSavedStarters = typeof storedWorkspace === 'object' && storedWorkspace !== null && 'starterConfigurations' in storedWorkspace
+  if (!hasSavedStarters) {
+    const seedProfiles = [...new Map([...catalog, ...(workspace.activeConfigurationId === null ? initial.scannerProfiles : [])].map(profile => [profile.id, profile])).values()]
+    workspace.starterConfigurations = workspace.starterConfigurations.map(item => ({ ...item, config: seedProfiles.reduce((scene, profile) => applyConfigurationProfile(scene, profile), item.config) }))
+    const activeStarter = workspace.starterConfigurations.find(item => item.id === workspace.activeConfigurationId)
+    if (activeStarter) initial = cloneConfig(activeStarter.config)
+  }
+  const preserveDetached = () => {
+    const state = get()
+    if (state.activeConfigurationId !== null) return
+    set({
+      variants: [
+        ...state.variants,
+        {
+          id: uid('configuration'),
+          name: state.config.name,
+          config: cloneConfig(state.config),
+        },
+      ],
+    })
+  }
+  const activate = (config: SceneConfig, id: string | null) => {
+    get().endHistoryGroup()
+    historyBase = null
+    set({
+      config: registerProfiles(cloneConfig(config)),
+      activeConfigurationId: id,
+      past: [],
+      future: [],
+      transformDragging: false,
+      selection: initialSelection(config),
+      pairSelection: null,
+      selectedScannerIds: [],
+      view: 'perspective',
+      cameraRevision: get().cameraRevision + 1,
+    })
+  }
   return {
     config: initial,
-    catalog: initialCatalog(initial),
+    catalog,
+    starterConfigurations: workspace.starterConfigurations,
+    activeConfigurationId: workspace.activeConfigurationId,
     past: [],
     future: [],
     undo: () => {
@@ -300,8 +439,15 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       const state = get(),
         previous = state.past.at(-1)
       if (!previous) return
+      const restored = structuredClone(previous)
       set({
-        ...structuredClone(previous),
+        ...restored,
+        activeConfigurationId: [...restored.starterConfigurations, ...state.variants].some(item => item.id === restored.activeConfigurationId) ? restored.activeConfigurationId : null,
+        variants: state.variants.map(item => {
+          let variant = restored.variants.find(old => old.id === item.id) ?? item
+          for (const profile of restored.catalog) variant = { ...variant, config: applyConfigurationProfile(variant.config, profile) }
+          return variant
+        }),
         past: state.past.slice(0, -1),
         future: [snapshot(), ...state.future],
         selection: initialSelection(previous.config),
@@ -313,8 +459,15 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       const state = get(),
         next = state.future[0]
       if (!next) return
+      const restored = structuredClone(next)
       set({
-        ...structuredClone(next),
+        ...restored,
+        activeConfigurationId: [...restored.starterConfigurations, ...state.variants].some(item => item.id === restored.activeConfigurationId) ? restored.activeConfigurationId : null,
+        variants: state.variants.map(item => {
+          let variant = restored.variants.find(old => old.id === item.id) ?? item
+          for (const profile of restored.catalog) variant = { ...variant, config: applyConfigurationProfile(variant.config, profile) }
+          return variant
+        }),
         past: [...state.past, snapshot()],
         future: state.future.slice(1),
         selection: initialSelection(next.config),
@@ -349,12 +502,13 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       const library = state.catalog.find((item) => item.id === id)
       const profile = source === 'catalog' ? (library ?? active) : (active ?? library)
       if (!profile) return
-      const result = scannerProfileSchema.safeParse({ ...profile, ...patch, id })
+      const result = scannerProfileSchema.safeParse({ ...profile, ...patch, id, revision: profile.revision })
       if (!result.success) {
         set({ notice: result.error.issues[0]?.message ?? 'Проверьте характеристики профиля.' })
         return
       }
-      const next = result.data
+      if (JSON.stringify(result.data) === JSON.stringify(profile)) return
+      const next = { ...result.data, revision: profile.revision + 1 }
       const config = {
         ...state.config,
         scannerProfiles: state.config.scannerProfiles.map((item) => (item.id === id ? next : item)),
@@ -378,10 +532,10 @@ export const useSceneStore = create<SceneStore>((set, get) => {
     },
     removeProfile: (id) => {
       const state = get()
-      if (state.config.scanners.some((scanner) => scanner.profileId === id)) {
+      if ([state.config, ...[...state.starterConfigurations, ...state.variants].map(item => item.config)].some(scene => scene.scanners.some(scanner => scanner.profileId === id))) {
         set({
           notice:
-            'Профиль используется в сцене. Сначала замените его у сканеров или удалите экземпляры.',
+            'Профиль используется в конфигурациях. Сначала замените его у связанных сканеров.',
         })
         return
       }
@@ -480,6 +634,10 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       })
       commit({ ...state.config, scanners })
     },
+    arrangeScannerGroup: (scannerIds, operation) => {
+      try { commit(arrangeScannerGroup(get().config, scannerIds, operation)) }
+      catch { set({ notice: 'Проверьте смещения: высота стойки должна оставаться положительной.' }) }
+    },
     placeScanner: (id, side) => {
       const state = get(),
         scanner = state.config.scanners.find((item) => item.id === id)
@@ -519,7 +677,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
     setFrustumMode: (frustumMode) => set({ frustumMode, showFrustums: frustumMode !== 'hidden' }),
     markingEditorOpen: false,
     openMarkingEditor: (markingEditorOpen) => set({ markingEditorOpen }),
-    variants: loadVariants(),
+    variants: workspace.variants,
     savedModels: loadModels(),
     selection: initialSelection(initial),
     view: 'perspective',
@@ -1007,6 +1165,120 @@ export const useSceneStore = create<SceneStore>((set, get) => {
         })
     },
     setPreset: (count) => get().setLayout({ count, layout: 'left', distance: 1.75 }),
+    switchConfiguration: (id) => {
+      const state = get()
+      const target = [...state.starterConfigurations, ...state.variants].find(
+        (item) => item.id === id,
+      )
+      if (!target || id === state.activeConfigurationId) return
+      preserveDetached()
+      activate(target.config, target.id)
+      set({ notice: `Открыта конфигурация «${target.name}»` })
+    },
+    createConfiguration: (kind, count = 2) => {
+      const state = get()
+      if (kind === 'template' && (!Number.isSafeInteger(count) || count < 0)) {
+        set({ notice: 'Укажите неотрицательное целое количество сканеров.' })
+        return
+      }
+      const name =
+        kind === 'copy'
+          ? copyName(state.config.name, 160)
+          : kind === 'blank'
+            ? 'Новая конфигурация'
+            : `${count} сканеров — новая схема`
+      let config =
+        kind === 'copy'
+          ? cloneConfig(state.config)
+          : createConfigurationScene(kind === 'blank' ? 0 : count)
+      if (kind !== 'copy') for (const profile of state.catalog) config = applyConfigurationProfile(config, profile)
+      config.name = name
+      const item = { id: uid('configuration'), name, config }
+      preserveDetached()
+      set({ variants: [...get().variants, item] })
+      activate(config, item.id)
+      set({
+        notice: kind === 'blank' ? 'Добавьте первый сканер' : 'Создана независимая конфигурация',
+      })
+    },
+    saveConfiguration: (name, asNew = false) => {
+      get().endHistoryGroup()
+      historyBase = null
+      const state = get()
+      const title = (name?.trim() || state.config.name).slice(0, 160)
+      const current = state.variants.find((item) => item.id === state.activeConfigurationId)
+      const id = !asNew && current ? current.id : uid('configuration')
+      const config = { ...cloneConfig(state.config), name: title }
+      const item = { id, name: title, config }
+      set({
+        config,
+        variants:
+          current && !asNew
+            ? state.variants.map((old) => (old.id === id ? item : old))
+            : [...state.variants, item],
+        activeConfigurationId: id,
+        past: [],
+        future: [],
+        notice: 'Конфигурация сохранена',
+      })
+    },
+    restoreConfiguration: () => {
+      const state = get()
+      const scheme = STARTER_SCHEMES.find((item) => item.id === state.activeConfigurationId)
+      let config = createConfigurationScene(scheme?.count ?? state.config.scanners.length)
+      for (const profile of state.catalog) config = applyConfigurationProfile(config, profile)
+      config.name = scheme?.name ?? state.config.name
+      if (commit(config))
+        set({
+          selection: initialSelection(config),
+          pairSelection: null,
+          selectedScannerIds: [],
+          notice: 'Исходная схема восстановлена',
+        })
+    },
+    replaceProfile: (profileId, scope, scannerId) => {
+      const state = get()
+      const profile = availableProfiles(state.config, state.catalog).find(
+        (item) => item.id === profileId,
+      )
+      if (!profile) return
+      const selected = scannerId
+        ? [scannerId]
+        : state.selectedScannerIds.length
+          ? state.selectedScannerIds
+          : state.selection.kind === 'scanner'
+            ? [state.selection.id]
+            : []
+      const replace = (config: SceneConfig) => applyConfigurationProfile(config, profile, scope === 'selected'
+        ? selected : scannerIdsInScope(config, scope === 'starters' ? 'current' : scope))
+      if (scope === 'starters') {
+        const starterConfigurations = state.starterConfigurations.map((item) => ({
+          ...item,
+          config: replace(item.id === state.activeConfigurationId ? state.config : item.config),
+        }))
+        const active = starterConfigurations.find((item) => item.id === state.activeConfigurationId)
+        commit(active?.config ?? state.config, state.catalog, {
+          starterConfigurations,
+          variants: state.variants,
+        })
+      } else commit(replace(state.config))
+    },
+    applyCommonConditions: (configurationIds) => {
+      const state = get()
+      const copy = (items: SavedConfiguration[]) =>
+        items.map((item) =>
+          configurationIds.includes(item.id) && item.id !== state.activeConfigurationId
+            ? { ...item, config: copyCommonConditions(state.config, item.config) }
+            : item,
+        )
+      if (
+        commit(state.config, state.catalog, {
+          starterConfigurations: copy(state.starterConfigurations),
+          variants: copy(state.variants),
+        })
+      )
+        set({ notice: 'Общие условия применены; установки сканеров сохранены' })
+    },
     saveVariant: (name) => {
       const config = cloneConfig(get().config),
         title = (name?.trim() || config.name).slice(0, 160)
@@ -1019,27 +1291,15 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       }))
     },
     loadVariant: (id) => {
-      const item = get().variants.find((variant) => variant.id === id)
-      if (item) {
-        const config = cloneConfig(item.config)
-        commit(registerProfiles(config))
-        set({
-          selection: initialSelection(config),
-          notice: `Открыт вариант «${item.name}»`,
-        })
-      }
+      get().switchConfiguration(id)
     },
     deleteVariant: (id) =>
-      set((state) => ({ variants: state.variants.filter((item) => item.id !== id) })),
-    duplicateConfiguration: () => {
-      get().saveVariant(get().config.name)
-      const config = { ...cloneConfig(get().config), name: copyName(get().config.name, 160) }
-      if (commit(config))
-        set({
-          selection: initialSelection(config),
-          notice: 'Создана независимая копия. Исходная конфигурация сохранена в вариантах.',
-        })
-    },
+      set((state) => ({
+        variants: state.variants.filter((item) => item.id !== id),
+        activeConfigurationId:
+          state.activeConfigurationId === id ? null : state.activeConfigurationId,
+      })),
+    duplicateConfiguration: () => get().createConfiguration('copy'),
     saveModel: (scannerId) => {
       const scanner = get().config.scanners.find((item) => item.id === scannerId)
       if (!scanner) return
@@ -1070,27 +1330,28 @@ export const useSceneStore = create<SceneStore>((set, get) => {
         'kind' in value &&
         value.kind === 'scanlab-workspace'
       ) {
-        const workspace = parseWorkspace(value)
-        commit(
-          registerProfiles(workspace.config),
-          workspace.catalog
+        const workspace = completeWorkspace(parseWorkspace(value), get().starterConfigurations)
+        get().endHistoryGroup()
+        historyBase = null
+        set({
+          config: registerProfiles(workspace.config),
+          catalog: workspace.catalog
             ? availableProfiles(workspace.config, workspace.catalog)
             : get().catalog,
-        )
-        set({
           variants: workspace.variants,
+          starterConfigurations: workspace.starterConfigurations ?? get().starterConfigurations,
+          activeConfigurationId: workspace.activeConfigurationId ?? null,
+          past: [],
+          future: [],
           selection: initialSelection(workspace.config),
+          pairSelection: null,
+          selectedScannerIds: [],
           notice: 'Рабочее пространство загружено',
         })
       } else {
         const config = registerProfiles(parseConfig(value))
-        commit(config)
-        set({
-          selection: initialSelection(config),
-          pairSelection: null,
-          selectedScannerIds: [],
-          notice: 'Конфигурация загружена',
-        })
+        activate(config, null)
+        set({ notice: 'Конфигурация загружена' })
       }
     },
     reset: () => {
@@ -1098,6 +1359,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
       historyBase = null
       set({
         config,
+        activeConfigurationId: null,
         catalog: availableProfiles(config, get().catalog),
         past: [],
         future: [],
@@ -1112,6 +1374,33 @@ export const useSceneStore = create<SceneStore>((set, get) => {
 })
 let previous = useSceneStore.getState()
 let scenePending = false
+let workspacePending = true
+function flushWorkspace() {
+  if (!workspacePending || typeof window === 'undefined') return
+  const state = useSceneStore.getState()
+  const serialize = (items: SavedConfiguration[]) =>
+    items.map((item) => ({
+      ...item,
+      config: serializeConfig(item.id === state.activeConfigurationId ? state.config : item.config),
+    }))
+  try {
+    window.localStorage.setItem(
+      WORKSPACE_STORAGE_KEY,
+      JSON.stringify({
+        kind: 'scanlab-workspace',
+        version: 1,
+        config: serializeConfig(state.config),
+        catalog: state.catalog,
+        starterConfigurations: serialize(state.starterConfigurations),
+        variants: serialize(state.variants),
+        activeConfigurationId: state.activeConfigurationId,
+      }),
+    )
+    workspacePending = false
+  } catch {
+    // Keep an atomic workspace pending until storage becomes available again.
+  }
+}
 function flushScene() {
   if (!scenePending || typeof window === 'undefined') return
   try {
@@ -1133,8 +1422,19 @@ function writeStorage(key: string, value: () => string) {
 }
 useSceneStore.subscribe((state) => {
   if (state.config !== previous.config) scenePending = true
+  if (
+    state.config !== previous.config ||
+    state.starterConfigurations !== previous.starterConfigurations ||
+    state.variants !== previous.variants ||
+    state.catalog !== previous.catalog ||
+    state.activeConfigurationId !== previous.activeConfigurationId
+  )
+    workspacePending = true
   if (typeof window !== 'undefined') {
-    if (!state.transformDragging) flushScene()
+    if (!state.transformDragging) {
+      flushScene()
+      flushWorkspace()
+    }
     if (state.variants !== previous.variants)
       writeStorage('scanlab:variants:v1', () =>
         JSON.stringify(
@@ -1151,4 +1451,10 @@ useSceneStore.subscribe((state) => {
   }
   previous = state
 })
-if (typeof window !== 'undefined') window.addEventListener('pagehide', flushScene)
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    flushScene()
+    flushWorkspace()
+  })
+  flushWorkspace()
+}

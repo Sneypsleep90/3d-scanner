@@ -18,6 +18,14 @@ export const CODE_NAMES = {
   datamatrix: 'Data Matrix',
 } as const
 const specificationShape = {
+  revision: z.number().int().positive().default(1),
+  comment: z.string().max(4000).default(''),
+  bodyWidth: opticalNumber,
+  bodyHeight: opticalNumber,
+  bodyDepth: opticalNumber,
+  lensOffsetX: coordinate.nullable().default(null),
+  lensOffsetY: coordinate.nullable().default(null),
+  lensOffsetZ: coordinate.nullable().default(null),
   manufacturer: z.string().max(160).default(''),
   model: z.string().min(1).max(160),
   lensModel: z.string().max(160).default(''),
@@ -496,12 +504,25 @@ export function parseWorkspace(value: unknown) {
       config: z.unknown(),
       variants: z.unknown(),
       catalog: scannerCatalogSchema.optional(),
+      starterConfigurations: z.unknown().optional(),
+      activeConfigurationId: id.nullable().optional(),
     })
     .parse(value)
+  const variants = parseVariants(workspace.variants)
+  const starterConfigurations =
+    workspace.starterConfigurations === undefined
+      ? undefined
+      : parseVariants(workspace.starterConfigurations)
+  const ids = [...(starterConfigurations ?? []), ...variants].map((item) => item.id)
+  if (new Set(ids).size !== ids.length) throw new Error('ID конфигураций должны быть уникальны')
+  if (workspace.activeConfigurationId && !ids.includes(workspace.activeConfigurationId))
+    throw new Error('Активная конфигурация не найдена')
   return {
     config: parseConfig(workspace.config),
-    variants: parseVariants(workspace.variants),
+    variants,
     catalog: workspace.catalog,
+    starterConfigurations,
+    activeConfigurationId: workspace.activeConfigurationId,
   }
 }
 

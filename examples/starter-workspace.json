@@ -1,0 +1,1942 @@
+{
+  "kind": "scanlab-workspace",
+  "version": 1,
+  "config": {
+    "version": 2,
+    "modelRevision": 3,
+    "name": "2 сканера — 1 + 1",
+    "currency": "RUB",
+    "forklift": {
+      "x": 0,
+      "z": -0.575,
+      "yaw": 0,
+      "forkHeight": 0.24
+    },
+    "containers": {
+      "width": 1.2,
+      "depth": 0.8,
+      "height": 0.72,
+      "gap": 0,
+      "stackOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0.575
+      },
+      "markingTemplates": {
+        "left": {
+          "symbology": "ean13",
+          "u": 0,
+          "v": 0,
+          "width": 0.09515789473684211,
+          "height": 0.035,
+          "rotation": 0,
+          "margin": 0.01,
+          "moduleWidth": 0.0008421052631578948,
+          "quietZone": {
+            "left": 11,
+            "right": 7,
+            "top": 0,
+            "bottom": 0
+          },
+          "inverted": true,
+          "enabled": true
+        },
+        "right": {
+          "symbology": "ean13",
+          "u": 0,
+          "v": 0,
+          "width": 0.09515789473684211,
+          "height": 0.035,
+          "rotation": 0,
+          "margin": 0.01,
+          "moduleWidth": 0.0008421052631578948,
+          "quietZone": {
+            "left": 11,
+            "right": 7,
+            "top": 0,
+            "bottom": 0
+          },
+          "inverted": true,
+          "enabled": true
+        }
+      },
+      "items": [
+        {
+          "id": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+          "name": "Контейнер 1",
+          "position": {
+            "x": 0,
+            "y": 0.36,
+            "z": 0.575
+          },
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "yaw": 0
+        },
+        {
+          "id": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+          "name": "Контейнер 2",
+          "position": {
+            "x": 0,
+            "y": 1.08,
+            "z": 0.575
+          },
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "yaw": 0
+        },
+        {
+          "id": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+          "name": "Контейнер 3",
+          "position": {
+            "x": 0,
+            "y": 1.7999999999999998,
+            "z": 0.575
+          },
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "yaw": 0
+        }
+      ]
+    },
+    "barcodes": [
+      {
+        "id": "BC-8712053a-a931-4636-b204-5110e93df8b6",
+        "containerId": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+        "value": "2005127121971",
+        "symbology": "ean13",
+        "side": "left",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      },
+      {
+        "id": "BC-acbb8991-7b8d-4f3b-9123-7917dd21067b",
+        "containerId": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+        "value": "2005127121971",
+        "symbology": "ean13",
+        "side": "right",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      },
+      {
+        "id": "BC-7cc8fb7f-ba64-4cf6-a1a6-067c1c6f7b3c",
+        "containerId": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+        "value": "2005127121988",
+        "symbology": "ean13",
+        "side": "left",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      },
+      {
+        "id": "BC-4d6c1413-3eba-400d-af85-cec74a15e8e6",
+        "containerId": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+        "value": "2005127121988",
+        "symbology": "ean13",
+        "side": "right",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      },
+      {
+        "id": "BC-681e22c9-f3d4-4587-9441-f0684a846203",
+        "containerId": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+        "value": "2005127121995",
+        "symbology": "ean13",
+        "side": "left",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      },
+      {
+        "id": "BC-f2008a22-1ee0-445d-8004-615d8d321177",
+        "containerId": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+        "value": "2005127121995",
+        "symbology": "ean13",
+        "side": "right",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      }
+    ],
+    "scanners": [
+      {
+        "id": "S-8c1c6fec-3bc7-4f34-818e-43a08f4815c3",
+        "name": "Сканер 01",
+        "profileId": "demo-square-5120",
+        "color": "#3675ee",
+        "position": {
+          "x": -2.4419759767597173,
+          "y": 1.3621023080402221,
+          "z": 0.192
+        },
+        "yaw": -90,
+        "pitch": -1.3093898194105607,
+        "roll": 0,
+        "bracketYaw": 0,
+        "bracketPitch": 0,
+        "bracketOffset": {
+          "x": 0,
+          "y": 0,
+          "z": -0.18
+        },
+        "opticalOffset": {
+          "x": -0.012,
+          "y": 0,
+          "z": -0.092
+        },
+        "mountId": "ST-75361202-e26e-442a-871e-9e3de20db092",
+        "mountOffset": {
+          "x": 0,
+          "y": 0.11999999999999988,
+          "z": 0
+        },
+        "enabled": true,
+        "showFrustum": true
+      },
+      {
+        "id": "S-436526e5-f5b5-4334-b3f8-b67eefabb2f1",
+        "name": "Сканер 02",
+        "profileId": "demo-square-5120",
+        "color": "#9564d9",
+        "position": {
+          "x": 2.4419759767597173,
+          "y": 1.3621023080402221,
+          "z": 0.168
+        },
+        "yaw": 90,
+        "pitch": -1.3093898194105607,
+        "roll": 0,
+        "bracketYaw": 0,
+        "bracketPitch": 0,
+        "bracketOffset": {
+          "x": 0,
+          "y": 0,
+          "z": -0.18
+        },
+        "opticalOffset": {
+          "x": -0.012,
+          "y": 0,
+          "z": -0.092
+        },
+        "mountId": "ST-ce79df63-4acf-4385-bb70-acc104607757",
+        "mountOffset": {
+          "x": 0,
+          "y": 0.11999999999999988,
+          "z": 0
+        },
+        "enabled": true,
+        "showFrustum": true
+      }
+    ],
+    "scannerProfiles": [
+      {
+        "revision": 1,
+        "comment": "",
+        "bodyWidth": null,
+        "bodyHeight": null,
+        "bodyDepth": null,
+        "lensOffsetX": null,
+        "lensOffsetY": null,
+        "lensOffsetZ": null,
+        "manufacturer": "",
+        "model": "Учебный 5120 × 5120",
+        "lensModel": "",
+        "resolutionWidth": 5120,
+        "resolutionHeight": 5120,
+        "sensorWidth": 14.13,
+        "sensorHeight": 14.13,
+        "pixelSize": null,
+        "focalLength": 14.5,
+        "horizontalFov": 51.95451967268513,
+        "verticalFov": 51.95451967268513,
+        "fovSource": "angles",
+        "fovReferenceDistance": null,
+        "fovTable": [],
+        "minDistance": 0.4,
+        "maxDistance": 4,
+        "focusDistance": null,
+        "depthOfFieldNear": 0.4,
+        "depthOfFieldFar": 4,
+        "minModuleWidth": 0.0001,
+        "minPixelsPerModule": 2,
+        "maxReadAngle": 55,
+        "maxCodes": 8,
+        "supportedCodes": {
+          "ean13": true,
+          "code128": true,
+          "qr": true,
+          "datamatrix": true
+        },
+        "supportsMulticode": true,
+        "supportsInverse": true,
+        "dataSource": "demo",
+        "datasheetReference": "",
+        "price": null,
+        "priceCurrency": null,
+        "id": "demo-square-5120",
+        "name": "Учебный 5120 × 5120"
+      }
+    ],
+    "stands": [
+      {
+        "id": "ST-75361202-e26e-442a-871e-9e3de20db092",
+        "name": "Стойка 1",
+        "position": {
+          "x": -2.4419759767597173,
+          "y": 0,
+          "z": 0.192
+        },
+        "height": 1.2421023080402223,
+        "yaw": 0,
+        "price": null
+      },
+      {
+        "id": "ST-ce79df63-4acf-4385-bb70-acc104607757",
+        "name": "Стойка 2",
+        "position": {
+          "x": 2.4419759767597173,
+          "y": 0,
+          "z": 0.168
+        },
+        "height": 1.2421023080402223,
+        "yaw": 0,
+        "price": null
+      }
+    ],
+    "criteria": {
+      "maxAngle": 55,
+      "minPixelsPerModule": 2,
+      "minPixelHeight": 12,
+      "redundancyTarget": 2,
+      "coverageMode": "sufficient"
+    },
+    "scene": {
+      "floorSize": 12,
+      "stopWidth": 2.6,
+      "stopDepth": 4.4
+    }
+  },
+  "starterConfigurations": [
+    {
+      "id": "starter-2",
+      "name": "2 сканера — 1 + 1",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "2 сканера — 1 + 1",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-8712053a-a931-4636-b204-5110e93df8b6",
+            "containerId": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-acbb8991-7b8d-4f3b-9123-7917dd21067b",
+            "containerId": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-7cc8fb7f-ba64-4cf6-a1a6-067c1c6f7b3c",
+            "containerId": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4d6c1413-3eba-400d-af85-cec74a15e8e6",
+            "containerId": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-681e22c9-f3d4-4587-9441-f0684a846203",
+            "containerId": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-f2008a22-1ee0-445d-8004-615d8d321177",
+            "containerId": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S-8c1c6fec-3bc7-4f34-818e-43a08f4815c3",
+            "name": "Сканер 01",
+            "profileId": "demo-square-5120",
+            "color": "#3675ee",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.192
+            },
+            "yaw": -90,
+            "pitch": -1.3093898194105607,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-75361202-e26e-442a-871e-9e3de20db092",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S-436526e5-f5b5-4334-b3f8-b67eefabb2f1",
+            "name": "Сканер 02",
+            "profileId": "demo-square-5120",
+            "color": "#9564d9",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.168
+            },
+            "yaw": 90,
+            "pitch": -1.3093898194105607,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-ce79df63-4acf-4385-bb70-acc104607757",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "",
+            "model": "Учебный 5120 × 5120",
+            "lensModel": "",
+            "resolutionWidth": 5120,
+            "resolutionHeight": 5120,
+            "sensorWidth": 14.13,
+            "sensorHeight": 14.13,
+            "pixelSize": null,
+            "focalLength": 14.5,
+            "horizontalFov": 51.95451967268513,
+            "verticalFov": 51.95451967268513,
+            "fovSource": "angles",
+            "fovReferenceDistance": null,
+            "fovTable": [],
+            "minDistance": 0.4,
+            "maxDistance": 4,
+            "focusDistance": null,
+            "depthOfFieldNear": 0.4,
+            "depthOfFieldFar": 4,
+            "minModuleWidth": 0.0001,
+            "minPixelsPerModule": 2,
+            "maxReadAngle": 55,
+            "maxCodes": 8,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": true,
+            "supportsInverse": true,
+            "dataSource": "demo",
+            "datasheetReference": "",
+            "price": null,
+            "priceCurrency": null,
+            "id": "demo-square-5120",
+            "name": "Учебный 5120 × 5120"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-75361202-e26e-442a-871e-9e3de20db092",
+            "name": "Стойка 1",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 0,
+              "z": 0.192
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-ce79df63-4acf-4385-bb70-acc104607757",
+            "name": "Стойка 2",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 0,
+              "z": 0.168
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "sufficient"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    },
+    {
+      "id": "starter-4",
+      "name": "4 сканера — 2 + 2",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "4 сканера — 2 + 2",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-8712053a-a931-4636-b204-5110e93df8b6",
+            "containerId": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-acbb8991-7b8d-4f3b-9123-7917dd21067b",
+            "containerId": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-7cc8fb7f-ba64-4cf6-a1a6-067c1c6f7b3c",
+            "containerId": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4d6c1413-3eba-400d-af85-cec74a15e8e6",
+            "containerId": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-681e22c9-f3d4-4587-9441-f0684a846203",
+            "containerId": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-f2008a22-1ee0-445d-8004-615d8d321177",
+            "containerId": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S-0092d653-4b8a-40b9-a86f-e3d42b600df0",
+            "name": "Сканер 01",
+            "profileId": "demo-square-5120",
+            "color": "#3675ee",
+            "position": {
+              "x": -2.4426649444350863,
+              "y": 1.002094631559747,
+              "z": 0.03410129143944993
+            },
+            "yaw": -94.89909245378777,
+            "pitch": -1.304607815139269,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-68bec998-4298-4e16-ad94-26fb0a34ffc9",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S-59f8df88-dfe9-4e38-9f2d-c3b3c8f9d7eb",
+            "name": "Сканер 02",
+            "profileId": "demo-square-5120",
+            "color": "#9564d9",
+            "position": {
+              "x": 2.440615317042772,
+              "y": 1.002094631559747,
+              "z": 0.010188971862447882
+            },
+            "yaw": 94.89909245378777,
+            "pitch": -1.304607815139269,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-ecabfdf8-c226-45a5-a125-cf83cdfc78a8",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S-2f3e8a5a-ad87-414b-85fa-4a7a4b70550e",
+            "name": "Сканер 03",
+            "profileId": "demo-square-5120",
+            "color": "#1aa58b",
+            "position": {
+              "x": -2.440615317042772,
+              "y": 2.082094631559747,
+              "z": 0.3498110281375521
+            },
+            "yaw": -85.10090754621223,
+            "pitch": -1.304607815139269,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-0ea6cd4b-6d9b-4460-9d23-127cb17dff6e",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S-d7197d7e-03ce-4dfe-96e4-a1e4df3af997",
+            "name": "Сканер 04",
+            "profileId": "demo-square-5120",
+            "color": "#d78433",
+            "position": {
+              "x": 2.4426649444350863,
+              "y": 2.082094631559747,
+              "z": 0.3258987085605501
+            },
+            "yaw": 85.10090754621223,
+            "pitch": -1.304607815139269,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-2372842d-f0b8-4c35-8f4f-6af9f778670d",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "",
+            "model": "Учебный 5120 × 5120",
+            "lensModel": "",
+            "resolutionWidth": 5120,
+            "resolutionHeight": 5120,
+            "sensorWidth": 14.13,
+            "sensorHeight": 14.13,
+            "pixelSize": null,
+            "focalLength": 14.5,
+            "horizontalFov": 51.95451967268513,
+            "verticalFov": 51.95451967268513,
+            "fovSource": "angles",
+            "fovReferenceDistance": null,
+            "fovTable": [],
+            "minDistance": 0.4,
+            "maxDistance": 4,
+            "focusDistance": null,
+            "depthOfFieldNear": 0.4,
+            "depthOfFieldFar": 4,
+            "minModuleWidth": 0.0001,
+            "minPixelsPerModule": 2,
+            "maxReadAngle": 55,
+            "maxCodes": 8,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": true,
+            "supportsInverse": true,
+            "dataSource": "demo",
+            "datasheetReference": "",
+            "price": null,
+            "priceCurrency": null,
+            "id": "demo-square-5120",
+            "name": "Учебный 5120 × 5120"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-68bec998-4298-4e16-ad94-26fb0a34ffc9",
+            "name": "Стойка 1",
+            "position": {
+              "x": -2.4426649444350863,
+              "y": 0,
+              "z": 0.03410129143944993
+            },
+            "height": 0.882094631559747,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-ecabfdf8-c226-45a5-a125-cf83cdfc78a8",
+            "name": "Стойка 2",
+            "position": {
+              "x": 2.440615317042772,
+              "y": 0,
+              "z": 0.010188971862447882
+            },
+            "height": 0.882094631559747,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-0ea6cd4b-6d9b-4460-9d23-127cb17dff6e",
+            "name": "Стойка 3",
+            "position": {
+              "x": -2.440615317042772,
+              "y": 0,
+              "z": 0.3498110281375521
+            },
+            "height": 1.9620946315597467,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-2372842d-f0b8-4c35-8f4f-6af9f778670d",
+            "name": "Стойка 4",
+            "position": {
+              "x": 2.4426649444350863,
+              "y": 0,
+              "z": 0.3258987085605501
+            },
+            "height": 1.9620946315597467,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "sufficient"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    },
+    {
+      "id": "starter-6",
+      "name": "6 сканеров — 3 + 3",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "6 сканеров — 3 + 3",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-8712053a-a931-4636-b204-5110e93df8b6",
+            "containerId": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-acbb8991-7b8d-4f3b-9123-7917dd21067b",
+            "containerId": "C-ca5ea00a-e66d-47f2-9904-0d29cbdcc7ae",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-7cc8fb7f-ba64-4cf6-a1a6-067c1c6f7b3c",
+            "containerId": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4d6c1413-3eba-400d-af85-cec74a15e8e6",
+            "containerId": "C-d08d3925-a34c-405a-a966-2b55fc4736e6",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-681e22c9-f3d4-4587-9441-f0684a846203",
+            "containerId": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-f2008a22-1ee0-445d-8004-615d8d321177",
+            "containerId": "C-e4ce4b56-0484-4d81-8e6b-666359eff91f",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S-dd680cbe-1d7c-47fc-9df8-dd9658e8f650",
+            "name": "Сканер 01",
+            "profileId": "demo-square-5120",
+            "color": "#3675ee",
+            "position": {
+              "x": -2.442681811099941,
+              "y": 0.642072097035854,
+              "z": -0.12371326071114547
+            },
+            "yaw": -99.72757855140162,
+            "pitch": -1.2905701597620403,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-49ed00a0-f18a-42b6-856c-e47d5270db73",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S-cd21c066-f030-4a06-8354-2b3d436e2d24",
+            "name": "Сканер 02",
+            "profileId": "demo-square-5120",
+            "color": "#9564d9",
+            "position": {
+              "x": 2.4386266795372804,
+              "y": 0.642072097035854,
+              "z": -0.14736819482666386
+            },
+            "yaw": 99.72757855140162,
+            "pitch": -1.2905701597620403,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-5aab90fb-2b2b-4fef-84e4-6bab544707d8",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S-32f019fe-bc00-456a-9232-5fc952ae4af6",
+            "name": "Сканер 03",
+            "profileId": "demo-square-5120",
+            "color": "#1aa58b",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.192
+            },
+            "yaw": -90,
+            "pitch": -1.3093898194105607,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-a7d2241b-09ac-4095-9028-a6600feb72df",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S-6953b60f-1f35-4fba-af6f-e7fc53e160e6",
+            "name": "Сканер 04",
+            "profileId": "demo-square-5120",
+            "color": "#d78433",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.168
+            },
+            "yaw": 90,
+            "pitch": -1.3093898194105607,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-56c81158-d03e-4839-b1ed-f194b0f84c45",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S-fc456ff9-ed7e-4e00-a358-1f2ac89b4182",
+            "name": "Сканер 05",
+            "profileId": "demo-square-5120",
+            "color": "#d56189",
+            "position": {
+              "x": -2.4386266795372804,
+              "y": 2.082072097035854,
+              "z": 0.507368194826664
+            },
+            "yaw": -80.2724214485984,
+            "pitch": -1.2905701597620403,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-7538c3f6-ce36-447f-8ada-d0f0ec1003ef",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S-30b0d2be-2afa-46b8-8213-ad8e12d7871d",
+            "name": "Сканер 06",
+            "profileId": "demo-square-5120",
+            "color": "#498dae",
+            "position": {
+              "x": 2.442681811099941,
+              "y": 2.082072097035854,
+              "z": 0.4837132607111455
+            },
+            "yaw": 80.2724214485984,
+            "pitch": -1.2905701597620403,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-4107cba5-a0c7-4ab3-a197-04fdb78c8782",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "",
+            "model": "Учебный 5120 × 5120",
+            "lensModel": "",
+            "resolutionWidth": 5120,
+            "resolutionHeight": 5120,
+            "sensorWidth": 14.13,
+            "sensorHeight": 14.13,
+            "pixelSize": null,
+            "focalLength": 14.5,
+            "horizontalFov": 51.95451967268513,
+            "verticalFov": 51.95451967268513,
+            "fovSource": "angles",
+            "fovReferenceDistance": null,
+            "fovTable": [],
+            "minDistance": 0.4,
+            "maxDistance": 4,
+            "focusDistance": null,
+            "depthOfFieldNear": 0.4,
+            "depthOfFieldFar": 4,
+            "minModuleWidth": 0.0001,
+            "minPixelsPerModule": 2,
+            "maxReadAngle": 55,
+            "maxCodes": 8,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": true,
+            "supportsInverse": true,
+            "dataSource": "demo",
+            "datasheetReference": "",
+            "price": null,
+            "priceCurrency": null,
+            "id": "demo-square-5120",
+            "name": "Учебный 5120 × 5120"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-49ed00a0-f18a-42b6-856c-e47d5270db73",
+            "name": "Стойка 1",
+            "position": {
+              "x": -2.442681811099941,
+              "y": 0,
+              "z": -0.12371326071114547
+            },
+            "height": 0.522072097035854,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-5aab90fb-2b2b-4fef-84e4-6bab544707d8",
+            "name": "Стойка 2",
+            "position": {
+              "x": 2.4386266795372804,
+              "y": 0,
+              "z": -0.14736819482666386
+            },
+            "height": 0.522072097035854,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-a7d2241b-09ac-4095-9028-a6600feb72df",
+            "name": "Стойка 3",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 0,
+              "z": 0.192
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-56c81158-d03e-4839-b1ed-f194b0f84c45",
+            "name": "Стойка 4",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 0,
+              "z": 0.168
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-7538c3f6-ce36-447f-8ada-d0f0ec1003ef",
+            "name": "Стойка 5",
+            "position": {
+              "x": -2.4386266795372804,
+              "y": 0,
+              "z": 0.507368194826664
+            },
+            "height": 1.962072097035854,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-4107cba5-a0c7-4ab3-a197-04fdb78c8782",
+            "name": "Стойка 6",
+            "position": {
+              "x": 2.442681811099941,
+              "y": 0,
+              "z": 0.4837132607111455
+            },
+            "height": 1.962072097035854,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "sufficient"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    }
+  ],
+  "variants": [],
+  "activeConfigurationId": "starter-2",
+  "catalog": [
+    {
+      "revision": 1,
+      "comment": "",
+      "bodyWidth": null,
+      "bodyHeight": null,
+      "bodyDepth": null,
+      "lensOffsetX": null,
+      "lensOffsetY": null,
+      "lensOffsetZ": null,
+      "manufacturer": "",
+      "model": "Учебный 5120 × 5120",
+      "lensModel": "",
+      "resolutionWidth": 5120,
+      "resolutionHeight": 5120,
+      "sensorWidth": 14.13,
+      "sensorHeight": 14.13,
+      "pixelSize": null,
+      "focalLength": 14.5,
+      "horizontalFov": 51.95451967268513,
+      "verticalFov": 51.95451967268513,
+      "fovSource": "angles",
+      "fovReferenceDistance": null,
+      "fovTable": [],
+      "minDistance": 0.4,
+      "maxDistance": 4,
+      "focusDistance": null,
+      "depthOfFieldNear": 0.4,
+      "depthOfFieldFar": 4,
+      "minModuleWidth": 0.0001,
+      "minPixelsPerModule": 2,
+      "maxReadAngle": 55,
+      "maxCodes": 8,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": true,
+      "supportsInverse": true,
+      "dataSource": "demo",
+      "datasheetReference": "",
+      "price": null,
+      "priceCurrency": null,
+      "id": "demo-square-5120",
+      "name": "Учебный 5120 × 5120"
+    }
+  ],
+  "decoderReports": []
+}

@@ -16,12 +16,14 @@ export const COVERAGE_STYLES: Record<VisualStatus, { color: string; icon: string
     review: { color: '#d49b24', icon: '?', label: 'Требует проверки' },
     fail: { color: '#e26762', icon: '×', label: 'Не проходит' },
     outside: { color: '#9aa5b6', icon: '○', label: 'Вне поля зрения' },
-    unavailable: { color: '#9aa5b6', icon: '?', label: 'Недоступно' },
+    unavailable: { color: '#9aa5b6', icon: '○', label: 'Недоступно' },
   }
 
 export function pairVisualStatus(pair?: PairResult): VisualStatus {
   if (!pair) return 'unavailable'
   if (pair.status === 'disabled') return 'unavailable'
+  if (pair.geometry.status === 'OUT_OF_FOV') return 'outside'
+  if (pair.geometry.status === 'BACK_FACING' || pair.geometry.status === 'OCCLUDED') return 'unavailable'
   if (pair.eligible && pair.verdict === 'PASS') return 'pass'
   if (pair.verdict === 'UNKNOWN') return 'review'
   return 'fail'

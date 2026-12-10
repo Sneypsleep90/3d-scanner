@@ -97,14 +97,17 @@ describe('общие профили, независимые установки �
         .every((scanner) => scanner.resolutionWidth === 5120),
     ).toBe(true)
   })
-  it('сохраняет независимые снимки профилей и экспортирует только ссылку из экземпляра', () => {
+  it('обновляет связанные профили независимых снимков и экспортирует только ссылку из экземпляра', () => {
     const state = useSceneStore.getState()
     const scanner = state.config.scanners[0]!
     state.saveVariant('Проверка снимка')
+    const savedBefore = useSceneStore.getState().variants.at(-1)!
     state.updateProfile(scanner.profileId, { focalLength: 35 })
     const current = useSceneStore.getState()
     const variant = current.variants.at(-1)!
-    expect(variant.config.scanners[0]!.focalLength).not.toBe(35)
+    expect(variant.config.scanners[0]!.focalLength).toBe(35)
+    expect(savedBefore.config.scanners[0]!.focalLength).not.toBe(35)
+    expect(variant.config.stands).toEqual(savedBefore.config.stands)
     const json = serializeConfig(current.config)
     expect(json.scannerProfiles.length).toBeGreaterThan(0)
     expect(json.scanners[0]).not.toHaveProperty('focalLength')
@@ -114,14 +117,14 @@ describe('общие профили, независимые установки �
     expect(() => state.load(bad)).toThrow()
     expect(useSceneStore.getState().config).toBe(current.config)
   })
-  it('применяет актуальную версию каталога после открытия старого снимка', () => {
+  it('открывает сохранённый вариант с актуальной версией связанного профиля', () => {
     const state = useSceneStore.getState(),
       id = state.config.scanners[0]!.profileId
     state.saveVariant('Старая оптика')
     const variant = useSceneStore.getState().variants.at(-1)!
     state.updateProfile(id, { focalLength: 37 })
     state.loadVariant(variant.id)
-    expect(useSceneStore.getState().config.scanners[0]!.focalLength).not.toBe(37)
+    expect(useSceneStore.getState().config.scanners[0]!.focalLength).toBe(37)
     state.assignProfile([state.config.scanners[0]!.id], id)
     expect(useSceneStore.getState().config.scanners[0]!.focalLength).toBe(37)
     expect(variant.config.scanners[0]!.focalLength).not.toBe(37)

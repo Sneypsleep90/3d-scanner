@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { availableProfiles, useSceneStore } from '../store/sceneStore'
 import { SelectField } from './ui'
 
-export function ScannerPicker({ open, close }: { open: boolean; close: () => void }) {
+export function ScannerPicker({ open, close, onEditProfile }: { open: boolean; close: () => void; onEditProfile: (id: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { scannerProfiles, catalog, addScanner } = useSceneStore(
     useShallow((state) => ({
@@ -19,6 +19,7 @@ export function ScannerPicker({ open, close }: { open: boolean; close: () => voi
   )
   const [chosen, setChosen] = useState('')
   const profile = profiles.find((item) => item.id === chosen) ?? profiles[0]
+  const selected = useSceneStore(s => s.selection)
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal()
     if (!open && dialog.current?.open) dialog.current?.close()
@@ -60,6 +61,15 @@ export function ScannerPicker({ open, close }: { open: boolean; close: () => voi
       >
         Добавить выбранный сканер
       </button>
+      <div className="picker-secondary-actions">
+        <button className="outline-button" onClick={() => {
+          onEditProfile(useSceneStore.getState().createProfile())
+        }}>Создать новый профиль</button>
+        <button className="outline-button" disabled={selected.kind !== 'scanner'} onClick={() => {
+          if (selected.kind === 'scanner') useSceneStore.getState().duplicateScanner(selected.id)
+          close()
+        }}>Добавить копию выбранного сканера</button>
+      </div>
     </dialog>
   )
 }

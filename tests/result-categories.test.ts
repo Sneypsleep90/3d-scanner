@@ -77,6 +77,11 @@ describe('independent geometry and optics', () => {
     expect(result.eligible).toBe(true)
   })
 
+  it('accepts complete declared datasheet inputs without an optional price or reference link', () => {
+    const source = scanner({ dataSource: 'datasheet', datasheetReference: '', price: null })
+    expect(evaluatePair(source, label, [], criteria)).toMatchObject({ verdict: 'PASS', eligible: true })
+  })
+
   it('does not let price or documentary provenance alter geometric or optical results', () => {
     const confirmed = evaluatePair(scanner(), label, [], criteria)
     const demo = evaluatePair(
@@ -334,7 +339,7 @@ describe('independent geometry and optics', () => {
   it('uses the calculated verdict for the read indicator and geometry for the outline', () => {
     const outside = evaluatePair(scanner({ yaw: 180 }), label, [], criteria)
     expect(geometryVisualStatus(outside)).toBe('outside')
-    expect(pairVisualStatus(outside)).toBe('fail')
+    expect(pairVisualStatus(outside)).toBe('outside')
   })
 
   it('aggregates fixed left/right labels through independent eligible scanner IDs', () => {

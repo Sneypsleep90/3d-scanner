@@ -1,4 +1,8 @@
 import { BARCODE_SIDE_NAMES } from '../types/config'
+import { FrameCaptureBridge, rasterDataUrl, type FrameCapture } from '../decoder/FrameCapture'
+import { VirtualBarcodeDecoder } from '../decoder/client'
+import { DecoderPanel } from '../decoder/DecoderPanel'
+import { createDecoderReport, decoderSourceKey, useDecoderReports } from '../decoder/reports'
 import {
   Component,
   memo,
@@ -41,7 +45,7 @@ import {
   X,
 } from 'lucide-react'
 import { createGeometrySelector, type SceneGeometry } from '../engine/geometry'
-import { radians, tuple } from '../engine/math'
+import { add, radians, scale, tuple } from '../engine/math'
 import { summarize, type PairResult } from '../engine/visibility'
 import {
   COVERAGE_STYLES,
@@ -51,10 +55,10 @@ import {
   type CoverageAnalysisMode,
 } from '../engine/coverageAnalysis'
 import './analysis.css'
-import { calibrateScanner } from '../engine/calibration'
+import { calibrateCamera, calibrateScanner } from '../engine/calibration'
 import { resolveScanner, resolveAssembly } from '../engine/mounts'
 import { useSceneStore } from '../store/sceneStore'
-import type { CameraView, SceneConfig, Scanner, Stand, CalibratedScanner } from '../types/config'
+import type { CameraView, SceneConfig, Scanner, Stand, CameraIntrinsics } from '../types/config'
 import { IconButton } from '../components/ui'
 import {
   FrustumMesh,
@@ -240,7 +244,7 @@ function CameraRig({
     }
     const center = { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 }
     const extent = Math.max(2, max.x - min.x, max.y - min.y, max.z - min.z)
-    const distance = (extent / (2 * Math.tan(radians(41 / 2)))) * 1.6
+    const distance = (extent / (2 * Math.tan(radians(41 / 2)))) * 1.15
     return { center, extent, distance }
   })
   const { center: c, distance: d } = frame
@@ -588,7 +592,7 @@ function MountArm({ stand, position }: { stand: Stand; position: Scanner['positi
   )
 }
 
-function PreviewCamera({ scanner }: { scanner: CalibratedScanner }) {
+function PreviewCamera({ scanner, geometry }: { scanner: Scanner & CameraIntrinsics; geometry: SceneGeometry }) {
   const { camera, invalidate } = useThree()
   useEffect(() => {
     if (!(camera instanceof ThreePerspectiveCamera)) return
@@ -596,14 +600,17 @@ function PreviewCamera({ scanner }: { scanner: CalibratedScanner }) {
     camera.manual = true
     camera.position.set(...tuple(scanner.position))
     camera.rotation.set(radians(scanner.pitch), radians(scanner.yaw), radians(scanner.roll), 'YXZ')
-    const near = 0.035
+    const near = 0.0001
+    const far = geometry.obstacles.reduce((limit, obstacle) => Math.max(limit,
+      Math.hypot(obstacle.center.x - scanner.position.x, obstacle.center.y - scanner.position.y, obstacle.center.z - scanner.position.z) +
+      Math.hypot(obstacle.size.x, obstacle.size.y, obstacle.size.z) / 2 + 1), 1)
     const h = near * Math.tan(radians(scanner.verticalFov / 2)),
       w = near * Math.tan(radians(scanner.horizontalFov / 2))
-    camera.projectionMatrix.makePerspective(-w, w, h, -h, near, 50)
+    camera.projectionMatrix.makePerspective(-w, w, h, -h, near, far)
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
     camera.updateMatrixWorld()
     invalidate()
-  }, [camera, scanner, invalidate])
+  }, [camera, scanner, geometry, invalidate])
   return null
 }
 
@@ -625,13 +632,78 @@ export function ScannerPreview({
   results,
   embedded = false,
 }: {
-  scanner: CalibratedScanner
+  scanner: Scanner & CameraIntrinsics
   config: SceneConfig
   geometry: SceneGeometry
   results: PairResult[]
   embedded?: boolean
 }) {
   const [contextLost, setContextLost] = useState(false)
+  const captureRef = useRef<FrameCapture | null>(null)
+  const [captureReady, setCaptureReady] = useState(false)
+  const decoderRef = useRef<VirtualBarcodeDecoder | null>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [decodeError, setDecodeError] = useState<string | null>(null)
+  const [capturedFrame, setCapturedFrame] = useState<string | null>(null)
+  const sourceKey = useMemo(() => decoderSourceKey(config, scanner.id), [config, scanner.id])
+  const activeSource = useRef(sourceKey)
+  activeSource.current = sourceKey
+  const savedReports = useDecoderReports((state) => state.reports)
+  const storageAvailable = useDecoderReports((state) => state.storageAvailable)
+  const currentReport = savedReports.find(
+    (report) => report.scannerId === scanner.id && report.sourceKey === sourceKey,
+  )
+  const report =
+    currentReport ?? [...savedReports].reverse().find((item) => item.scannerId === scanner.id)
+  useEffect(() => {
+    activeSource.current = sourceKey
+    decoderRef.current?.dispose()
+    setBusy(false)
+    setDecodeError(null)
+    setCapturedFrame(null)
+    return () => {
+      activeSource.current = ''
+      decoderRef.current?.dispose()
+    }
+  }, [sourceKey])
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!embedded && dialog && !dialog.open) dialog.showModal()
+    return () => {
+      if (dialog?.open) dialog.close()
+    }
+  }, [embedded])
+  const decode = async () => {
+    if (!captureRef.current || busy) return
+    const capturedSource = sourceKey
+    setBusy(true)
+    setDecodeError(null)
+    try {
+      const frame = captureRef.current()
+      setCapturedFrame(rasterDataUrl(frame))
+      const decoder = new VirtualBarcodeDecoder()
+      decoderRef.current?.dispose()
+      decoderRef.current = decoder
+      const result = await decoder.decode(frame)
+      if (activeSource.current !== capturedSource) return
+      const report = createDecoderReport(
+        config,
+        scanner.id,
+        result,
+        results.filter((pair) => pair.scannerId === scanner.id),
+      )
+      useDecoderReports.getState().persistReport(report)
+    } catch (error) {
+      if (
+        activeSource.current === capturedSource &&
+        !(error instanceof DOMException && error.name === 'AbortError')
+      )
+        setDecodeError(error instanceof Error ? error.message : 'Не удалось распознать кадр')
+    } finally {
+      if (activeSource.current === capturedSource) setBusy(false)
+    }
+  }
   const [initFailed, setInitFailed] = useState(false)
   const rendererFailed = useCallback(() => setInitFailed(true), [])
   const createRenderer = useRendererFactory(rendererFailed)
@@ -657,9 +729,9 @@ export function ScannerPreview({
   const annotationSize = Math.min(scanner.resolutionWidth * 0.045, scanner.resolutionHeight * 0.12)
   const close = useSceneStore((state) => state.toggle)
   const coverage = summarize(ownResults, config.containers.items, config.criteria.redundancyTarget)
-  return (
+  const content = (
     <div
-      className={`scanner-preview ${embedded ? 'embedded-preview' : ''}`}
+      className={`scanner-preview ${embedded ? 'embedded-preview' : 'scanner-preview-modal'}`}
       data-testid="scanner-preview"
     >
       <div className="preview-title">
@@ -676,7 +748,7 @@ export function ScannerPreview({
         className="preview-image"
         style={{
           aspectRatio: `${scanner.resolutionWidth} / ${scanner.resolutionHeight}`,
-          width: `min(100%, ${(30 * scanner.resolutionWidth) / scanner.resolutionHeight}vh)`,
+          width: `min(100%, ${((embedded ? 30 : 54) * scanner.resolutionWidth) / scanner.resolutionHeight}vh)`,
         }}
       >
         {initFailed ? (
@@ -696,7 +768,13 @@ export function ScannerPreview({
               <Ground config={config} grid={false} />
               <SceneObjects config={config} geometry={geometry} scannerView />
               <PreviewHardware config={config} geometry={geometry} scannerId={scanner.id} />
-              <PreviewCamera scanner={scanner} />
+              <PreviewCamera scanner={scanner} geometry={geometry} />
+              <FrameCaptureBridge
+                width={scanner.resolutionWidth}
+                height={scanner.resolutionHeight}
+                captureRef={captureRef}
+                onReady={setCaptureReady}
+              />
               <ContextMonitor onLost={onContextLost} onRestored={onContextRestored} />
             </Canvas>
           </SceneErrorBoundary>
@@ -706,12 +784,34 @@ export function ScannerPreview({
             Контекст WebGL потерян. Ожидается восстановление.
           </div>
         ) : null}
+        {capturedFrame ? (
+          <img
+            className="decoder-captured-image"
+            src={capturedFrame}
+            alt="Растровый кадр, переданный виртуальному декодеру"
+          />
+        ) : null}
         <svg
           className="preview-frames"
           viewBox={`0 0 ${scanner.resolutionWidth} ${scanner.resolutionHeight}`}
           aria-label="Рамки кодов в поле зрения"
           preserveAspectRatio="xMidYMid meet"
         >
+          {currentReport?.detections.map((detection, index) =>
+            detection.corners.length === 4 ? (
+              <polygon
+                key={`decoded-${index}`}
+                className="decoder-detection-frame"
+                points={detection.corners.map((point) => `${point.x},${point.y}`).join(' ')}
+                strokeWidth={scanner.resolutionWidth * 0.003}
+              >
+                <title>
+                  {detection.value}
+                  {detection.inverted ? ' · программная инверсия' : ''}
+                </title>
+              </polygon>
+            ) : null,
+          )}
           {frameResults.map((result) => (
             <g key={result.barcodeId}>
               <polygon
@@ -790,6 +890,16 @@ export function ScannerPreview({
           </span>
         </span>
       </div>
+      <DecoderPanel
+        config={config}
+        report={report}
+        stale={!!report && !currentReport}
+        busy={busy}
+        error={decodeError}
+        disabled={contextLost || initFailed || !captureReady}
+        storageAvailable={storageAvailable}
+        onDecode={() => void decode()}
+      />
       <details className="preview-pair-details" open={embedded}>
         <summary>Коды в кадре · размер, PPM и причины</summary>
         <div>
@@ -843,6 +953,21 @@ export function ScannerPreview({
       </details>
     </div>
   )
+  return embedded ? (
+    content
+  ) : (
+    <dialog
+      ref={dialogRef}
+      className="scanner-preview-dialog"
+      aria-label={`Вид глазами сканера ${scanner.name}`}
+      onCancel={(event) => {
+        event.preventDefault()
+        close('showPreview')
+      }}
+    >
+      {content}
+    </dialog>
+  )
 }
 
 export function SceneViewport({
@@ -893,6 +1018,7 @@ export function SceneViewport({
       pairSelection: state.pairSelection,
     })),
   )
+  const [assessmentMode, setAssessmentMode] = useState<'readability' | 'visibility'>('readability')
   const [reset, setReset] = useState(0)
   const cameraRevision = useSceneStore((state) => state.cameraRevision)
   const labelMode = useSceneStore((state) => state.labelMode)
@@ -955,7 +1081,7 @@ export function SceneViewport({
       ),
     [results, analysisScannerId],
   )
-  const calibrated = previewScanner ? calibrateScanner(previewScanner) : null
+  const calibrated = useMemo(() => previewScanner ? calibrateCamera(previewScanner) : null, [previewScanner])
   const hoveredPair = hoveredBarcode ? analysis.bestByBarcode.get(hoveredBarcode) : undefined
   const hoveredScanner = scanners.find((item) => item.id === hoveredPair?.scannerId)
   const viewLabels = { perspective: 'Перспектива', top: 'Сверху', side: 'Сбоку', front: 'Спереди' }
@@ -1010,17 +1136,69 @@ export function SceneViewport({
         />
       </div>
       <div className="analysis-controls">
+        <div className="assessment-switch" role="group" aria-label="Видимость или считываемость">
+          <button
+            aria-pressed={assessmentMode === 'readability'}
+            onClick={() => setAssessmentMode('readability')}
+          >
+            Считываемость
+          </button>
+          <button
+            aria-pressed={assessmentMode === 'visibility'}
+            title="Геометрическая доступность маркировки"
+            onClick={() => setAssessmentMode('visibility')}
+          >
+            Видимость
+          </button>
+        </div>
         <label className="analysis-mode">
-          Режим:{' '}
+          Анализ:{' '}
           <select
             aria-label="Режим анализа покрытия"
             value={mode}
             onChange={(event) => onModeChange(event.target.value as CoverageAnalysisMode)}
           >
-            <option value="all">Общее покрытие</option>
-            <option value="selected">Покрытие выбранного сканера</option>
+            <option value="all">Все активные сканеры</option>
+            <option value="selected">Только выбранный сканер</option>
           </select>
         </label>
+        <label className="analysis-lines">
+          <input
+            type="checkbox"
+            checked={showLines}
+            onChange={(event) => setShowLines(event.target.checked)}
+          />{' '}
+          Линии к этикеткам
+        </label>
+        <details className="action-menu display-settings"><summary>Отображение <ChevronDown size={12}/></summary><div>
+          <label>Поля зрения      <select
+        aria-label="Режим полей зрения"
+        title="Поля зрения"
+        value={frustumMode}
+        onChange={(event) => {
+          const mode = event.target.value
+          if (mode === 'all' || mode === 'selected' || mode === 'hidden') useSceneStore.getState().setFrustumMode(mode)
+        }}
+      >
+        <option value="selected">FOV: выбранный</option>
+        <option value="all">FOV: все</option>
+        <option value="hidden">FOV: скрыть</option>
+      </select>
+</label>
+          <label>Метки объектов<select
+        aria-label="Режим меток"
+        title="Метки объектов"
+        value={labelMode}
+        onChange={(event) => {
+          const mode = event.target.value
+          if (mode === 'compact' || mode === 'selected' || mode === 'hidden') useSceneStore.getState().setLabelMode(mode)
+        }}
+      >
+        <option value="compact">Метки: компактно</option>
+        <option value="selected">Метки: выбранные</option>
+        <option value="hidden">Метки: скрыть</option>
+      </select>
+</label>
         <label className="analysis-mode">
           Качество:{' '}
           <select
@@ -1034,14 +1212,7 @@ export function SceneViewport({
             <option value="high">Высокое</option>
           </select>
         </label>
-        <label className="analysis-lines">
-          <input
-            type="checkbox"
-            checked={showLines}
-            onChange={(event) => setShowLines(event.target.checked)}
-          />{' '}
-          Линии к этикеткам
-        </label>
+        </div></details>
         <button
           className="analysis-preview-button"
           disabled={!previewScanner}
@@ -1052,6 +1223,7 @@ export function SceneViewport({
           Посмотреть кадр
         </button>
       </div>
+      {assessmentMode === 'visibility' && <p className="visibility-mode-note">Рамка показывает только геометрическую доступность. Расчётная пригодность — в таблице покрытия.</p>}
       <div className="scene-canvas">
         {!initFailed ? (
           <SceneErrorBoundary
@@ -1077,6 +1249,7 @@ export function SceneViewport({
               <SceneLighting shadows={renderQuality === 'high'} />
               <Ground config={config} grid={showGrid} />
               <SceneObjects
+                assessmentMode={assessmentMode}
                 config={config}
                 geometry={geometry}
                 bestByBarcode={analysis.bestByBarcode}
@@ -1099,10 +1272,13 @@ export function SceneViewport({
                     return (
                       <group key={barcode.id} name={`coverage:${scanner.id}:${barcode.id}`}>
                         <Line
-                          points={[tuple(scanner.position), tuple(barcode.center)]}
+                          points={[
+                            tuple(scanner.position),
+                            tuple(add(barcode.center, scale(barcode.normal, 0.006))),
+                          ]}
                           color={style.color}
                           lineWidth={1.5}
-                          dashed={status === 'fail'}
+                          dashed={status === 'fail' || status === 'review'}
                           dashSize={0.07}
                           gapSize={0.045}
                           raycast={() => null}
@@ -1239,7 +1415,7 @@ export function SceneViewport({
           </button>
           <Camera size={20} />
           <strong>Нет калибровки камеры</strong>
-          <p>Задайте разрешение, FOV и рабочие дистанции выбранного сканера.</p>
+          <p>Задайте разрешение матрицы и поле зрения выбранного сканера.</p>
         </div>
       ) : null}
       <div className="scene-bottomline">

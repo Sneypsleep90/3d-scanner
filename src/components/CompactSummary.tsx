@@ -1,87 +1,34 @@
-import { BARCODE_SIDE_NAMES } from '../types/config'
 import type { SceneConfig } from '../types/config'
 import type { CoverageAnalysis } from '../engine/coverageAnalysis'
 import { COVERAGE_STYLES, pairVisualStatus } from '../engine/coverageAnalysis'
 import { useSceneStore } from '../store/sceneStore'
 
-export function CompactSummary({
-  config,
-  analysis,
-}: {
-  config: SceneConfig
-  analysis: CoverageAnalysis
-}) {
+export function CompactSummary({ config, analysis, details, inspect }: { config: SceneConfig; analysis: CoverageAnalysis; inspect?: () => void; details?: () => void }) {
   const { summary, eligibleLabelCount } = analysis
-  const select = useSceneStore((state) => state.select)
-  return (
-    <section className="compact-summary" aria-label="Краткая сводка">
-      <span>
-        Сканеров{' '}
-        <strong>
-          {config.scanners.filter((item) => item.enabled).length}
-          <small> / {config.scanners.length}</small>
-        </strong>
-      </span>
-      <span>
-        Контейнеры · допуск{' '}
-        <strong data-testid="coverage-count">
-          {summary.covered} / {summary.total}
-        </strong>
-      </span>
-      <span>
-        Коды · допуск{' '}
-        <strong data-testid="eligible-label-count">
-          {eligibleLabelCount} / {config.barcodes.length}
-        </strong>
-      </span>
-      <span>
-        Проблемных <strong>{summary.total - summary.covered}</strong>
-      </span>
-      <span data-testid="geometric-coverage">
-        Геометрия{' '}
-        <strong>
-          {summary.geometricCovered} / {summary.total}
-        </strong>
-      </span>
-      <span data-testid="redundancy-count">
-        Резерв{' '}
-        <strong>
-          {summary.redundant} / {summary.total}
-        </strong>
-      </span>
-      <div className="compact-container-strip" aria-label="Покрытие контейнеров">
-        {summary.byContainer.map((item) => {
-          const status = analysis.containerVerdicts.get(item.id) ?? 'fail'
-          const labels = config.barcodes.filter((barcode) => barcode.containerId === item.id)
-          return (
-            <button
-              key={item.id}
-              title={`${item.id}: ${COVERAGE_STYLES[status].label}; ${item.redundant ? 'резерв есть' : 'резерва нет'}`}
-              onClick={() => select({ kind: 'container', id: item.id })}
-            >
-              <strong style={{ color: COVERAGE_STYLES[status].color }}>
-                {COVERAGE_STYLES[status].icon} {item.id}
-              </strong>
-              {labels.map((barcode) => (
-                <span
-                  key={barcode.id}
-                  title={`${barcode.id}: ${analysis.bestByBarcode.get(barcode.id)?.reason ?? 'нет результата'}`}
-                  style={{
-                    color:
-                      COVERAGE_STYLES[pairVisualStatus(analysis.bestByBarcode.get(barcode.id))]
-                        .color,
-                  }}
-                >
-                  {BARCODE_SIDE_NAMES[barcode.side]}{' '}
-                  {COVERAGE_STYLES[pairVisualStatus(analysis.bestByBarcode.get(barcode.id))].icon}
-                </span>
-              ))}
-              {!labels.length ? <span>нет кодов</span> : null}
-              <span>{item.redundant ? 'резерв ✓' : 'резерв —'}</span>
-            </button>
-          )
-        })}
-      </div>
-    </section>
-  )
+  const state = () => useSceneStore.getState()
+  const verdict = { pass: 'Расчётно подходит', review: 'Требуются характеристики', fail: 'Не подходит' }[analysis.verdict]
+  const demo = config.scanners.some(scanner => scanner.enabled && scanner.dataSource === 'demo')
+  return <section className="coverage-dock" aria-label="Покрытие контейнеров">
+    <div className="coverage-verdict">
+      <strong className={analysis.verdict}>{COVERAGE_STYLES[analysis.verdict].icon} {verdict}</strong>
+      <span>Контейнеров расчётно покрыто <b data-testid="coverage-count">{summary.covered} / {summary.total}</b></span>
+      <span>Штрихкодов <b data-testid="eligible-label-count">{eligibleLabelCount} / {config.barcodes.length}</b> · резерв <b data-testid="redundancy-count">{summary.redundant} / {summary.total}</b></span>
+      <small data-testid="geometric-coverage">Видимы геометрически: {summary.geometricCovered} / {summary.total}{demo ? ' · учебное оборудование' : ' · предварительный расчёт'}</small>
+      {details ? <button className="text-button" onClick={details}>Причины и подробные расчёты →</button> : null}
+    </div>
+    <div className="coverage-table-wrap"><table className="coverage-table"><thead><tr><th>Контейнер</th><th>Слева</th><th>Справа</th><th>Общий результат</th></tr></thead><tbody>
+      {config.containers.items.map(container => {
+        const item = summary.byContainer.find(item => item.id === container.id)
+        const verdict = analysis.containerVerdicts.get(container.id) ?? 'fail'
+        return <tr key={container.id}><th><button onClick={() => { inspect?.(); state().select({ kind: 'container', id: container.id }) }}>{container.name}</button></th>
+          {(['left', 'right'] as const).map(side => {
+            const label = config.barcodes.find(label => label.containerId === container.id && label.side === side)
+            const pair = label ? analysis.bestByBarcode.get(label.id) : undefined
+            const status = pairVisualStatus(pair)
+            return <td key={side}><button className={`side-status ${status}`} title={pair?.reason ?? 'Нет активного сканера'} aria-label={`${container.name}, ${side === 'left' ? 'слева' : 'справа'}: ${COVERAGE_STYLES[status].label}`} onClick={() => { inspect?.(); if (pair) state().selectPair(pair.scannerId, pair.barcodeId); else if (label) state().select({ kind: 'barcode', id: label.id }) }}><b>{COVERAGE_STYLES[status].icon}</b><span>{pair?.eligible ? config.scanners.find(scanner => scanner.id === pair.scannerId)?.name ?? pair.scannerId : status === 'review' ? 'Нет данных' : 'Не покрыт'}</span></button></td>
+          })}
+          <td><span className={`container-verdict ${verdict}`}>{verdict === 'pass' ? item?.redundant ? 'Покрыт · резерв ✓' : 'Покрыт · резерв не подтверждён' : verdict === 'review' ? 'Требуются характеристики' : 'Не покрыт'}</span></td></tr>
+      })}
+    </tbody></table></div>
+  </section>
 }

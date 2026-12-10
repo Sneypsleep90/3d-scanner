@@ -1,4 +1,4 @@
-import type { CalibratedScanner, Scanner } from '../types/config'
+import type { Barcode, CalibratedScanner, CameraIntrinsics, Scanner } from '../types/config'
 import { CODE_NAMES } from '../types/config'
 
 export const opticalFov = (sensorSize: number, focalLength: number) =>
@@ -60,26 +60,16 @@ export function scannerFov(scanner: Scanner) {
   }
   return h && v ? { horizontalFov: h, verticalFov: v } : null
 }
-export function calibrateScanner(scanner: Scanner): CalibratedScanner | null {
+/** Image formation needs a projection and a sensor raster. Working distances are assessed separately. */
+export function calibrateCamera(scanner: Scanner): (Scanner & CameraIntrinsics) | null {
   const fov = scannerFov(scanner)
-  const { resolutionWidth, resolutionHeight, minDistance, maxDistance } = scanner
-  if (
-    !fov ||
-    !resolutionWidth ||
-    !resolutionHeight ||
-    !minDistance ||
-    !maxDistance ||
-    minDistance >= maxDistance
-  )
-    return null
-  return {
-    ...scanner,
-    ...fov,
-    resolutionWidth,
-    resolutionHeight,
-    minDistance,
-    maxDistance,
-  }
+  const {resolutionWidth, resolutionHeight} = scanner
+  return fov && resolutionWidth && resolutionHeight ? { ...scanner, ...fov, resolutionWidth, resolutionHeight } : null
+}
+export function calibrateScanner(scanner: Scanner): CalibratedScanner | null {
+  const camera = calibrateCamera(scanner)
+  const {minDistance, maxDistance} = scanner
+  return camera && minDistance && maxDistance && minDistance < maxDistance ? { ...camera, minDistance, maxDistance } : null
 }
 export function missingSpecifications(
   scanner: Scanner,
@@ -120,15 +110,17 @@ export function missingSpecifications(
   return missing
 }
 
-export function specificationGaps(scanner: Scanner) {
+export function specificationGaps(scanner: Scanner, labels?: Barcode[], frameCount?: number) {
   const missing = [...missingSpecifications(scanner)]
-  if (scanner.maxCodes === null) missing.push('лимит кодов')
-  if (scanner.supportsMulticode === null) missing.push('MultiCode')
-  if (scanner.supportsInverse === null) missing.push('инверсия')
+  const enabled = labels?.filter(label => label.enabled)
+  const multi = frameCount === undefined || frameCount > 1
+  if (multi && scanner.maxCodes === null) missing.push('лимит кодов')
+  if (multi && scanner.supportsMulticode === null) missing.push('MultiCode')
+  if (scanner.supportsInverse === null && (!enabled || enabled.some(label => label.inverted))) missing.push('инверсия')
   for (const code of Object.keys(CODE_NAMES) as (keyof typeof CODE_NAMES)[]) {
-    if (scanner.supportedCodes[code] === null) missing.push(`поддержка ${CODE_NAMES[code]}`)
+    if (scanner.supportedCodes[code] === null && (!enabled || enabled.some(label => label.symbology === code))) missing.push(`поддержка ${CODE_NAMES[code]}`)
   }
-  if (scanner.dataSource !== 'datasheet' || !scanner.datasheetReference.trim())
+  if (scanner.dataSource !== 'datasheet')
     missing.push('паспортный источник')
   return missing
 }

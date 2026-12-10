@@ -5,7 +5,7 @@ import { availableProfiles, useSceneStore } from '../store/sceneStore'
 import { downloadText } from '../reports/export'
 import { ScannerProfileEditor } from './ScannerProfileEditor'
 
-export const ScannerCatalog = memo(function ScannerCatalog({ close }: { close: () => void }) {
+export const ScannerCatalog = memo(function ScannerCatalog({ close, initialProfileId }: { close: () => void; initialProfileId?: string }) {
   const {
     scannerProfiles,
     currency,
@@ -43,9 +43,9 @@ export const ScannerCatalog = memo(function ScannerCatalog({ close }: { close: (
     useShallow((state) => state.config.scanners.map((item) => item.id)),
   )
   const scannerProfileIds = useSceneStore(
-    useShallow((state) => state.config.scanners.map((item) => item.profileId)),
+    useShallow((state) => [state.config, ...[...state.starterConfigurations, ...state.variants].filter(item => item.id !== state.activeConfigurationId).map(item => item.config)].flatMap(scene => scene.scanners.map(item => item.profileId))),
   )
-  const [chosen, setChosen] = useState('')
+  const [chosen, setChosen] = useState(initialProfileId ?? '')
   const [query, setQuery] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const profiles = useMemo(

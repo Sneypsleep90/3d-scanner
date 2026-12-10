@@ -22,14 +22,13 @@ import {
 import { resolveScanner, resolveAssembly } from '../engine/mounts'
 import { createGeometrySelector } from '../engine/geometry'
 import { distance } from '../engine/math'
-import { calibrateScanner } from '../engine/calibration'
+import { calibrateScanner, specificationGaps } from '../engine/calibration'
 import { availableProfiles, useSceneStore } from '../store/sceneStore'
 import { profileSettings, type LookAtTarget, type Scanner } from '../types/config'
 import { MountControls } from './MountControls'
 import { ScannerProfileEditor } from './ScannerProfileEditor'
 import { BarcodeEditor } from './BarcodeEditor'
 import { ContainerEditor, ContainerGroupEditor } from './ContainerEditor'
-import { ScannerPreview } from '../scene/SceneViewport'
 import {
   IconButton,
   mm,
@@ -117,13 +116,11 @@ const StandInspector = memo(function StandInspector({ id }: { id: string }) {
     </aside>
   )
 })
-function CoverageResultDetails({ barcodeId, pair }: { barcodeId: string; pair?: PairResult }) {
+function CoverageResultDetails({ barcodeId, pair, onEdit }: { barcodeId: string; pair?: PairResult; onEdit?: (profileId: string) => void }) {
   const barcode = useSceneStore((state) =>
     state.config.barcodes.find((item) => item.id === barcodeId),
   )
-  const scanner = useSceneStore(
-    (state) => state.config.scanners.find((item) => item.id === pair?.scannerId)?.name,
-  )
+  const scanner = useSceneStore(state => state.config.scanners.find(item => item.id === pair?.scannerId))
   const container = useSceneStore(
     (state) => state.config.containers.items.find((item) => item.id === barcode?.containerId)?.name,
   )
@@ -136,13 +133,13 @@ function CoverageResultDetails({ barcodeId, pair }: { barcodeId: string; pair?: 
         <span aria-hidden="true">{presentation.icon}</span> {presentation.label}
       </strong>
       <p>
-        {container ?? barcode.containerId} · {barcode.id}
+        {container ?? barcode.containerId} · {BARCODE_SIDE_NAMES[barcode.side]}
       </p>
       {pair ? (
         <>
           <p>
-            {scanner || pair.scannerId}
-            {scanner && scanner !== pair.scannerId ? ` · ${pair.scannerId}` : ''}
+            {scanner?.name || pair.scannerId}
+
           </p>
           <p>
             {mm(pair.distance)} мм · {pair.angle.toFixed(1)}°
@@ -150,6 +147,7 @@ function CoverageResultDetails({ barcodeId, pair }: { barcodeId: string; pair?: 
               ? ` · ${pair.pixelsPerModule.toFixed(2)} PPM при пороге ${pair.ppmThreshold}${pair.ppmThresholdAssumed ? ' (допущение)' : ''}`
               : ''}
           </p>
+          {onEdit && scanner && pair.verdict === 'UNKNOWN' && <button className="text-button" onClick={() => onEdit(scanner.profileId)}>Заполнить характеристики</button>}
           <PairDiagnostics pair={pair} />
           <p>{pair.reason}</p>
           {pair.eligible && pair.marginal ? (
@@ -166,12 +164,33 @@ function CoverageResultDetails({ barcodeId, pair }: { barcodeId: string; pair?: 
     </section>
   )
 }
+function ContainerCoverage({ id, analysis }: {id: string; analysis: CoverageAnalysis}) {
+  const config = useSceneStore(state => state.config)
+  const select = useSceneStore(state => state.select)
+  const selectPair = useSceneStore(state => state.selectPair)
+  return <section className="container-coverage" aria-label="Маркировка и покрытие контейнера">
+    <h3>Маркировка и покрытие</h3>
+    {config.barcodes.filter(label => label.containerId === id).map(label => {
+      const pair = analysis.bestByBarcode.get(label.id)
+      const names = analysis.results.filter(item => item.barcodeId === label.id && item.eligible)
+        .map(item => config.scanners.find(scanner => scanner.id === item.scannerId)?.name ?? item.scannerId)
+      const status = COVERAGE_STYLES[pairVisualStatus(pair)]
+      return <div key={label.id}><button className="text-button" onClick={() => pair ? selectPair(pair.scannerId, label.id) : select({kind:'barcode', id:label.id})}>
+        {status.icon} {BARCODE_SIDE_NAMES[label.side]} · {label.value}</button>
+        <p>{names.length ? names.join(', ') : pair?.reason ?? 'Активных сканеров для этой маркировки нет'}</p></div>
+    })}
+  </section>
+}
 export const Inspector = memo(function Inspector({
   results,
   analysis,
+  onReplaceModel,
+  onEditProfile,
 }: {
   results: PairResult[]
   analysis: CoverageAnalysis
+  onEditProfile?: (id: string) => void
+  onReplaceModel?: () => void
 }) {
   const selection = useSceneStore((state) => state.selection)
   const addScanner = useSceneStore((state) => state.addScanner)
@@ -190,14 +209,14 @@ export const Inspector = memo(function Inspector({
         </div>
         <div className="properties-block">
           <h3>
-            {analysis.summary.covered} / {analysis.summary.total} контейнеров · допуск
+            Расчётно покрыто {analysis.summary.covered} / {analysis.summary.total} контейнеров
           </h3>
           <p className="helper-text">
             Геометрия: {analysis.summary.geometricCovered} / {analysis.summary.total}. Резерв:{' '}
             {analysis.summary.redundant} / {analysis.summary.total}.
           </p>
           <p className="helper-text">
-            Выберите объект в сцене или дереве для настройки. Подробности покрытия и причины отказов
+            Выберите объект в сцене или списке для настройки. Подробности покрытия и причины отказов
             — под сценой.
           </p>
         </div>
@@ -228,11 +247,12 @@ export const Inspector = memo(function Inspector({
               <CoverageResultDetails
                 barcodeId={selection.id}
                 pair={analysis.bestByBarcode.get(selection.id)}
+                onEdit={onEditProfile}
               />
               <BarcodeEditor key={selection.id} id={selection.id} />
             </>
           ) : selection.kind === 'container' ? (
-            <ContainerEditor key={selection.id} id={selection.id} />
+            <><ContainerCoverage id={selection.id} analysis={analysis}/><ContainerEditor key={selection.id} id={selection.id} /></>
           ) : (
             <ContainerGroupEditor />
           )}
@@ -253,7 +273,7 @@ export const Inspector = memo(function Inspector({
       </aside>
     )
   return scanner ? (
-    <ScannerInspector key={scanner.id} scanner={scanner} results={results} />
+    <ScannerInspector key={scanner.id} scanner={scanner} results={results} onReplaceModel={onReplaceModel} />
   ) : (
     <aside className="right-panel surface-panel">
       <div className="panel-heading">
@@ -332,17 +352,18 @@ const ScenePropertyFields = memo(function ScenePropertyFields({ forklift }: { fo
 })
 const scannerTabs = [
   { id: 'placement', label: 'Расположение' },
-  { id: 'profile', label: 'Профиль' },
-  { id: 'preview', label: 'Кадр' },
-  { id: 'results', label: 'Расчёт' },
+  { id: 'profile', label: 'Характеристики' },
+  { id: 'results', label: 'Результаты' },
 ] as const
 type ScannerTab = (typeof scannerTabs)[number]['id']
 const ScannerInspector = memo(function ScannerInspector({
   scanner,
   results,
+  onReplaceModel,
 }: {
   scanner: Scanner
   results: PairResult[]
+  onReplaceModel?: () => void
 }) {
   const [tab, setTab] = useState<ScannerTab>('placement')
   const [targetValue, setTargetValue] = useState('')
@@ -354,9 +375,9 @@ const ScannerInspector = memo(function ScannerInspector({
       forklift: state.config.forklift,
       scannerProfiles: state.config.scannerProfiles,
       currency: state.config.currency,
-      profileUsage: state.config.scanners.filter((item) => item.profileId === scanner.profileId)
-        .length,
+      profileUsage: [state.config, ...[...state.starterConfigurations, ...state.variants].filter(item => item.id !== state.activeConfigurationId).map(item => item.config)].reduce((count, scene) => count + scene.scanners.filter(item => item.profileId === scanner.profileId).length, 0),
       redundancyTarget: state.config.criteria.redundancyTarget,
+      coverageMode: state.config.criteria.coverageMode,
       catalog: state.catalog,
       updateScanner: state.updateScanner,
       duplicateScanner: state.duplicateScanner,
@@ -390,7 +411,6 @@ const ScannerInspector = memo(function ScannerInspector({
     stands,
     forklift,
     scannerProfiles,
-    catalog,
     updateScanner,
     duplicateScanner,
     removeScanner,
@@ -400,25 +420,15 @@ const ScannerInspector = memo(function ScannerInspector({
     forkScannerProfile,
     saveModel,
   } = state
-  const previewConfig = useSceneStore((state) =>
-    tab === 'preview' && !state.showPreview ? state.config : null,
-  )
   const world = useMemo(() => resolveScanner(scanner, stands), [scanner, stands])
   const installation = useMemo(() => resolveAssembly(scanner, stands), [scanner, stands])
   const selectGeometry = useMemo(createGeometrySelector, [])
   const geometry =
-    tab === 'placement' || previewConfig
+    tab === 'placement'
       ? selectGeometry({ forklift, containers, barcodes, stands })
       : null
-  const profiles = useMemo(
-    () => availableProfiles({ scannerProfiles }, catalog),
-    [scannerProfiles, catalog],
-  )
   const profile = scannerProfiles.find((item) => item.id === scanner.profileId)
-  const calibrated = useMemo(
-    () => (previewConfig ? calibrateScanner(world) : null),
-    [!!previewConfig, world],
-  )
+  const profiles = availableProfiles({ scannerProfiles }, state.catalog)
   const opticalSummary = useMemo(() => calibrateScanner(world), [world])
   const changingHeight = useRef(false)
   const beginHeightChange = () => {
@@ -441,23 +451,24 @@ const ScannerInspector = memo(function ScannerInspector({
     () => results.filter((pair) => pair.scannerId === scanner.id),
     [results, scanner.id],
   )
+  const requiredGaps = useMemo(() => specificationGaps(scanner, barcodes, ownResults[0]?.frameCount ?? 0), [scanner, barcodes, ownResults])
   const selectedPair =
     state.pairSelection?.scannerId === scanner.id
       ? ownResults.find((pair) => pair.barcodeId === state.pairSelection?.barcodeId)
       : undefined
   const coverage = useMemo(
-    () => summarize(ownResults, containers.items, state.redundancyTarget),
-    [ownResults, containers.items, state.redundancyTarget],
+    () => summarize(ownResults, containers.items, state.redundancyTarget, state.coverageMode),
+    [ownResults, containers.items, state.redundancyTarget, state.coverageMode],
   )
   const targets = useMemo(
     () => [
       ...containers.items.map((item) => ({
         value: `container:${item.id}`,
-        label: `${item.name} · ${item.id}`,
+        label: `${item.name} · цель ${containers.items.indexOf(item) + 1}`,
       })),
       ...barcodes.map((item) => ({
         value: `barcode:${item.id}`,
-        label: `${item.id} · ${item.containerId} · ${BARCODE_SIDE_NAMES[item.side]} · ${item.value}`,
+        label: `${containers.items.find(container => container.id === item.containerId)?.name ?? item.containerId} · ${BARCODE_SIDE_NAMES[item.side]} · код ${barcodes.indexOf(item) + 1}`,
       })),
     ],
     [containers.items, barcodes],
@@ -496,7 +507,7 @@ const ScannerInspector = memo(function ScannerInspector({
         <div>
           <h3 title={scanner.name}>{scanner.name}</h3>
           <span>
-            {scanner.id} · {scanner.mountId ? 'На стойке' : 'Свободный'}
+            {scanner.mountId ? 'На стойке · с кронштейном' : 'Свободное размещение'}
           </span>
         </div>
         <IconButton
@@ -511,31 +522,21 @@ const ScannerInspector = memo(function ScannerInspector({
         />
       </div>
       <div className="properties-block profile-fields">
-        <TextField
-          label="Название сканера"
-          value={scanner.name}
-          onChange={(name) => update({ name })}
-        />
-        <SelectField
-          label="Профиль оптики"
-          value={scanner.profileId}
-          options={profiles.map((item) => ({
-            value: item.id,
-            label: `${item.name}${item.dataSource === 'demo' ? ' · учебный' : ''}`,
-          }))}
-          onChange={(id) => state.assignProfile([scanner.id], id)}
-        />
+        <div className="inspector-model"><strong>{profile?.name ?? scanner.model}</strong><button className="text-button" onClick={onReplaceModel}>Изменить модель</button></div>
+        {requiredGaps.length > 0 && <details className="rename-device"><summary>Недостающие характеристики ({requiredGaps.length})</summary><p>{requiredGaps.join(', ')}</p></details>}
+        <details className="rename-device"><summary>Название устройства</summary><TextField label="Название сканера" value={scanner.name} onChange={(name) => update({ name })}/></details>
         <div className="data-assessment">
           <Info size={13} />
           <span>
             {profile?.dataSource === 'demo'
-              ? 'Учебный профиль · только геометрия'
-              : ownResults.some((pair) => pair.verdict === 'UNKNOWN')
-                ? 'Недостаточно данных · UNKNOWN'
-                : 'Расчётная проверка · требуется натурный тест'}
+              ? 'Учебный профиль · расчётная пригодность не подтверждена'
+              : requiredGaps.length
+                ? 'Неполные паспортные данные'
+                : 'Данных достаточно для расчётной оценки'}
           </span>
         </div>
       </div>
+      <div className="inspector-result-brief"><span>{coverage.covered} из {coverage.total} контейнеров расчётно покрыто</span><button className="text-button" onClick={() => setTab('profile')}>Заполнить характеристики</button><button className="outline-button" onClick={() => { if (!state.showPreview) state.toggle('showPreview') }}>Посмотреть кадр</button></div>
       <div className="scanner-optical-summary">
         <span>
           FOV{' '}
@@ -566,7 +567,6 @@ const ScannerInspector = memo(function ScannerInspector({
             aria-controls={`scanner-tab-${item.id}`}
             onClick={() => {
               setTab(item.id)
-              if (item.id === 'preview' && state.showPreview) state.toggle('showPreview')
             }}
           >
             {item.label}
@@ -813,28 +813,6 @@ const ScannerInspector = memo(function ScannerInspector({
               Сохранить модель для сравнения
             </button>
           </>
-        ) : tab === 'preview' ? (
-          <div className="inspector-frame">
-            {state.showPreview ? (
-              <p className="helper-text">Кадр открыт в 3D-сцене.</p>
-            ) : calibrated && previewConfig && geometry ? (
-              <ScannerPreview
-                scanner={calibrated}
-                config={previewConfig}
-                geometry={geometry}
-                results={results}
-                embedded
-              />
-            ) : (
-              <p className="helper-text">
-                Нет калибровки: заполните разрешение, выбранный источник FOV и рабочие дистанции.
-              </p>
-            )}
-            <p className="helper-text">
-              Соотношение сторон соответствует матрице. Изображение показывает геометрию, без
-              моделирования освещения и искажений объектива.
-            </p>
-          </div>
         ) : (
           <PanelSection
             title="Результаты расчёта"

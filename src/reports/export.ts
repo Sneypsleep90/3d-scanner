@@ -1,3 +1,4 @@
+import type { DecoderReport } from '../decoder/reports'
 import { BARCODE_SIDE_NAMES } from '../types/config'
 import {
   CODE_NAMES,
@@ -146,6 +147,7 @@ export function createCsv(config: SceneConfig, results: PairResult[]) {
 }
 
 export type ReportOptions = {
+  decoderReports?: DecoderReport[]
   variants?: SavedConfiguration[]
   counts?: number[]
   layout?: LayoutKind
@@ -238,6 +240,13 @@ export function createHtmlReport(
     ]),
     'Нет конфигураций',
   )
+  const decoderTable = table('report-decoding', ['Сканер', 'Кадр', 'Найденные значения', 'Контейнеры', 'Время', 'Обработка'],
+    (options.decoderReports ?? []).map(report => [
+      scanners.get(report.scannerId)?.name ?? report.scannerId, `${report.width} × ${report.height} px`,
+      report.detections.map(item => item.value).join(', ') || 'Не распознано',
+      `${report.matchedContainerIds.length} / ${config.containers.items.length}`, `${report.durationMs.toFixed(0)} мс`,
+      report.detections.some(item => item.inverted) ? 'С программной инверсией' : 'Исходная полярность',
+    ]), 'Для текущих параметров декодирование не выполнялось')
   const containerTable = table(
     'report-containers',
     [
@@ -429,12 +438,13 @@ export function createHtmlReport(
 body{font:14px/1.6 system-ui,sans-serif;color:#26324a;max-width:1500px;margin:40px auto;padding:0 28px}h1{font-size:30px}h2{margin-top:32px;font-size:20px}small,.muted{color:#657184}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid #dfe5ec;padding:9px;text-align:left;overflow-wrap:anywhere;min-width:80px}th{background:#f4f6fa}img{width:100%;border:1px solid #dfe5ec;border-radius:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6fa;padding:20px;font-size:11px}.summary{padding:18px;background:#fff5e3;border-radius:8px}.summary-pass{background:#eaf7f0}.geometry{padding:12px;background:#f4f6fa;border-radius:8px}@media print{body{margin:0;padding:0}img{max-height:450px;object-fit:contain}table{font-size:9px;break-inside:auto}td,th{min-width:0;padding:4px}tr{break-inside:avoid}.table-scroll{overflow:visible}pre{font-size:9px}}
 </style></head><body><small>SCANLAB / ИНЖЕНЕРНЫЙ ОТЧЁТ · ${escapeHtml(new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' }))} МСК</small><h1>${escapeHtml(config.name)}</h1>
 <p class="summary${summary.passed ? ' summary-pass' : ''}"><strong>${summary.covered} из ${summary.total} контейнеров имеют расчётный допуск.</strong> ${summary.redundant} из ${summary.total} контейнеров имеют резервирование минимум ${config.criteria.redundancyTarget} уникальными сканерами.${summary.marginal ? ' Есть чтение с малым запасом.' : ''}</p>
-<p class="geometry"><strong>Геометрическая оценка: ${summary.geometricCovered} / ${summary.total} контейнеров.</strong> Учебные и неполные данные дают только предварительную оценку. Расчётный допуск требует паспортных параметров, ссылки на источник, совместимого декодера и выполнения всех критериев. На контейнере достаточно одной подходящей этикетки; повторяющиеся значения не объединяют контейнеры или экземпляры этикеток.</p>
+<p class="geometry"><strong>Геометрическая оценка: ${summary.geometricCovered} / ${summary.total} контейнеров.</strong> Учебные и неполные данные дают только предварительную оценку. Расчётный допуск требует паспортных параметров, совместимого декодера и выполнения всех критериев. На контейнере достаточно одной подходящей этикетки; повторяющиеся значения не объединяют контейнеры или экземпляры этикеток.</p>
 <p>Режим оценки: ${config.criteria.coverageMode === 'two_sides' ? 'Слева и справа разными сканерами' : 'хотя бы одна пригодная сторона'}. Две этикетки у одного сканера не создают резерв. PASS — расчётный допуск, FAIL — известный отказ, UNKNOWN — недостаточно данных.</p><h2>Сцена</h2>${image}
 <h2>Стоимость оборудования</h2><p><strong>${escapeHtml(formatCost(cost))}</strong>. Учтены включённые сканеры (${cost.scannerCount}) и все стойки (${cost.standCount}). ${cost.total === null ? 'Полная стоимость неизвестна: заполните отсутствующие цены.' : 'Все цены заполнены.'}</p>
 <h2>Сравнение конфигураций</h2><p>Текущая сцена${options.variants?.length ? ' и сохранённые варианты' : ''}${requested.length ? `; выбранная раскладка на расстоянии ${escapeHtml(distance)} м, шаблон ${escapeHtml((template ?? config.scanners[0])?.model ?? 'учебный Area 5 MP')}` : ''}. Числители покрытия и резервирования считаются по контейнерам каждого варианта.</p>${currenciesDiffer ? '<p>Валюты различаются: суммы показаны в исходных валютах без пересчёта и ранжирования по стоимости.</p>' : ''}${comparisonTable}
 <h2>Покрытие и резервирование контейнеров</h2>${containerTable}
 <h2>Сканеры и паспортные данные</h2>${scannerTable}
+<h2>Программное декодирование кадра</h2><p>ZXing обрабатывает растровое изображение идеализированной камеры. Результат промышленного сканера проверяется на оборудовании.</p>${decoderTable}
 <h2>Размещение этикеток</h2>${labelTable}
 <h2>Стойки</h2>${standTable}
 <h2>Результаты всех пар сканер × этикетка</h2>${pairTable}
