@@ -5,6 +5,7 @@ import {
   aggregateContainerResults,
   evaluateScene,
   STATUS_LABELS,
+  pairOutcomeLabel,
   type PairResult,
 } from '../engine/visibility'
 import { useSceneStore } from '../store/sceneStore'
@@ -19,6 +20,7 @@ type MatrixCell = {
   scannerId: string
   confirmedCount: number
   geometricCount: number
+  preliminaryCount: number
   pairCount: number
   verdict: CellVerdict
   marginal: boolean
@@ -70,6 +72,9 @@ export function buildScannerContainerMatrix(config: SceneConfig, results: PairRe
         scannerId: scanner.id,
         confirmedCount,
         geometricCount,
+        preliminaryCount: new Set(
+          pairs.filter((pair) => pair.preliminaryEligible).map((pair) => pair.barcodeId),
+        ).size,
         pairCount: pairs.length,
         verdict,
         marginal: confirmedPairs.length > 0 && confirmedPairs.every((pair) => pair.marginal),
@@ -116,9 +121,11 @@ const filterPair = (pair: PairResult, filter: string) =>
 export const ResultsTable = memo(function ResultsTable({
   config,
   results,
+  edit,
 }: {
   config: SceneConfig
   results: PairResult[]
+  edit?: (id: string) => void
 }) {
   const select = useSceneStore((state) => state.select)
   const selectPair = useSceneStore((state) => state.selectPair)
@@ -400,6 +407,33 @@ export const ResultsTable = memo(function ResultsTable({
             </label>
           ) : null}
         </div>
+        {pairSelection &&
+          (() => {
+            const pair = results.find(
+              (item) =>
+                item.scannerId === pairSelection.scannerId &&
+                item.barcodeId === pairSelection.barcodeId,
+            )
+            const scanner = pair ? scannersById.get(pair.scannerId) : undefined
+            return pair ? (
+              <section
+                className="result-selected-diagnostics"
+                aria-label="Подробности выбранного результата"
+              >
+                <h3>
+                  {scanner?.name ?? pair.scannerId} ·{' '}
+                  {containersById.get(pair.containerId)?.name ?? pair.containerId} ·{' '}
+                  {pair.barcodeId}
+                </h3>
+                {edit && scanner ? (
+                  <button className="outline-button" onClick={() => edit(scanner.profileId)}>
+                    Заполнить характеристики
+                  </button>
+                ) : null}
+                <PairDiagnostics pair={pair} />
+              </section>
+            ) : null
+          })()}
         <div
           id={tableId}
           role="tabpanel"
@@ -457,7 +491,20 @@ export const ResultsTable = memo(function ResultsTable({
                               <button
                                 className={`result-matrix-cell result-cell-${cell.verdict}`}
                                 title={cell.reason}
-                                onClick={() => select({ kind: 'scanner', id: cell.scannerId })}
+                                onClick={() => {
+                                  const pairs = results.filter(
+                                    (pair) =>
+                                      pair.scannerId === cell.scannerId &&
+                                      pair.containerId === container.containerId,
+                                  )
+                                  const pair =
+                                    pairs.find((pair) => pair.eligible) ??
+                                    pairs.find((pair) => pair.preliminaryEligible) ??
+                                    pairs.find((pair) => pair.verdict === 'UNKNOWN') ??
+                                    pairs[0]
+                                  if (pair) selectPair(pair.scannerId, pair.barcodeId)
+                                  else select({ kind: 'scanner', id: cell.scannerId })
+                                }}
                               >
                                 <span>
                                   {cell.verdict === 'confirmed' ? (
@@ -465,7 +512,9 @@ export const ResultsTable = memo(function ResultsTable({
                                   ) : cell.verdict === 'estimate' || cell.verdict === 'unknown' ? (
                                     <Info size={12} />
                                   ) : null}
-                                  {verdictNames[cell.verdict]}
+                                  {cell.preliminaryCount && cell.verdict !== 'confirmed'
+                                    ? 'Предварительно подходит'
+                                    : verdictNames[cell.verdict]}
                                 </span>
                                 {cell.pairCount ? (
                                   <small>
@@ -632,7 +681,7 @@ export const ResultsTable = memo(function ResultsTable({
                                 : 'Да'
                               : result.verdict === 'FAIL'
                                 ? 'Нет'
-                                : 'Не подтверждено'}
+                                : pairOutcomeLabel(result)}
                           </span>
                           <small>
                             {result.dataStatus === 'confirmed'

@@ -50,6 +50,7 @@ import {
   STARTER_SCHEMES,
 } from './configurations'
 import { arrangeScannerGroup, scannerIdsInScope, type GroupArrangement } from './groupPlacement'
+import { withBuiltinProfiles } from './scannerCatalog'
 
 export const STORAGE_KEY = 'scanlab:scene:v2'
 export const WORKSPACE_STORAGE_KEY = 'scanlab:workspace:v1'
@@ -208,11 +209,13 @@ function initialCatalog(config: SceneConfig) {
     ),
   )
   const parsed = scannerCatalogSchema.safeParse(readStorage('scanlab:profiles:v1'))
-  if (parsed.success) return availableProfiles(config, parsed.data)
-  return availableProfiles(config, [
-    ...demos,
-    ...loadModels().map((model) => profileFromScanner(model.scanner, model.id, model.name)),
-  ])
+  if (parsed.success) return withBuiltinProfiles(availableProfiles(config, parsed.data))
+  return withBuiltinProfiles(
+    availableProfiles(config, [
+      ...demos,
+      ...loadModels().map((model) => profileFromScanner(model.scanner, model.id, model.name)),
+    ]),
+  )
 }
 // Zod returns a deep copy; retain references for values that validation did not change.
 function shareUnchanged(previous: unknown, next: unknown): unknown {
@@ -404,7 +407,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
   const workspace = loadInitialWorkspace()
   let initial = workspace.config
   const catalog = workspace.catalog
-    ? availableProfiles(initial, workspace.catalog)
+    ? withBuiltinProfiles(availableProfiles(initial, workspace.catalog))
     : initialCatalog(initial)
   const storedWorkspace = readStorage(WORKSPACE_STORAGE_KEY)
   const hasSavedStarters =
@@ -1408,7 +1411,7 @@ export const useSceneStore = create<SceneStore>((set, get) => {
         set({
           config: registerProfiles(workspace.config),
           catalog: workspace.catalog
-            ? availableProfiles(workspace.config, workspace.catalog)
+            ? withBuiltinProfiles(availableProfiles(workspace.config, workspace.catalog))
             : get().catalog,
           variants: workspace.variants,
           starterConfigurations: workspace.starterConfigurations ?? get().starterConfigurations,

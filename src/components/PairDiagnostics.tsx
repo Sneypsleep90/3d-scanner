@@ -1,39 +1,78 @@
-import type { GeometryStatus, PairResult } from '../engine/visibility'
+import { pairOutcomeLabel, type GeometryStatus, type PairResult } from '../engine/visibility'
+import { SOURCE_NAMES, specificationInfo } from '../engine/specifications'
 
 const geometryNames: Record<GeometryStatus, string> = {
-  VISIBLE: 'подтверждена',
+  VISIBLE: 'подтверждена геометрическим расчётом',
   PARTIALLY_VISIBLE: 'частичная',
   OUT_OF_FOV: 'вне поля зрения',
   OCCLUDED: 'перекрыт',
   BACK_FACING: 'поверхность отвернута',
   UNKNOWN: 'неизвестна',
 }
-
+const statusNames = {
+  PASS: 'Выполнено',
+  FAIL: 'Нарушено',
+  UNKNOWN: 'Недостаточно данных',
+  NOT_APPLICABLE: 'Неприменимо',
+}
 export function PairDiagnostics({ pair }: { pair: PairResult }) {
   return (
     <div className="pair-diagnostics">
-      <p>Геометрическая видимость: {geometryNames[pair.geometry.status]}</p>
-      <p>Оптическая пригодность: {pair.optical.status}</p>
-      <p>Совместимость: {pair.compatibility.status}</p>
       <p>
-        Перекрытия:{' '}
-        {pair.visibleSamples === 9 ? 'отсутствуют' : `${9 - pair.visibleSamples} из 9 лучей`}
+        <strong>{pairOutcomeLabel(pair)}</strong>
       </p>
+      <p>Геометрическая видимость: {geometryNames[pair.geometry.status]}</p>
+      <p>Предварительная оптическая пригодность: {pair.optical.status}</p>
+      <p>
+        Паспортная пригодность:{' '}
+        {pair.eligible
+          ? 'PASS'
+          : pair.verdict === 'FAIL' && !pair.assumptionBased
+            ? 'FAIL'
+            : 'не подтверждена'}
+      </p>
+      {pair.assumptionBased ? (
+        <p>
+          Используются предварительные инженерные допущения. Поддержка оборудования ими не
+          подтверждается.
+        </p>
+      ) : null}
       {pair.checks && (
         <ul className="criterion-list" aria-label="Независимые критерии">
           {pair.checks.map((item) => (
-            <li key={item.label} data-status={item.status}>
-              <b
-                aria-label={
-                  { PASS: 'Выполнено', FAIL: 'Нарушено', UNKNOWN: 'Неизвестно' }[item.status]
-                }
-              >
-                {{ PASS: '✓', FAIL: '×', UNKNOWN: '?' }[item.status]}
+            <li key={item.id} data-status={item.status}>
+              <b aria-label={statusNames[item.status]}>
+                {{ PASS: '✓', FAIL: '×', UNKNOWN: '?', NOT_APPLICABLE: '—' }[item.status]}
               </b>
-              <span>
-                {item.label}
-                {item.detail && <small>{item.detail}</small>}
-              </span>
+              <div>
+                <strong>{item.label}</strong> · {item.status}
+                {item.actual ? <small>Получено: {item.actual}</small> : null}
+                {item.required ? <small>Требуется: {item.required}</small> : null}
+                {item.detail ? <small>{item.detail}</small> : null}
+                {item.source && item.status !== 'NOT_APPLICABLE' ? (
+                  <small>Источник: {SOURCE_NAMES[item.source]}</small>
+                ) : null}
+                {item.missing.length ? (
+                  <details className="criterion-help">
+                    <summary>
+                      Не хватает:{' '}
+                      {item.missing.map((key) => specificationInfo(key).label).join(', ')}
+                    </summary>
+                    {item.missing.map((key) => {
+                      const info = specificationInfo(key)
+                      return (
+                        <p key={key}>
+                          <b>{info.label}</b> · {info.term} · {info.unit}
+                          <br />
+                          {info.explanation}
+                          <br />
+                          Где искать: {info.location}.
+                        </p>
+                      )
+                    })}
+                  </details>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
@@ -53,6 +92,22 @@ export function PairDiagnostics({ pair }: { pair: PairResult }) {
           ))}
         </ul>
       ) : null}
+      {pair.unverifiedSpecifications.length ? (
+        <details>
+          <summary>
+            Неподтверждённые источники характеристик ({pair.unverifiedSpecifications.length})
+          </summary>
+          <ul>
+            {pair.unverifiedSpecifications.map((key) => (
+              <li key={key}>{specificationInfo(key).label}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      <p className="helper-text">
+        Виртуальное декодирование выполняется отдельно в окне сканера; расчёт не подтверждает чтение
+        промышленным оборудованием.
+      </p>
     </div>
   )
 }

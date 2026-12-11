@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { create } from 'zustand'
-import type { SceneConfig } from '../types/config'
+import type { SceneConfig, Scanner, ScannerProfile } from '../types/config'
 import type { RasterDecode } from './VirtualBarcodeDecoder'
 
 const identity = z.string().min(1).max(120)
@@ -48,6 +48,15 @@ function canonical(value: unknown): string {
   return JSON.stringify(value) ?? 'null'
 }
 
+function profileProvenance(profile: Scanner | ScannerProfile) {
+  const { specificationSources, readingMapSymbologies, ...existing } = profile
+  // Empty schema defaults do not change a historical image or invalidate its report.
+  return {
+    ...existing,
+    ...(Object.keys(specificationSources ?? {}).length ? { specificationSources } : {}),
+    ...(readingMapSymbologies?.length ? { readingMapSymbologies } : {}),
+  }
+}
 /** Exact canonical provenance avoids hash collisions and includes profile specifications. */
 export function decoderSourceKey(config: SceneConfig, scannerId: string): string {
   return canonical({
@@ -55,8 +64,8 @@ export function decoderSourceKey(config: SceneConfig, scannerId: string): string
     forklift: config.forklift,
     containers: config.containers,
     barcodes: config.barcodes,
-    scanners: config.scanners,
-    scannerProfiles: config.scannerProfiles,
+    scanners: config.scanners.map(profileProvenance),
+    scannerProfiles: config.scannerProfiles.map(profileProvenance),
     stands: config.stands,
     scene: config.scene,
   })

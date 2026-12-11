@@ -9,6 +9,7 @@ import {
   type Scanner,
 } from '../types/config'
 import { compareConfigurations, equipmentCost, formatCost } from '../engine/comparison'
+import { SOURCE_NAMES, specificationInfo } from '../engine/specifications'
 import { calibrateScanner, specificationGaps } from '../engine/calibration'
 import { resolveScanner } from '../engine/mounts'
 import {
@@ -97,13 +98,16 @@ export function createCsv(config: SceneConfig, results: PairResult[]) {
       'Причины оптики',
       'Совместимость',
       'Причины совместимости',
+      'Предварительный итог',
+      'Результат основан на допущениях',
+      'Независимые критерии',
     ],
   ]
   for (const result of results) {
     const scanner = scanners.get(result.scannerId)
     const label = labels.get(result.barcodeId)
     const metric = (value: number, digits = 0) =>
-      result.status === 'unknown_optics' ? 'Неизвестно' : value.toFixed(digits)
+      result.projectedCorners.length !== 4 ? 'Неизвестно' : value.toFixed(digits)
     rows.push([
       result.scannerId,
       scanner?.name ?? result.scannerId,
@@ -127,11 +131,15 @@ export function createCsv(config: SceneConfig, results: PairResult[]) {
       dataStatusName(result.dataStatus),
       scanner ? scannerDataSource(scanner) : 'Не заданы',
       scanner?.datasheetReference ?? '',
-      scanner ? scannerMissingData(scanner).join(', ') : 'Нет модели',
+      [...new Set((result.checks ?? []).flatMap((check) => check.missing))]
+        .map((key) => specificationInfo(key).label)
+        .join(', '),
       result.reason,
       BARCODE_SIDE_NAMES[result.side],
       result.verdict,
-      result.ppmThreshold,
+      result.checks?.find((check) => check.id === 'ppm')?.status === 'NOT_APPLICABLE'
+        ? 'NOT_APPLICABLE: карта чтения'
+        : result.ppmThreshold,
       result.ppmThresholdAssumed ? 'Да' : 'Нет',
       result.inFrame ? 'Да' : 'Нет',
       result.visibleSamples,
@@ -141,6 +149,14 @@ export function createCsv(config: SceneConfig, results: PairResult[]) {
       result.optical.reasons.join('; '),
       result.compatibility.status,
       result.compatibility.reasons.join('; '),
+      result.preliminaryVerdict,
+      result.assumptionBased ? 'Да' : 'Нет',
+      (result.checks ?? [])
+        .map(
+          (check) =>
+            `${check.label}: ${check.status}; получено ${check.actual ?? '—'}; требуется ${check.required ?? '—'}${check.source ? `; источник ${SOURCE_NAMES[check.source]}` : ''}`,
+        )
+        .join(' | '),
     ])
   }
   return rows.map((row) => row.map(csvCell).join(';')).join('\r\n')
@@ -399,6 +415,7 @@ export function createHtmlReport(
       'Итог PASS/FAIL/UNKNOWN',
       'Порог PPM / допущение',
       'Геометрия / оптика / совместимость',
+      'Предварительный итог',
     ],
     pairs.map((result) => {
       const label = labels.get(result.barcodeId)
@@ -410,10 +427,10 @@ export function createHtmlReport(
         label ? CODE_NAMES[label.symbology] : result.symbology,
         `${(result.distance * 1000).toFixed(0)} мм`,
         `${result.angle.toFixed(1)}°`,
-        result.status === 'unknown_optics'
+        result.projectedCorners.length !== 4
           ? 'Неизвестно'
           : `${result.pixelWidth.toFixed(0)} × ${result.pixelHeight.toFixed(0)}`,
-        result.status === 'unknown_optics'
+        result.projectedCorners.length !== 4
           ? 'Неизвестно'
           : `${result.pixelsPerModuleX.toFixed(2)} / ${result.pixelsPerModuleY.toFixed(2)}`,
         result.frameCount,
@@ -423,11 +440,40 @@ export function createHtmlReport(
         dataStatusName(result.dataStatus),
         result.reason,
         result.verdict,
-        `${result.ppmThreshold} / ${result.ppmThresholdAssumed ? 'Да' : 'Нет'}`,
+        result.checks?.find((check) => check.id === 'ppm')?.status === 'NOT_APPLICABLE'
+          ? 'NOT_APPLICABLE: карта чтения'
+          : `${result.ppmThreshold} / ${result.ppmThresholdAssumed ? 'Да' : 'Нет'}`,
         `${result.geometry.status} / ${result.optical.status} / ${result.compatibility.status}; ${[result.geometry.reason, ...result.optical.reasons, ...result.compatibility.reasons].join('; ')}`,
+        result.preliminaryVerdict,
       ]
     }),
     'Нет пар: добавьте сканеры и этикетки',
+  )
+  const criteriaTable = table(
+    'report-criteria',
+    [
+      'Сканер ID',
+      'Этикетка ID',
+      'Критерий',
+      'Статус',
+      'Фактическое значение',
+      'Требование',
+      'Источник',
+      'Недостающие характеристики',
+    ],
+    pairs.flatMap((pair) =>
+      (pair.checks ?? []).map((check) => [
+        pair.scannerId,
+        pair.barcodeId,
+        check.label,
+        check.status,
+        check.actual ?? '—',
+        check.required ?? '—',
+        check.source ? SOURCE_NAMES[check.source] : 'Геометрия / критерий сцены',
+        check.missing.map((key) => specificationInfo(key).label).join(', '),
+      ]),
+    ),
+    'Нет критериев',
   )
   const standTable = table(
     'report-stands',
@@ -447,6 +493,7 @@ body{font:14px/1.6 system-ui,sans-serif;color:#26324a;max-width:1500px;margin:40
 </style></head><body><small>SCANLAB / ИНЖЕНЕРНЫЙ ОТЧЁТ · ${escapeHtml(new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' }))} МСК</small><h1>${escapeHtml(config.name)}</h1>
 <p class="summary${summary.passed ? ' summary-pass' : ''}"><strong>${summary.covered} из ${summary.total} контейнеров имеют расчётный допуск.</strong> ${summary.redundant} из ${summary.total} контейнеров имеют резервирование минимум ${config.criteria.redundancyTarget} уникальными сканерами.${summary.marginal ? ' Есть чтение с малым запасом.' : ''}</p>
 <p class="geometry"><strong>Геометрическая оценка: ${summary.geometricCovered} / ${summary.total} контейнеров.</strong> Учебные и неполные данные дают только предварительную оценку. Расчётный допуск требует паспортных параметров, совместимого декодера и выполнения всех критериев. На контейнере достаточно одной подходящей этикетки; повторяющиеся значения не объединяют контейнеры или экземпляры этикеток.</p>
+<p><strong>Предварительно покрытые контейнеры: ${summary.preliminaryCovered} / ${summary.total}.</strong> Прошли доступные оптические проверки: ${summary.availableOpticsCovered} / ${summary.total}; неподтверждённая пригодность: ${summary.unconfirmed} / ${summary.total}; не прошли проверку: ${summary.failed} / ${summary.total}.</p>
 <p>Режим оценки: ${config.criteria.coverageMode === 'two_sides' ? 'Слева и справа разными сканерами' : 'хотя бы одна пригодная сторона'}. Две этикетки у одного сканера не создают резерв. PASS — расчётный допуск, FAIL — известный отказ, UNKNOWN — недостаточно данных.</p><h2>Сцена</h2>${image}
 <h2>Стоимость оборудования</h2><p><strong>${escapeHtml(formatCost(cost))}</strong>. Учтены включённые сканеры (${cost.scannerCount}) и все стойки (${cost.standCount}). ${cost.total === null ? 'Полная стоимость неизвестна: заполните отсутствующие цены.' : 'Все цены заполнены.'}</p>
 <h2>Сравнение конфигураций</h2><p>Текущая сцена${options.variants?.length ? ' и сохранённые варианты' : ''}${requested.length ? `; выбранная раскладка на расстоянии ${escapeHtml(distance)} м, шаблон ${escapeHtml((template ?? config.scanners[0])?.model ?? 'учебный Area 5 MP')}` : ''}. Числители покрытия и резервирования считаются по контейнерам каждого варианта.</p>${currenciesDiffer ? '<p>Валюты различаются: суммы показаны в исходных валютах без пересчёта и ранжирования по стоимости.</p>' : ''}${comparisonTable}
@@ -455,7 +502,7 @@ body{font:14px/1.6 system-ui,sans-serif;color:#26324a;max-width:1500px;margin:40
 <h2>Программное декодирование кадра</h2><p>ZXing обрабатывает растровое изображение идеализированной камеры. Результат промышленного сканера проверяется на оборудовании.</p>${decoderTable}
 <h2>Размещение этикеток</h2>${labelTable}
 <h2>Стойки</h2>${standTable}
-<h2>Результаты всех пар сканер × этикетка</h2>${pairTable}
+<h2>Результаты всех пар сканер × этикетка</h2>${pairTable}<h2>Независимые критерии считываемости</h2>${criteriaTable}
 <h2>Ограничения модели</h2><p>Перспективная модель без освещения, оптического размытия, MTF, размытия, натурного считывания и деформации этикетки. Символы EAN-13, Code 128, QR и Data Matrix кодируются из значения этикетки; проверяются физический размер модулей и свободные зоны. Перекрытия оцениваются 9 лучами по боксам; малые препятствия между лучами могут быть пропущены. Учебные профили не являются паспортными характеристиками производителя. Итог требует проверки на реальных этикетках и оборудовании.</p>
 <h2>Полные параметры сцены</h2><p>Единицы JSON: метры; сенсор и фокус — мм; углы — градусы. Y вверх, погрузчик вдоль +Z; оптическая ось сканера — локальная −Z, Euler YXZ.</p><pre>${escapeHtml(JSON.stringify(serializeConfig(config), null, 2))}</pre></body></html>`
 }

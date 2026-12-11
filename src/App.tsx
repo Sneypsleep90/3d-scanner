@@ -16,6 +16,9 @@ import { ConfigurationSummary } from './components/ConfigurationSummary'
 import { BarcodeWorkbenchDialog } from './components/BarcodeWorkbench'
 import { ScannerPicker } from './components/ScannerPicker'
 import { CompactSummary } from './components/CompactSummary'
+import { SpecificationDialog } from './components/SpecificationDialog'
+import { ConfigurationDiagnostics } from './components/ConfigurationDiagnostics'
+import { configurationDiagnostics } from './engine/diagnostics'
 import { parseDecoderReports, reportsForScene, useDecoderReports } from './decoder/reports'
 import { EquipmentPanel } from './components/EquipmentPanel'
 import {
@@ -81,6 +84,11 @@ function App() {
   const cost = useMemo(() => equipmentCost(config), [config])
   const [dialog, setDialog] = useState<'compare' | 'help' | 'catalog' | null>(null)
   const [catalogProfileId, setCatalogProfileId] = useState<string>()
+  const [specificationProfileId, setSpecificationProfileId] = useState<string>()
+  const diagnostics = useMemo(() => configurationDiagnostics(config, results), [config, results])
+  const specificationProfile = config.scannerProfiles.find(
+    (profile) => profile.id === specificationProfileId,
+  )
   const closeDialog = useCallback(() => {
     setDialog(null)
     setCatalogProfileId(undefined)
@@ -237,7 +245,7 @@ function App() {
             <Inspector
               results={results}
               analysis={analysis}
-              onEditProfile={editProfile}
+              onEditProfile={setSpecificationProfileId}
               onReplaceModel={() => setReplacingModel(true)}
             />
           ) : null}
@@ -247,6 +255,7 @@ function App() {
           analysis={analysis}
           inspect={() => setPanels(true)}
           details={() => setDetails(true)}
+          edit={setSpecificationProfileId}
         />
         <footer className="app-footer">
           <span>
@@ -276,8 +285,49 @@ function App() {
             mode={analysisMode}
             scannerId={analysisScannerId}
           />
-          <ResultsTable config={analysisConfig} results={results} />
+          <ConfigurationDiagnostics
+            config={analysisConfig}
+            results={analysis.results}
+            edit={setSpecificationProfileId}
+          />
+          <ResultsTable
+            config={analysisConfig}
+            results={results}
+            edit={setSpecificationProfileId}
+          />
         </WorkspaceModal>
+      ) : null}
+      {specificationProfile ? (
+        <SpecificationDialog
+          key={specificationProfile.id}
+          profile={specificationProfile}
+          diagnostics={diagnostics.find((group) => group.profileId === specificationProfile.id)}
+          usage={[
+            config,
+            ...useSceneStore
+              .getState()
+              .starterConfigurations.filter(
+                (item) => item.id !== useSceneStore.getState().activeConfigurationId,
+              )
+              .map((item) => item.config),
+            ...useSceneStore
+              .getState()
+              .variants.filter((item) => item.id !== useSceneStore.getState().activeConfigurationId)
+              .map((item) => item.config),
+          ].reduce(
+            (count, scene) =>
+              count +
+              scene.scanners.filter((scanner) => scanner.profileId === specificationProfile.id)
+                .length,
+            0,
+          )}
+          close={() => setSpecificationProfileId(undefined)}
+          editFull={() => {
+            setSpecificationProfileId(undefined)
+            setDetails(false)
+            editProfile(specificationProfile.id)
+          }}
+        />
       ) : null}
       {layout ? (
         <GroupPlacementDialog

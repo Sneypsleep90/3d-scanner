@@ -314,7 +314,8 @@
 .coverage-verdict > .fail {
   color: #bc524e;
 }
-.equipment-row.disabled {
+/* Приглушаем сведения об устройстве, сохраняя непрозрачность меню действий. */
+.equipment-row.disabled > .equipment-select {
   opacity: 0.6;
 }
 .equipment-empty {
@@ -1329,4 +1330,109 @@
   .configuration-switcher .my-configurations > span {
     font-size: 10px;
   }
+}
+
+.specification-dialog {
+  display: grid;
+  gap: 14px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.specification-field {
+  display: grid;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  min-width: 0;
+}
+.specification-field p,
+.specification-dialog p,
+.configuration-diagnostics p {
+  margin: 3px 0;
+  line-height: 1.5;
+}
+.specification-field > small {
+  display: block;
+  color: #64748b;
+}
+.specification-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.specification-provenance > summary,
+.configuration-diagnostics summary,
+.criterion-help summary {
+  cursor: pointer;
+  line-height: 1.5;
+}
+.specification-provenance .specification-field {
+  margin-top: 8px;
+}
+.configuration-diagnostics {
+  margin: 14px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.configuration-diagnostics > details {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.coverage-dock {
+  max-height: 300px;
+  overflow-y: auto;
+}
+.coverage-levels,
+.coverage-gaps {
+  font-size: 11px;
+}
+.coverage-levels summary,
+.coverage-gaps summary {
+  cursor: pointer;
+}
+.coverage-levels dl {
+  margin: 8px 0;
+  display: grid;
+  gap: 6px;
+}
+.coverage-levels dl > div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+.coverage-levels dt {
+  flex: 1;
+}
+.coverage-levels dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.coverage-gaps p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.side-status > span {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.result-selected-diagnostics {
+  margin: 12px 0;
+  padding: 12px;
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+}
+.result-selected-diagnostics .criterion-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.criterion-list li > div {
+  min-width: 0;
+}
+.criterion-list [data-status='NOT_APPLICABLE'] > b {
+  color: #64748b;
 }

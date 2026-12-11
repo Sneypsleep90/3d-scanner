@@ -179,4 +179,40 @@ describe('decoder provenance and persistence', () => {
       }),
     ).toBe(false)
   })
+
+  it('keeps saved decoder reports current when old profiles gain only empty diagnostic defaults', () => {
+    const config = registerProfiles(createDefaultConfig())
+    const scanner = config.scanners[0]!
+    const report = createDecoderReport(config, scanner.id, {
+      width: 5120,
+      height: 5120,
+      durationMs: 1,
+      inversionAttempted: false,
+      detections: [
+        { value: config.barcodes[0]!.value, format: 'EAN-13', corners: [], inverted: false },
+      ],
+    })
+    const oldInput: unknown = JSON.parse(report.sourceKey)
+    if (typeof oldInput !== 'object' || oldInput === null) throw new Error('Invalid source key')
+    for (const list of Object.values(oldInput)) {
+      if (!Array.isArray(list)) continue
+      const profiles: unknown[] = list
+      for (const profile of profiles) {
+        if (typeof profile !== 'object' || profile === null) continue
+        Reflect.deleteProperty(profile, 'specificationSources')
+        Reflect.deleteProperty(profile, 'readingMapSymbologies')
+      }
+    }
+    report.sourceKey = JSON.stringify(oldInput)
+    expect(decodeSummary(config, [report])).toMatchObject({ performed: 1, matched: 1, stale: 0 })
+    const changed = structuredClone(config)
+    changed.scanners[0]!.specificationSources.minDistance = {
+      kind: 'measured',
+      reference: 'New measurement',
+    }
+    expect(decodeSummary(changed, [report])).toMatchObject({ performed: 0, stale: 1 })
+    const newMap = structuredClone(config)
+    newMap.scanners[0]!.readingMapSymbologies = ['ean13']
+    expect(decoderSourceKey(newMap, scanner.id)).not.toBe(report.sourceKey)
+  })
 })

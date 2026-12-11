@@ -1425,7 +1425,7 @@ export function SceneViewport({
             <span>
               Дистанция {(hoveredPair.distance * 1000).toFixed(0)} мм
               {hoveredPair.projectedCorners.length === 4
-                ? ` · ${hoveredPair.pixelsPerModule.toFixed(2)} PPM (порог ${hoveredPair.ppmThreshold})`
+                ? ` · ${hoveredPair.pixelsPerModule.toFixed(2)} PPM (${hoveredPair.checks?.find((check) => check.id === 'ppm')?.status === 'NOT_APPLICABLE' ? 'оценка по карте чтения' : `порог ${hoveredPair.ppmThreshold}`})`
                 : ''}
             </span>
           ) : null}

@@ -8,7 +8,7 @@ import {
   type CoverageAnalysisMode,
 } from '../engine/coverageAnalysis'
 import { equipmentCost, formatCost } from '../engine/comparison'
-import { specificationGaps } from '../engine/calibration'
+import { configurationDiagnostics } from '../engine/diagnostics'
 import { useSceneStore } from '../store/sceneStore'
 import type { Barcode, BarcodeSide, SceneConfig } from '../types/config'
 
@@ -72,7 +72,14 @@ export const ConfigurationSummary = memo(function ConfigurationSummary({
       (scanner) => scanner.enabled && (mode === 'all' || scanner.id === scannerId),
     )
     const profiles = [...new Map(scanners.map((scanner) => [scanner.profileId, scanner])).values()]
-    const gaps = profiles.reduce((sum, scanner) => sum + specificationGaps(scanner).length, 0)
+    const gaps = configurationDiagnostics(config, results).reduce(
+      (sum, group) =>
+        sum +
+        group.missing.length +
+        group.unverified.length +
+        Number(group.needsProfileConfirmation),
+      0,
+    )
     return {
       scanners,
       profiles,

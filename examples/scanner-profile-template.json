@@ -38,6 +38,8 @@
     "price": null,
     "priceCurrency": null,
     "id": "user-scanner-template",
-    "name": "Шаблон паспортного профиля"
+    "name": "Шаблон паспортного профиля",
+    "specificationSources": {},
+    "readingMapSymbologies": []
   }
 }

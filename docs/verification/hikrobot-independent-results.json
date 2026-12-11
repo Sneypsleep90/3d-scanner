@@ -1,0 +1,83 @@
+{
+  "units": "mm; pixel size converted from micrometers",
+  "method": "Независимая фронтальная pinhole-оценка и линейная интерполяция паспортной таблицы; без Scanlab",
+  "module_mm": 0.8421052631578947,
+  "label_width_with_quiet_zones_mm": 95.1578947368421,
+  "three_label_span_mm": 1475.0,
+  "engineering_ppm_reference": 2.0,
+  "limits": {
+    "5200_portrait_distance_min_for_3_levels_mm": 1355.6985294117649,
+    "5200_portrait_distance_min_for_3_levels_plus_100mm_each_end_mm": 1539.5220588235295,
+    "5200_distance_max_for_ppm2_mm": 2105.263157894737,
+    "3016_portrait_distance_min_for_2_levels_mm": 1855.4927500614401,
+    "3016_portrait_distance_max_for_ppm2_mm": 1442.4820834287123,
+    "3016_landscape_distance_max_for_ppm2_mm": 1456.9724877443057
+  },
+  "results": [
+    {
+      "model": "ID5200M + кандидат 12 мм",
+      "distance_mm": 1750,
+      "roll_degrees": 0,
+      "field_horizontal_mm": 1904.0,
+      "field_vertical_mm": 1276.7999999999997,
+      "ppm_frontal": 2.406015037593985,
+      "code_height_px": 100.00000000000003,
+      "max_levels_in_one_frame": 2,
+      "cameras_two_sides_by_geometry": 4,
+      "ppm_at_least_2": true,
+      "eligible_hardware": null
+    },
+    {
+      "model": "ID5200M + кандидат 12 мм",
+      "distance_mm": 1750,
+      "roll_degrees": 90,
+      "field_horizontal_mm": 1276.7999999999997,
+      "field_vertical_mm": 1904.0,
+      "ppm_frontal": 2.4060150375939853,
+      "code_height_px": 100.0,
+      "max_levels_in_one_frame": 3,
+      "cameras_two_sides_by_geometry": 2,
+      "ppm_at_least_2": true,
+      "eligible_hardware": null
+    },
+    {
+      "model": "ID3016XM, 12 мм",
+      "distance_mm": 1750,
+      "roll_degrees": 0,
+      "field_horizontal_mm": 712.0749999999999,
+      "field_vertical_mm": 523.0749999999999,
+      "ppm_frontal": 1.6651114145649208,
+      "code_height_px": 68.51789896286384,
+      "max_levels_in_one_frame": 1,
+      "cameras_two_sides_by_geometry": 6,
+      "ppm_at_least_2": false,
+      "eligible_hardware": null
+    },
+    {
+      "model": "ID3016XM, 12 мм",
+      "distance_mm": 1950,
+      "roll_degrees": 90,
+      "field_horizontal_mm": 582.855,
+      "field_vertical_mm": 793.4549999999999,
+      "ppm_frontal": 1.479468803516628,
+      "code_height_px": 62.10812207371559,
+      "max_levels_in_one_frame": 2,
+      "cameras_two_sides_by_geometry": 4,
+      "ppm_at_least_2": false,
+      "eligible_hardware": null
+    },
+    {
+      "model": "ID3016XM, 12 мм",
+      "distance_mm": 1200,
+      "roll_degrees": 0,
+      "field_horizontal_mm": 488.28,
+      "field_vertical_mm": 358.67999999999995,
+      "ppm_frontal": 2.4282874795738425,
+      "code_height_px": 99.92193598750977,
+      "max_levels_in_one_frame": 1,
+      "cameras_two_sides_by_geometry": 6,
+      "ppm_at_least_2": true,
+      "eligible_hardware": null
+    }
+  ]
+}

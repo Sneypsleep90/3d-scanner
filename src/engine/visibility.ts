@@ -10,7 +10,15 @@ import type {
   CameraIntrinsics,
 } from '../types/config'
 import { createLayout } from '../store/defaults'
-import { calibrateScanner, missingSpecifications, scannerFov } from './calibration'
+import {
+  calibrateScanner,
+  missingSpecifications,
+  scannerFov,
+  hasReadingMap,
+  fovSpecificationKeys,
+} from './calibration'
+import { specificationInfo, specificationSource, type SpecificationKey } from './specifications'
+import { CODE_NAMES, type SpecificationSource } from '../types/config'
 import { tableOptics } from './tableOptics'
 import { resolveScanner, resolveScanners } from './mounts'
 import {
@@ -38,11 +46,22 @@ import {
 export type GeometryStatus =
   'VISIBLE' | 'PARTIALLY_VISIBLE' | 'OUT_OF_FOV' | 'OCCLUDED' | 'BACK_FACING' | 'UNKNOWN'
 export type GeometryResult = { status: GeometryStatus; reason: string }
-export type CriterionStatus = 'PASS' | 'FAIL' | 'UNKNOWN'
-export type OpticalResult = { status: CriterionStatus; reasons: string[] }
-export type CompatibilityResult = { status: CriterionStatus; reasons: string[] }
+export type Verdict = 'PASS' | 'FAIL' | 'UNKNOWN'
+export type CriterionStatus = Verdict | 'NOT_APPLICABLE'
+export type OpticalResult = { status: Verdict; reasons: string[] }
+export type CompatibilityResult = { status: Verdict; reasons: string[] }
 
-export type PairCheck = { label: string; status: CriterionStatus; detail?: string }
+export type PairCheck = {
+  id: string
+  label: string
+  status: CriterionStatus
+  actual?: string
+  required?: string
+  detail?: string
+  fields: SpecificationKey[]
+  missing: SpecificationKey[]
+  source?: SpecificationSource['kind']
+}
 export type PairResult = {
   checks?: PairCheck[]
   geometry: GeometryResult
@@ -58,6 +77,10 @@ export type PairResult = {
   pixelsPerModule: number
   status: VisibilityStatus
   eligible: boolean
+  preliminaryEligible: boolean
+  preliminaryVerdict: Verdict
+  assumptionBased: boolean
+  unverifiedSpecifications: SpecificationKey[]
   marginal: boolean
   reason: string
   inFrame: boolean
@@ -76,6 +99,14 @@ export type PairResult = {
   ppmThreshold: number
   ppmThresholdAssumed: boolean
   side: BarcodeSide
+}
+
+export function pairOutcomeLabel(pair: PairResult): string {
+  if (pair.eligible) return 'Расчётно подходит'
+  if (pair.preliminaryVerdict === 'PASS') return 'Предварительно подходит'
+  if (pair.verdict === 'FAIL')
+    return pair.dataStatus === 'confirmed' ? 'Не подходит' : 'Предварительно не подходит'
+  return 'Пригодность не подтверждена'
 }
 
 export const STATUS_LABELS: Record<VisibilityStatus, string> = {
@@ -170,29 +201,62 @@ function category(failures: string[], unknowns: string[]): OpticalResult {
   }
 }
 
-function updateOutcome(result: PairResult, sourceConfirmed: boolean) {
+function updateOutcome(result: PairResult, source: Scanner) {
+  const used = [
+    ...new Set(
+      (result.checks ?? [])
+        .filter((item) => item.status !== 'NOT_APPLICABLE')
+        .flatMap((item) => item.fields),
+    ),
+  ]
+  result.unverifiedSpecifications = used.filter(
+    (key) => specificationSource(source, key).kind !== 'datasheet',
+  )
+  const sourceConfirmed =
+    source.dataSource === 'datasheet' && result.unverifiedSpecifications.length === 0
+  result.assumptionBased =
+    source.dataSource === 'demo' ||
+    result.ppmThresholdAssumed ||
+    used.some((key) => specificationSource(source, key).kind === 'assumption')
   const disabled = result.status === 'disabled'
   const geometryFailure =
     result.geometry.status !== 'VISIBLE' && result.geometry.status !== 'UNKNOWN'
   const failed =
     disabled ||
+    result.checks?.some((check) => check.status === 'FAIL') ||
     geometryFailure ||
     result.optical.status === 'FAIL' ||
     result.compatibility.status === 'FAIL'
-  const unknown =
+  result.geometricPass = result.geometry.status === 'VISIBLE'
+  const unresolved =
+    result.checks?.some((check) => check.status === 'UNKNOWN') ||
     result.geometry.status === 'UNKNOWN' ||
     result.optical.status === 'UNKNOWN' ||
-    result.compatibility.status === 'UNKNOWN' ||
-    !sourceConfirmed
-  result.geometricPass = result.geometry.status === 'VISIBLE'
-  result.verdict = failed ? 'FAIL' : unknown ? 'UNKNOWN' : 'PASS'
+    result.compatibility.status === 'UNKNOWN'
+  result.preliminaryVerdict = failed ? 'FAIL' : unresolved ? 'UNKNOWN' : 'PASS'
+  result.preliminaryEligible = result.preliminaryVerdict === 'PASS'
+  result.verdict = failed ? 'FAIL' : unresolved || !sourceConfirmed ? 'UNKNOWN' : 'PASS'
   result.eligible = result.verdict === 'PASS'
+  result.dataStatus =
+    result.checks?.some((check) => check.missing.length > 0) ||
+    result.optical.status === 'UNKNOWN' ||
+    result.compatibility.status === 'UNKNOWN' ||
+    result.geometry.status === 'UNKNOWN'
+      ? 'incomplete'
+      : sourceConfirmed
+        ? 'confirmed'
+        : 'unverified'
   const reasons = [
+    ...(result.checks ?? [])
+      .filter((check) => check.id === 'surface' && check.status === 'FAIL')
+      .map((check) => `${check.label}: ${check.actual ?? check.detail ?? 'критерий нарушен'}`),
     ...(result.geometry.status !== 'VISIBLE' ? [result.geometry.reason] : []),
     ...result.optical.reasons,
     ...result.compatibility.reasons,
     ...(!sourceConfirmed
-      ? ['Паспортные данные не подтверждены: доступна только расчётная оценка']
+      ? [
+          `Паспортный допуск не подтверждён${source.dataSource === 'demo' ? ': учебный профиль' : ''}. ${result.unverifiedSpecifications.length ? `Уточните источники: ${result.unverifiedSpecifications.map((key) => specificationInfo(key).label).join(', ')}` : 'Укажите паспортный источник профиля'}`,
+        ]
       : []),
   ]
   result.reason = disabled
@@ -341,6 +405,12 @@ function evaluatePairCalibrated(
       status: 'OCCLUDED',
       reason: `Все 9 контрольных лучей перекрыты: ${obstacleDescription || 'геометрия сцены'}`,
     }
+  else if (table?.missing && !table.full)
+    geometry = {
+      status: 'PARTIALLY_VISIBLE',
+      reason:
+        'Часть маркировки выходит за известное сечение поля зрения; на остальных глубинах данных карты недостаточно',
+    }
   else if (!fov || table?.missing)
     geometry = {
       status: 'UNKNOWN',
@@ -378,15 +448,25 @@ function evaluatePairCalibrated(
   const farthestDistance = Math.max(...distances)
   const nearDepth = Math.min(...cameraCorners.map((corner) => corner.z))
   const farDepth = Math.max(...cameraCorners.map((corner) => corner.z))
-  const opticalFailures: string[] = []
-  const opticalUnknowns = missingSpecifications(source, { near: nearDepth, far: farDepth }).map(
-    (field) => `Нет паспортных данных: ${field}`,
+  const readingMap = hasReadingMap(
+    source,
+    { near: nearDepth, far: farDepth },
+    barcode.symbology ?? 'code128',
   )
+  const useMap = readingMap && source.minPixelsPerModule === null
+  const opticalFailures: string[] = []
+  const opticalUnknowns = missingSpecifications(
+    source,
+    { near: nearDepth, far: farDepth },
+    barcode.symbology ?? 'code128',
+  ).map((field) => `Нет паспортных данных: ${field}`)
   let resolutionFailed = false
+  let heightFailed = false
+  let ppmKnownUpperBound = Infinity
+  let heightKnownUpperBound = Infinity
   let opticalFailureStatus: VisibilityStatus | undefined
   const failOptics = (status: VisibilityStatus, reason: string) => {
     opticalFailures.push(reason)
-    if (status === 'too_small') resolutionFailed = true
     opticalFailureStatus ??= status
   }
   if (barcode.marking && !barcode.marking.valid)
@@ -421,7 +501,12 @@ function evaluatePairCalibrated(
       'invalid_angle',
       `Угол ${angle.toFixed(1)}° превышает допустимые ${maxAngle.toFixed(1)}°`,
     )
-  const moduleMinimum = Math.max(source.minModuleWidth ?? 0, table?.minModule ?? 0)
+  const tableModule =
+    !source.readingMapSymbologies.length ||
+    source.readingMapSymbologies.includes(barcode.symbology ?? 'code128')
+      ? table?.minModule
+      : null
+  const moduleMinimum = Math.max(source.minModuleWidth ?? 0, tableModule ?? 0)
   if (barcode.moduleWidth + 1e-10 < moduleMinimum)
     failOptics(
       'module_too_small',
@@ -429,11 +514,18 @@ function evaluatePairCalibrated(
     )
   if (table?.missing)
     opticalUnknowns.push('Нет паспортных данных: таблица FOV на дистанции всей этикетки')
-  if (camera && (pixelsPerModule < ppmThreshold || pixelHeight < criteria.minPixelHeight))
+  if (
+    camera &&
+    ((!useMap && pixelsPerModule < ppmThreshold) ||
+      (!matrix && pixelHeight < criteria.minPixelHeight))
+  ) {
+    resolutionFailed = !useMap && pixelsPerModule < ppmThreshold
+    heightFailed = !matrix && pixelHeight < criteria.minPixelHeight
     failOptics(
       'too_small',
       `${pixelsPerModule.toFixed(2)} px/модуль при минимуме ${ppmThreshold.toFixed(2)}${ppmThresholdAssumed ? ' (инженерное допущение)' : ''}; высота ${pixelHeight.toFixed(0)} px при минимуме ${criteria.minPixelHeight.toFixed(0)} px`,
     )
+  }
   if (!camera && fov) {
     for (const axis of ['x', 'y'] as const) {
       const resolution = axis === 'x' ? source.resolutionWidth : source.resolutionHeight
@@ -460,18 +552,24 @@ function evaluatePairCalibrated(
             focalPixels,
           ),
         )
+      ppmKnownUpperBound = Math.min(ppmKnownUpperBound, ppmUpperBound)
       const dimension = axis === 'x' ? 'W' : 'H'
-      if (ppmUpperBound < ppmThreshold)
+      if (!useMap && ppmUpperBound < ppmThreshold) {
+        resolutionFailed = true
         failOptics(
           'too_small',
           `PPM не более ${ppmUpperBound.toFixed(2)} px/модуль по известному разрешению ${dimension} ${resolution} px; требуется ${ppmThreshold.toFixed(2)} px/модуль${ppmThresholdAssumed ? ' (инженерное допущение)' : ''}`,
         )
+      }
       const heightUpperBound = knownAxisHeightUpperBound(cameraCorners, axis, focalPixels)
-      if (heightUpperBound < criteria.minPixelHeight)
+      heightKnownUpperBound = Math.min(heightKnownUpperBound, heightUpperBound)
+      if (!matrix && heightUpperBound < criteria.minPixelHeight) {
+        heightFailed = true
         failOptics(
           'too_small',
           `Высота изображения не более ${heightUpperBound.toFixed(2)} px по известному разрешению ${dimension} ${resolution} px; требуется ${criteria.minPixelHeight.toFixed(0)} px`,
         )
+      }
     }
   }
   const optical = category(opticalFailures, opticalUnknowns)
@@ -479,9 +577,14 @@ function evaluatePairCalibrated(
   const compatibilityFailures: string[] = []
   const compatibilityUnknowns: string[] = []
   const capability = source.supportedCodes[barcode.symbology ?? 'code128']
-  if (capability === false) compatibilityFailures.push('Тип маркировки не поддерживается сканером')
+  if (capability === false)
+    compatibilityFailures.push(
+      `Тип маркировки ${CODE_NAMES[barcode.symbology ?? 'code128']} не поддерживается сканером`,
+    )
   else if (capability !== true)
-    compatibilityUnknowns.push('Поддержка используемого типа маркировки неизвестна')
+    compatibilityUnknowns.push(
+      `Не подтверждена поддержка ${CODE_NAMES[barcode.symbology ?? 'code128']}`,
+    )
   if (barcode.inverted) {
     if (source.supportsInverse === false)
       compatibilityFailures.push('Инверсная маркировка не поддерживается сканером')
@@ -513,49 +616,207 @@ function evaluatePairCalibrated(
     failed ? 'FAIL' : known ? 'PASS' : 'UNKNOWN'
   const capabilityCheck = (value: boolean | null): CriterionStatus =>
     check(value === false, value !== null)
+  const mm = (value: number) => (value * 1000).toFixed(1)
+  const limit = (value: number | null) => (value === null ? '?' : mm(value))
+  const fields = (keys: SpecificationKey[]) => ({
+    fields: keys,
+    missing: keys.filter((key) => {
+      if (key === 'fovTable') return !fov || !!table?.missing
+      if (key.startsWith('supportedCodes.')) return capability === null
+      return source[key as keyof Scanner] === null
+    }),
+  })
   const checks: PairCheck[] = [
     {
-      label: 'Вся маркировка в поле зрения',
-      status: check(!!fov && !table?.missing && !allInside, !!fov && !table?.missing),
+      id: 'projection',
+      label: 'Разрешение изображения',
+      status: check(false, camera !== null),
+      actual: `${source.resolutionWidth ?? '?'} × ${source.resolutionHeight ?? '?'} px`,
+      required: 'Известные размеры растра и FOV для формирования изображения',
+      ...fields(['resolutionWidth', 'resolutionHeight']),
     },
-    { label: 'Открыта лицевая сторона', status: check(angle >= 90, true) },
     {
-      label: 'Нет перекрытий',
+      id: 'fov',
+      label: 'Попадание штрихкода в поле зрения',
+      status: check(
+        !!fov && ((!table?.missing && !allInside) || (!!table?.missing && !table.full)),
+        !!fov && !table?.missing,
+      ),
+      actual: fov
+        ? `${allInside ? 'Весь полигон' : inFrame ? 'Часть полигона' : 'Вне кадра'}; FOV ${fov.horizontalFov.toFixed(2)}° × ${fov.verticalFov.toFixed(2)}°`
+        : 'FOV неизвестен',
+      required: 'Вся маркировка и свободные зоны внутри поля зрения',
+      ...fields(fovSpecificationKeys(source)),
+    },
+    {
+      id: 'facing',
+      label: 'Физическая видимость',
+      status: check(angle >= 90, true),
+      actual: `${angle.toFixed(1)}° к нормали`,
+      required: 'Лицевая сторона; угол < 90°',
+      fields: [],
+      missing: [],
+    },
+    {
+      id: 'occlusion',
+      label: 'Отсутствие перекрытий',
       status: check(visibleSamples < samples.length, true),
-      detail: `${visibleSamples} / ${samples.length} лучей свободны`,
+      actual: `${visibleSamples} / ${samples.length} лучей свободны`,
+      required: '9 / 9 контрольных лучей',
+      detail: obstacleDescription || 'Приближение девятью лучами по OBB',
+      fields: [],
+      missing: [],
     },
     {
+      id: 'distance',
       label: 'Рабочая дистанция',
       status: check(
         (source.minDistance !== null && nearestDistance < source.minDistance) ||
           (source.maxDistance !== null && farthestDistance > source.maxDistance),
         source.minDistance !== null && source.maxDistance !== null,
       ),
+      actual: `${mm(nearestDistance)}–${mm(farthestDistance)} мм до площади кода`,
+      required: `${limit(source.minDistance)}–${limit(source.maxDistance)} мм`,
+      ...fields(['minDistance', 'maxDistance']),
     },
     {
+      id: 'focus',
       label: 'Глубина резкости',
       status: check(
         (source.depthOfFieldNear !== null && nearDepth < source.depthOfFieldNear) ||
           (source.depthOfFieldFar !== null && farDepth > source.depthOfFieldFar),
         source.depthOfFieldNear !== null && source.depthOfFieldFar !== null,
       ),
+      actual: `${mm(nearDepth)}–${mm(farDepth)} мм вдоль оптической оси`,
+      required: `${limit(source.depthOfFieldNear)}–${limit(source.depthOfFieldFar)} мм`,
+      ...fields(['depthOfFieldNear', 'depthOfFieldFar']),
     },
     {
-      label: 'Угол считывания',
+      id: 'angle',
+      label: 'Допустимый угол считывания',
       status: check(angle > maxAngle, source.maxReadAngle !== null),
-      detail: `${angle.toFixed(1)}°`,
+      actual: `${angle.toFixed(1)}°`,
+      required:
+        source.maxReadAngle === null
+          ? `Угол оборудования неизвестен; ограничение сцены ${criteria.maxAngle}°`
+          : `До ${maxAngle.toFixed(1)}° (оборудование ${source.maxReadAngle}°, сцена ${criteria.maxAngle}°)`,
+      ...fields(['maxReadAngle']),
     },
     {
-      label: 'Оптическое разрешение',
-      status: check(resolutionFailed, camera !== null && !ppmThresholdAssumed),
-      detail: camera
-        ? `${pixelsPerModule.toFixed(2)} PPM, минимум ${ppmThreshold}${ppmThresholdAssumed ? ' (предварительный)' : ''}`
-        : 'Нет проекции в пикселях',
+      id: 'ppm',
+      label: 'Оптическое разрешение PPM',
+      status: useMap
+        ? 'NOT_APPLICABLE'
+        : check(resolutionFailed, camera !== null && !ppmThresholdAssumed),
+      actual: camera
+        ? `${pixelsPerModule.toFixed(2)} px/модуль${matrix ? `; X ${pixelsPerModuleX.toFixed(2)}, Y ${pixelsPerModuleY.toFixed(2)}` : ''}`
+        : Number.isFinite(ppmKnownUpperBound)
+          ? `Не более ${ppmKnownUpperBound.toFixed(2)} px/модуль по известной оси`
+          : 'Нет полной проекции в пикселях',
+      required: useMap
+        ? 'Заменён применимой картой чтения'
+        : `${ppmThreshold.toFixed(2)} px/модуль${ppmThresholdAssumed ? ' — ориентир сцены; порог оборудования неизвестен' : ''}`,
+      ...fields(useMap ? [] : ['resolutionWidth', 'resolutionHeight', 'minPixelsPerModule']),
     },
-    { label: 'Поддержка формата', status: capabilityCheck(capability) },
+    {
+      id: 'height',
+      label: 'Высота линейного кода',
+      status: matrix ? 'NOT_APPLICABLE' : check(heightFailed, camera !== null),
+      actual: camera
+        ? `${pixelHeight.toFixed(1)} px`
+        : Number.isFinite(heightKnownUpperBound)
+          ? `Не более ${heightKnownUpperBound.toFixed(1)} px по известной оси`
+          : 'Нет проекции',
+      required: matrix
+        ? 'Для 2D-кода проверяются обе оси PPM'
+        : `Не менее ${criteria.minPixelHeight} px`,
+      ...fields(matrix ? [] : ['resolutionWidth', 'resolutionHeight']),
+    },
+    {
+      id: 'module',
+      label: 'Минимальная ширина модуля',
+      status:
+        moduleMinimum > 0
+          ? check(barcode.moduleWidth + 1e-10 < moduleMinimum, true)
+          : 'NOT_APPLICABLE',
+      actual: `${(barcode.moduleWidth * 1000).toFixed(3)} мм`,
+      required:
+        moduleMinimum > 0
+          ? `Не менее ${(moduleMinimum * 1000).toFixed(3)} мм${useMap ? ' по применимой карте чтения' : ''}`
+          : 'Дополнительное ограничение не задано; используется PPM',
+      ...fields([
+        ...(source.minModuleWidth !== null ? ['minModuleWidth' as const] : []),
+        ...(tableModule !== null && tableModule !== undefined ? ['fovTable' as const] : []),
+        ...(useMap ? ['readingMapSymbologies' as const] : []),
+      ]),
+    },
+    {
+      id: 'format',
+      label: 'Совместимость с типом штрихкода',
+      status: capabilityCheck(capability),
+      actual: CODE_NAMES[barcode.symbology ?? 'code128'],
+      required:
+        capability === null
+          ? 'Поддержка не подтверждена'
+          : capability
+            ? 'Поддерживается'
+            : 'Не поддерживается',
+      ...fields([`supportedCodes.${barcode.symbology ?? 'code128'}`]),
+    },
+    {
+      id: 'inverse',
+      label: 'Поддержка инверсной маркировки',
+      status: barcode.inverted ? capabilityCheck(source.supportsInverse) : 'NOT_APPLICABLE',
+      actual: barcode.inverted ? 'Инверсная маркировка' : 'Обычная полярность',
+      required: !barcode.inverted
+        ? 'Неприменимо'
+        : source.supportsInverse === null
+          ? 'Поддержка не подтверждена'
+          : source.supportsInverse
+            ? 'Поддерживается'
+            : 'Не поддерживается',
+      ...fields(barcode.inverted ? ['supportsInverse'] : []),
+    },
+    {
+      id: 'multicode',
+      label: 'Возможности множественного считывания',
+      status: 'NOT_APPLICABLE',
+      actual: 'Один код',
+      required: 'MultiCode не требуется',
+      fields: [],
+      missing: [],
+    },
   ]
-  if (barcode.inverted)
-    checks.push({ label: 'Поддержка инверсии', status: capabilityCheck(source.supportsInverse) })
+  if (barcode.marking && !barcode.marking.valid)
+    checks.push({
+      id: 'marking',
+      label: 'Корректность маркировки',
+      status: 'FAIL',
+      actual: barcode.marking.error ?? 'Некорректная маркировка',
+      fields: [],
+      missing: [],
+    })
+  if (!barcode.surfaceFits)
+    checks.push({
+      id: 'surface',
+      label: 'Размещение на контейнере',
+      status: 'FAIL',
+      actual: 'Маркировка или свободные зоны выходят за поверхность',
+      fields: [],
+      missing: [],
+    })
+  for (const item of checks) {
+    const kinds = item.fields.map((key) => specificationSource(source, key).kind)
+    item.source = kinds.includes('assumption')
+      ? 'assumption'
+      : kinds.includes('unknown')
+        ? 'unknown'
+        : kinds.includes('measured')
+          ? 'measured'
+          : kinds.length
+            ? 'datasheet'
+            : undefined
+  }
   const result: PairResult = {
     checks,
     scannerId: source.id,
@@ -571,6 +832,10 @@ function evaluatePairCalibrated(
     pixelsPerModule,
     status,
     eligible: false,
+    preliminaryEligible: false,
+    preliminaryVerdict: 'UNKNOWN',
+    assumptionBased: false,
+    unverifiedSpecifications: [],
     geometricPass: geometry.status === 'VISIBLE',
     dataStatus,
     pixelsPerModuleX,
@@ -580,7 +845,7 @@ function evaluatePairCalibrated(
     marginal:
       geometry.status === 'VISIBLE' &&
       optical.status === 'PASS' &&
-      (pixelsPerModule < ppmThreshold * 1.15 ||
+      ((!useMap && pixelsPerModule < ppmThreshold * 1.15) ||
         angle > maxAngle * 0.85 ||
         (source.maxDistance !== null && farthestDistance > source.maxDistance * 0.9) ||
         (source.minDistance !== null && nearestDistance < source.minDistance * 1.1)),
@@ -593,10 +858,10 @@ function evaluatePairCalibrated(
     frameCount: 0,
     verdict: 'UNKNOWN',
     ppmThreshold,
-    ppmThresholdAssumed,
+    ppmThresholdAssumed: ppmThresholdAssumed && !useMap,
     side: barcode.side ?? 'front',
   }
-  updateOutcome(result, sourceConfirmed)
+  updateOutcome(result, source)
   return result
 }
 export function evaluatePair(
@@ -658,14 +923,31 @@ function evaluateSceneWith(
         else if (scanner.maxCodes === null && scanner.supportsMulticode !== false)
           unknowns.push('Паспортный лимит кодов в кадре неизвестен')
         const frameCompatibility = category(failures, unknowns)
-        result.checks = [
-          ...(result.checks ?? []),
-          {
-            label: 'Одновременное чтение кодов',
-            status: frameCompatibility.status,
-            detail: `${frameCount} этикеток в кадре`,
-          },
+        const multiKeys: SpecificationKey[] = [
+          'supportsMulticode',
+          ...(scanner.supportsMulticode !== false ? ['maxCodes' as const] : []),
         ]
+        const kinds = multiKeys.map((key) => specificationSource(scanner, key).kind)
+        result.checks = (result.checks ?? []).map((item) =>
+          item.id === 'multicode'
+            ? {
+                id: 'multicode',
+                label: 'Возможности множественного считывания',
+                status: frameCompatibility.status,
+                actual: `${frameCount} физических этикеток в кадре`,
+                required: `MultiCode: ${scanner.supportsMulticode === null ? 'неизвестно' : scanner.supportsMulticode ? 'поддерживается' : 'не поддерживается'}; лимит ${scanner.maxCodes ?? '?'}`,
+                fields: multiKeys,
+                missing: multiKeys.filter((key) => scanner[key as keyof Scanner] === null),
+                source: kinds.includes('assumption')
+                  ? 'assumption'
+                  : kinds.includes('unknown')
+                    ? 'unknown'
+                    : kinds.includes('measured')
+                      ? 'measured'
+                      : 'datasheet',
+              }
+            : item,
+        )
         result.compatibility = {
           status:
             result.compatibility.status === 'FAIL' || frameCompatibility.status === 'FAIL'
@@ -677,7 +959,7 @@ function evaluateSceneWith(
         }
         if (unknowns.length) result.dataStatus = 'incomplete'
       }
-      updateOutcome(result, scanner.dataSource === 'datasheet')
+      updateOutcome(result, scanner)
     }
     return results
   })
@@ -782,6 +1064,7 @@ export function bestResult(results: PairResult[], barcodeId: string): PairResult
     .sort(
       (a, b) =>
         Number(b.eligible) - Number(a.eligible) ||
+        Number(b.preliminaryEligible) - Number(a.preliminaryEligible) ||
         ranking[b.status] - ranking[a.status] ||
         b.pixelsPerModule - a.pixelsPerModule,
     )[0]
@@ -806,18 +1089,49 @@ export function summarize(
       .filter((pair) => pair.eligible && pair.side === 'right')
       .map((pair) => pair.scannerId)
     const twoSideRedundant = sideA.some((a) => sideB.some((b) => a !== b))
+    const satisfiesMode = (items: PairResult[]) =>
+      coverageMode === 'two_sides'
+        ? items.some(
+            (a) =>
+              a.side === 'left' &&
+              items.some((b) => b.side === 'right' && a.scannerId !== b.scannerId),
+          )
+        : items.length > 0
+    const active = pairs.filter((pair) => pair.status !== 'disabled')
+    const confirmed = satisfiesMode(active.filter((pair) => pair.eligible))
+    const possible = satisfiesMode(active.filter((pair) => pair.verdict !== 'FAIL'))
+    const preliminaryCovered = satisfiesMode(active.filter((pair) => pair.preliminaryEligible))
     return {
       id,
       scannerIds,
-      covered: scannerIds.length > 0,
+      covered: confirmed,
       redundant: scannerIds.length >= redundancyTarget,
       geometricCovered: pairs.some((result) => result.geometry.status === 'VISIBLE'),
       twoSideRedundant,
+      preliminaryCovered,
+      availableOpticsCovered: satisfiesMode(
+        active.filter(
+          (pair) =>
+            pair.geometricPass &&
+            pair.optical.status !== 'FAIL' &&
+            pair.checks?.some(
+              (check) =>
+                ['ppm', 'module', 'distance', 'focus', 'angle'].includes(check.id) &&
+                check.status === 'PASS',
+            ),
+        ),
+      ),
+      unconfirmed: !confirmed && possible,
+      failed: !confirmed && !possible,
     }
   })
   const covered = byContainer.filter((item) => item.covered).length
   return {
     covered,
+    availableOpticsCovered: byContainer.filter((item) => item.availableOpticsCovered).length,
+    preliminaryCovered: byContainer.filter((item) => item.preliminaryCovered).length,
+    unconfirmed: byContainer.filter((item) => item.unconfirmed).length,
+    failed: byContainer.filter((item) => item.failed).length,
     total: unique.length,
     passed:
       unique.length > 0 &&
@@ -831,7 +1145,10 @@ export function summarize(
     best: unique.map((id) => {
       const pairs = results.filter((result) => result.containerId === id)
       return pairs.sort(
-        (a, b) => Number(b.eligible) - Number(a.eligible) || b.pixelsPerModule - a.pixelsPerModule,
+        (a, b) =>
+          Number(b.eligible) - Number(a.eligible) ||
+          Number(b.preliminaryEligible) - Number(a.preliminaryEligible) ||
+          b.pixelsPerModule - a.pixelsPerModule,
       )[0]
     }),
     byContainer,
@@ -869,7 +1186,8 @@ export function aggregateContainerResults(
       barcodeCount: labels.length,
       uniqueValues: [...new Set(labels.map((label) => label.value))],
       scannerIds,
-      covered: scannerIds.length > 0,
+      covered:
+        config.criteria.coverageMode === 'two_sides' ? twoSideRedundant : scannerIds.length > 0,
       redundant: scannerIds.length >= config.criteria.redundancyTarget,
       geometricCovered: pairs.some((result) => result.geometry.status === 'VISIBLE'),
       redundancyTarget: config.criteria.redundancyTarget,

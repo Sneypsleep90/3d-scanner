@@ -13,7 +13,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
-import { summarize, type PairResult } from '../engine/visibility'
+import { summarize, pairOutcomeLabel, type PairResult } from '../engine/visibility'
 import {
   COVERAGE_STYLES,
   pairVisualStatus,
@@ -22,7 +22,8 @@ import {
 import { resolveScanner, resolveAssembly } from '../engine/mounts'
 import { createGeometrySelector } from '../engine/geometry'
 import { distance } from '../engine/math'
-import { calibrateScanner, specificationGaps } from '../engine/calibration'
+import { scannerFov } from '../engine/calibration'
+import { specificationInfo } from '../engine/specifications'
 import { availableProfiles, useSceneStore } from '../store/sceneStore'
 import { profileSettings, type LookAtTarget, type Scanner } from '../types/config'
 import { MountControls } from './MountControls'
@@ -143,7 +144,7 @@ function CoverageResultDetails({
         <span aria-hidden="true">{presentation.icon}</span> {presentation.label}
       </strong>
       <p>
-        {container ?? barcode.containerId} · {BARCODE_SIDE_NAMES[barcode.side]}
+        {container ?? barcode.containerId} · {BARCODE_SIDE_NAMES[barcode.side]} · {barcode.id}
       </p>
       {pair ? (
         <>
@@ -151,10 +152,10 @@ function CoverageResultDetails({
           <p>
             {mm(pair.distance)} мм · {pair.angle.toFixed(1)}°
             {pair.projectedCorners.length === 4
-              ? ` · ${pair.pixelsPerModule.toFixed(2)} PPM при пороге ${pair.ppmThreshold}${pair.ppmThresholdAssumed ? ' (допущение)' : ''}`
+              ? ` · ${pair.pixelsPerModule.toFixed(2)} PPM${pair.checks?.find((check) => check.id === 'ppm')?.status === 'NOT_APPLICABLE' ? ' · оценка по карте чтения' : ` при пороге ${pair.ppmThreshold}${pair.ppmThresholdAssumed ? ' (допущение)' : ''}`}`
               : ''}
           </p>
-          {onEdit && scanner && pair.verdict === 'UNKNOWN' && (
+          {onEdit && scanner && (!pair.eligible || pair.unverifiedSpecifications.length > 0) && (
             <button className="text-button" onClick={() => onEdit(scanner.profileId)}>
               Заполнить характеристики
             </button>
@@ -317,6 +318,7 @@ export const Inspector = memo(function Inspector({
       scanner={scanner}
       results={results}
       onReplaceModel={onReplaceModel}
+      onEditProfile={onEditProfile}
     />
   ) : (
     <aside className="right-panel surface-panel">
@@ -404,10 +406,12 @@ const ScannerInspector = memo(function ScannerInspector({
   scanner,
   results,
   onReplaceModel,
+  onEditProfile,
 }: {
   scanner: Scanner
   results: PairResult[]
   onReplaceModel?: () => void
+  onEditProfile?: (id: string) => void
 }) {
   const [tab, setTab] = useState<ScannerTab>('placement')
   const [targetValue, setTargetValue] = useState('')
@@ -480,7 +484,7 @@ const ScannerInspector = memo(function ScannerInspector({
     tab === 'placement' ? selectGeometry({ forklift, containers, barcodes, stands }) : null
   const profile = scannerProfiles.find((item) => item.id === scanner.profileId)
   const profiles = availableProfiles({ scannerProfiles }, state.catalog)
-  const opticalSummary = useMemo(() => calibrateScanner(world), [world])
+  const opticalSummary = useMemo(() => scannerFov(world), [world])
   const changingHeight = useRef(false)
   const beginHeightChange = () => {
     if (changingHeight.current) return
@@ -503,9 +507,32 @@ const ScannerInspector = memo(function ScannerInspector({
     [results, scanner.id],
   )
   const requiredGaps = useMemo(
-    () => specificationGaps(scanner, barcodes, ownResults[0]?.frameCount ?? 0),
-    [scanner, barcodes, ownResults],
+    () => [
+      ...new Set(
+        ownResults
+          .filter(
+            (pair) =>
+              pair.status !== 'disabled' &&
+              (pair.geometricPass ||
+                pair.geometry.status === 'UNKNOWN' ||
+                pair.geometry.status === 'PARTIALLY_VISIBLE'),
+          )
+          .flatMap((pair) =>
+            (pair.checks ?? [])
+              .filter((check) => check.status !== 'NOT_APPLICABLE')
+              .flatMap((check) => check.missing),
+          ),
+      ),
+    ],
+    [ownResults],
   )
+  const unverified = [
+    ...new Set(
+      ownResults
+        .filter((pair) => pair.geometricPass)
+        .flatMap((pair) => pair.unverifiedSpecifications),
+    ),
+  ].filter((key) => !requiredGaps.includes(key))
   const selectedPair =
     state.pairSelection?.scannerId === scanner.id
       ? ownResults.find((pair) => pair.barcodeId === state.pairSelection?.barcodeId)
@@ -583,9 +610,28 @@ const ScannerInspector = memo(function ScannerInspector({
         {requiredGaps.length > 0 && (
           <details className="rename-device">
             <summary>Недостающие характеристики ({requiredGaps.length})</summary>
-            <p>{requiredGaps.join(', ')}</p>
+            <ul>
+              {requiredGaps.map((key) => (
+                <li key={key}>{specificationInfo(key).label}</li>
+              ))}
+            </ul>
           </details>
         )}
+        {unverified.length || profile?.dataSource !== 'datasheet' ? (
+          <details className="rename-device">
+            <summary>Паспортное подтверждение</summary>
+            <p>
+              {profile?.dataSource === 'demo'
+                ? 'Учебный профиль; результаты остаются предварительными.'
+                : 'Уточните источники используемых характеристик.'}
+            </p>
+            <ul>
+              {unverified.map((key) => (
+                <li key={key}>{specificationInfo(key).label}</li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
         <details className="rename-device">
           <summary>Название устройства</summary>
           <TextField
@@ -598,7 +644,7 @@ const ScannerInspector = memo(function ScannerInspector({
           <Info size={13} />
           <span>
             {profile?.dataSource === 'demo'
-              ? 'Учебный профиль · расчётная пригодность не подтверждена'
+              ? 'Учебный профиль · доступен предварительный расчёт, паспортный допуск не подтверждён'
               : requiredGaps.length
                 ? 'Неполные паспортные данные'
                 : 'Данных достаточно для расчётной оценки'}
@@ -607,9 +653,10 @@ const ScannerInspector = memo(function ScannerInspector({
       </div>
       <div className="inspector-result-brief">
         <span>
-          {coverage.covered} из {coverage.total} контейнеров расчётно покрыто
+          {coverage.covered} из {coverage.total} контейнеров расчётно покрыто · предварительно{' '}
+          {coverage.preliminaryCovered}
         </span>
-        <button className="text-button" onClick={() => setTab('profile')}>
+        <button className="text-button" onClick={() => onEditProfile?.(scanner.profileId)}>
           Заполнить характеристики
         </button>
         <button
@@ -639,7 +686,11 @@ const ScannerInspector = memo(function ScannerInspector({
       </div>
       {selectedPair ? (
         <div className="properties-block">
-          <CoverageResultDetails barcodeId={selectedPair.barcodeId} pair={selectedPair} />
+          <CoverageResultDetails
+            barcodeId={selectedPair.barcodeId}
+            pair={selectedPair}
+            onEdit={onEditProfile}
+          />
         </div>
       ) : null}
       <div className="inspector-tabs" role="tablist" aria-label="Свойства сканера">
@@ -918,12 +969,12 @@ const ScannerInspector = memo(function ScannerInspector({
                       {pair.containerId} · {pair.barcodeId}
                     </strong>
                     <span>
-                      {pair.verdict} · {BARCODE_SIDE_NAMES[pair.side]}
+                      {pairOutcomeLabel(pair)} · {BARCODE_SIDE_NAMES[pair.side]}
                     </span>
                     <small>{pair.reason}</small>
                   </div>
                   <span className="mono">
-                    {pair.status === 'unknown_optics' ? '—' : pair.pixelsPerModule.toFixed(2)}
+                    {pair.projectedCorners.length === 4 ? pair.pixelsPerModule.toFixed(2) : '—'}
                     <small>px/мод.</small>
                   </span>
                 </button>

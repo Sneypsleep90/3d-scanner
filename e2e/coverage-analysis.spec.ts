@@ -61,11 +61,11 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
   await page.getByRole('button', { name: 'Штрихкод LABEL-DUPLICATE', exact: true }).click()
   const labelResult = page.getByLabel('Результат по этикетке')
   await expect(labelResult).toBeVisible()
-  await expect(labelResult).toContainText('LABEL-DUPLICATE')
+  await expect(labelResult).toContainText('Контейнер 3 · Слева')
   await expect(labelResult).toContainText('Сканер 02')
   await page.getByRole('button', { name: 'Штрихкод LABEL-DUPLICATE-2', exact: true }).click()
-  await expect(labelResult).toContainText('LABEL-DUPLICATE-2')
-  await expect(labelResult).not.toContainText('LABEL-DUPLICATE ·')
+  await expect(labelResult).toContainText('Контейнер 3 · Справа')
+  await expect(labelResult).not.toContainText('Контейнер 3 · Слева')
 
   // Outside-frame links are intentionally hidden. Use the scanner with visible targets.
   await page.getByRole('button', { name: 'Сканер S01 · Сканер 01', exact: true }).click()
@@ -102,7 +102,7 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
   const unavailable = preview.getByText('Недоступные цели')
   await expect(unavailable).toBeVisible()
   await unavailable.click()
-  await expect(preview.getByText(/PALLET-X · LABEL-DUPLICATE$/)).toBeVisible()
+  await expect(preview.getByText(/Контейнер 3 · Слева$/)).toBeVisible()
 
   await closePreview(page)
   await page.getByRole('button', { name: 'Сканер S01 · Сканер 01', exact: true }).click()
@@ -112,7 +112,7 @@ test('coverage analysis follows label instance IDs, selected scanner and camera 
   await expect(annotation).toHaveCount(1)
   const firstAnnotation = await annotation.textContent()
   await preview
-    .getByRole('button', { name: /BC-\d+/, pressed: false })
+    .getByRole('button', { name: /Контейнер \d+ · (Слева|Справа)/, pressed: false })
     .first()
     .press('Enter')
   await expect(annotation).toHaveCount(1)

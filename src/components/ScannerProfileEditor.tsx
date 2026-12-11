@@ -1,9 +1,23 @@
 import { useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { CODE_NAMES, type ScannerProfile } from '../types/config'
-import { calibrateScanner, missingSpecifications } from '../engine/calibration'
+import { scannerFov, missingSpecifications } from '../engine/calibration'
 import { createScanner } from '../store/defaults'
-import { CapabilityField, NullableNumberField, PanelSection, SelectField, TextField } from './ui'
+import {
+  CapabilityField,
+  NullableNumberField,
+  PanelSection,
+  SelectField,
+  TextField,
+  Toggle,
+} from './ui'
+
+import { SourceFields } from './SpecificationDialog'
+import {
+  NUMERIC_SPECIFICATIONS,
+  type NumericSpecification,
+  type SpecificationKey,
+} from '../engine/specifications'
 
 type Props = {
   profile: ScannerProfile
@@ -12,20 +26,24 @@ type Props = {
   currency: string
 }
 export function ScannerProfileEditor({ profile: p, onChange, usage, currency }: Props) {
-  const calibrated = calibrateScanner({
+  const calibrated = scannerFov({
     ...createScanner(0),
     ...p,
     id: 'preview',
     name: p.name,
     profileId: p.id,
   })
-  const missing = missingSpecifications({
-    ...createScanner(0),
-    ...p,
-    id: 'preview',
-    name: p.name,
-    profileId: p.id,
-  })
+  const missing = missingSpecifications(
+    {
+      ...createScanner(0),
+      ...p,
+      id: 'preview',
+      name: p.name,
+      profileId: p.id,
+    },
+    undefined,
+    p.readingMapSymbologies[0],
+  )
   return (
     <div className="profile-editor">
       <div className="profile-impact" role="status">
@@ -286,9 +304,9 @@ export function ScannerProfileEditor({ profile: p, onChange, usage, currency }: 
           />
         </div>
         <p className="helper-text">
-          ГРИП — диапазон расстояний, где гарантирована резкость при выбранной оптике. При
-          неизвестном PPM используется инженерный порог сцены, отмеченный как допущение; итог
-          остаётся UNKNOWN.
+          ГРИП — диапазон резкости при выбранной оптике. Неизвестный PPM можно заменить применимой
+          картой чтения или заполнить предварительным значением с источником «Инженерное допущение».
+          Ориентир сцены сам по себе не подтверждает достаточный PPM.
         </p>
       </PanelSection>
       <PanelSection title="Паспортная таблица FOV" defaultOpen={p.fovSource === 'table'}>
@@ -299,6 +317,24 @@ export function ScannerProfileEditor({ profile: p, onChange, usage, currency }: 
           onChange={(v) => onChange({ fovReferenceDistance: v === null ? null : v / 1000 })}
         />
         <FovTable profile={p} onChange={onChange} />
+        <p className="helper-text">
+          Укажите форматы, для которых в документе задан минимальный модуль карты. Только такая
+          карта на всей глубине этикетки заменяет отдельный порог PPM.
+        </p>
+        {(Object.keys(CODE_NAMES) as (keyof typeof CODE_NAMES)[]).map((code) => (
+          <Toggle
+            key={code}
+            label={`Карта чтения применима к ${CODE_NAMES[code]}`}
+            checked={p.readingMapSymbologies.includes(code)}
+            onChange={() =>
+              onChange({
+                readingMapSymbologies: !p.readingMapSymbologies.includes(code)
+                  ? [...new Set([...p.readingMapSymbologies, code])]
+                  : p.readingMapSymbologies.filter((item) => item !== code),
+              })
+            }
+          />
+        ))}
       </PanelSection>
       <PanelSection title="Типы кодов и декодер">
         <div className="field-grid two">
@@ -331,9 +367,43 @@ export function ScannerProfileEditor({ profile: p, onChange, usage, currency }: 
           onChange={(v) => onChange({ maxCodes: v === null ? null : Math.round(v) })}
         />
       </PanelSection>
+      <PanelSection title="Происхождение отдельных характеристик" defaultOpen={false}>
+        <p className="helper-text">
+          Источник отдельного значения имеет приоритет над общим источником профиля. Измерения и
+          инженерные допущения дают предварительный результат. Пустое числовое поле остаётся
+          неизвестным при любом источнике.
+        </p>
+        {(
+          [
+            ...(Object.keys(NUMERIC_SPECIFICATIONS) as NumericSpecification[]),
+            'fovTable',
+            'readingMapSymbologies',
+            'supportsInverse',
+            'supportsMulticode',
+            ...Object.keys(CODE_NAMES).map((code) => `supportedCodes.${code}`),
+          ] as SpecificationKey[]
+        ).map((field) => (
+          <details key={field}>
+            <summary>
+              {field.startsWith('supportedCodes.')
+                ? `Поддержка ${CODE_NAMES[field.slice(15) as keyof typeof CODE_NAMES]}`
+                : field in NUMERIC_SPECIFICATIONS
+                  ? NUMERIC_SPECIFICATIONS[field as NumericSpecification][0]
+                  : field === 'supportsInverse'
+                    ? 'Инверсная маркировка'
+                    : field === 'supportsMulticode'
+                      ? 'MultiCode'
+                      : field === 'fovTable'
+                        ? 'Паспортная карта'
+                        : 'Форматы карты'}
+            </summary>
+            <SourceFields profile={p} field={field} onChange={onChange} />
+          </details>
+        ))}
+      </PanelSection>
       {missing.length || p.dataSource !== 'datasheet' ? (
         <p className="data-missing profile-missing">
-          Нет расчётного допуска:{' '}
+          Общие неподтверждённые данные профиля (без учёта конкретной сцены):{' '}
           {missing.length ? missing.join(', ') : 'укажите паспортный источник'}.
         </p>
       ) : (
