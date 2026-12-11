@@ -48,15 +48,17 @@ export function geometryVisualStatus(pair?: PairResult): VisualStatus {
 const bestRank = (pair: PairResult) =>
   pair.eligible
     ? 100 + (pair.marginal ? 0 : 20) + (pair.geometricPass ? 1 : 0)
-    : pair.verdict === 'UNKNOWN' && pair.geometricPass
-      ? 80
-      : pair.verdict === 'UNKNOWN'
-        ? 60
-        : pair.geometry.status === 'VISIBLE'
-          ? 40
-          : pair.status === 'out_of_fov'
-            ? 0
-            : 10
+    : pair.preliminaryEligible
+      ? 90
+      : pair.verdict === 'UNKNOWN' && pair.geometricPass
+        ? 80
+        : pair.verdict === 'UNKNOWN'
+          ? 60
+          : pair.geometry.status === 'VISIBLE'
+            ? 40
+            : pair.status === 'out_of_fov'
+              ? 0
+              : 10
 
 const geometryRank = (pair: PairResult) => {
   if (pair.status === 'disabled') return -1

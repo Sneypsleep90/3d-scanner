@@ -43,9 +43,15 @@ test('фиксированные пары и независимые катего
   await expect(page.getByLabel('Сторона контейнера', { exact: true })).toHaveCount(0)
   const detail = page.getByLabel('Результат по этикетке')
   await expect(detail).toContainText('Геометрическая видимость: подтверждена')
-  await expect(detail).toContainText('Оптическая пригодность: PASS')
-  await expect(detail).toContainText('Совместимость: PASS')
-  await expect(detail).toContainText('Паспортные данные не подтверждены')
+  await expect(detail).toContainText('Предварительная оптическая пригодность: PASS')
+  for (const criterion of [
+    'Совместимость с типом штрихкода',
+    'Поддержка инверсной маркировки',
+    'Возможности множественного считывания',
+  ]) {
+    await expect(detail.getByRole('listitem').filter({ hasText: criterion })).toContainText('PASS')
+  }
+  await expect(detail).toContainText('Паспортная пригодность: не подтверждена')
   await page.getByRole('button', { name: 'Штрихкоды', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Штриховая часть · ширина', { exact: true }).fill('90')

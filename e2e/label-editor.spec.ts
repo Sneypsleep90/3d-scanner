@@ -68,6 +68,7 @@ test('container identities and positions remain independent while dimensions app
 }) => {
   const before = await readScene(page)
   await page.getByRole('button', { name: 'Контейнер C1', exact: true }).click()
+  await page.getByText('Идентификатор контейнера', { exact: true }).click()
   await commit(page, 'ID контейнера', 'BOX-42')
   await commit(page, 'Имя контейнера', 'Отдельный ящик')
   await commit(page, 'Локальная позиция Y контейнера', '880')

@@ -1,0 +1,131 @@
+{
+  "kind": "scanlab-scanner-profile",
+  "version": 1,
+  "profile": {
+    "revision": 1,
+    "manufacturer": "Hikrobot",
+    "dataSource": "datasheet",
+    "supportedCodes": {
+      "ean13": true,
+      "code128": true,
+      "qr": true,
+      "datamatrix": true
+    },
+    "minDistance": null,
+    "maxDistance": null,
+    "depthOfFieldNear": null,
+    "depthOfFieldFar": null,
+    "minPixelsPerModule": null,
+    "minModuleWidth": null,
+    "maxReadAngle": null,
+    "maxCodes": null,
+    "supportsMulticode": null,
+    "supportsInverse": null,
+    "id": "hikrobot-mv-id3016xm-12m-rbn",
+    "name": "Hikrobot MV-ID3016XM-12M-RBN · 12 мм",
+    "model": "MV-ID3016XM-12M-RBN",
+    "resolutionWidth": 1408,
+    "resolutionHeight": 1024,
+    "pixelSize": 3.45,
+    "sensorWidth": 4.8576,
+    "sensorHeight": 3.5328,
+    "focalLength": 12,
+    "lensModel": "Встроенный M12, 12 мм",
+    "fovSource": "table",
+    "horizontalFov": null,
+    "verticalFov": null,
+    "fovTable": [
+      {
+        "distance": 0.06,
+        "width": 0.024399999999999998,
+        "height": 0.0179,
+        "minModule": 1.7e-5
+      },
+      {
+        "distance": 0.1,
+        "width": 0.0407,
+        "height": 0.0299,
+        "minModule": 2.9e-5
+      },
+      {
+        "distance": 0.3,
+        "width": 0.1221,
+        "height": 0.0897,
+        "minModule": 8.7e-5
+      },
+      {
+        "distance": 0.6,
+        "width": 0.24409999999999998,
+        "height": 0.17930000000000001,
+        "minModule": 0.00017299999999999998
+      },
+      {
+        "distance": 1.0,
+        "width": 0.4069,
+        "height": 0.2989,
+        "minModule": 0.0003
+      },
+      {
+        "distance": 2.0,
+        "width": 0.8138,
+        "height": 0.5978,
+        "minModule": 0.0006
+      }
+    ],
+    "readingMapSymbologies": ["ean13", "code128"],
+    "price": 145000,
+    "priceCurrency": "RUB",
+    "datasheetReference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM",
+    "comment": "Проверено 11.12.2026. 1,4 Мп (1408 × 1024); 12M означает объектив 12 мм. Global shutter, 60 кадров/с, до 110 кодов/с, красная точечная и белая рассеянная подсветка. FOV и минимум модуля 1D — таблица Detection Range, 12 мм, стр. 4; не применять минимум 1D к QR/Data Matrix. Диапазон таблицы 60–2000 мм не объявлен рабочим диапазоном или ГРИП фиксированного фокуса. Размер матрицы = px × 3,45 мкм / 1000. Инверсия, MultiCode, ГРИП и угол не подтверждены. Цена 145 000 RUB — бюджетный ориентир пользователя; Scanstore показывает 143 445 RUB: https://scanstore.ru/catalog/scaners/industrial/MV-ID3016XM-12M-RBN.html . Не смешивать с ревизиями 1408 × 1200.",
+    "specificationSources": {
+      "resolutionWidth": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+      },
+      "resolutionHeight": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+      },
+      "sensorWidth": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+      },
+      "sensorHeight": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+      },
+      "supportedCodes.ean13": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+      },
+      "supportedCodes.code128": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+      },
+      "supportedCodes.qr": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+      },
+      "supportedCodes.datamatrix": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+      },
+      "focalLength": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+      },
+      "fovTable": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+      },
+      "readingMapSymbologies": {
+        "kind": "datasheet",
+        "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+      },
+      "price": {
+        "kind": "assumption",
+        "reference": "Бюджетный ориентир пользователя ≈145 000 RUB/шт., 11.12.2026; не коммерческое предложение"
+      }
+    }
+  }
+}

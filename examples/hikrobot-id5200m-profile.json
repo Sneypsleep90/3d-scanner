@@ -1,0 +1,76 @@
+{
+  "kind": "scanlab-scanner-profile",
+  "version": 1,
+  "profile": {
+    "revision": 1,
+    "manufacturer": "Hikrobot",
+    "dataSource": "datasheet",
+    "supportedCodes": {
+      "ean13": true,
+      "code128": true,
+      "qr": true,
+      "datamatrix": true
+    },
+    "minDistance": null,
+    "maxDistance": null,
+    "depthOfFieldNear": null,
+    "depthOfFieldFar": null,
+    "minPixelsPerModule": null,
+    "minModuleWidth": null,
+    "maxReadAngle": null,
+    "maxCodes": null,
+    "supportsMulticode": null,
+    "supportsInverse": null,
+    "id": "hikrobot-mv-id5200m-00c-nnn",
+    "name": "Hikrobot MV-ID5200M-00C-NNN · без объектива",
+    "model": "MV-ID5200M-00C-NNN",
+    "resolutionWidth": 5440,
+    "resolutionHeight": 3648,
+    "pixelSize": 2.4,
+    "sensorWidth": 13.056,
+    "sensorHeight": 8.7552,
+    "fovSource": "sensor",
+    "focalLength": null,
+    "horizontalFov": null,
+    "verticalFov": null,
+    "lensModel": "",
+    "price": null,
+    "priceCurrency": null,
+    "datasheetReference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf",
+    "comment": "Проверено 11.12.2026. Паспорт Hikrobot 2023-05-06: 20 Мп, rolling shutter, до 20 кадров/с и 36 кодов/с. C-mount: объектив и подсветка подбираются отдельно. Размер активной матрицы вычислен из разрешения и шага пикселя, мм = px × мкм / 1000. Скорость кодов/с не задаёт лимит кодов в кадре. ГРИП, дистанции, углы, инверсия и MultiCode не подтверждены. Цена по запросу: https://mvisionpro.ru/catalog/mv-id5200m/",
+    "specificationSources": {
+      "resolutionWidth": {
+        "kind": "datasheet",
+        "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+      },
+      "resolutionHeight": {
+        "kind": "datasheet",
+        "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+      },
+      "sensorWidth": {
+        "kind": "datasheet",
+        "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+      },
+      "sensorHeight": {
+        "kind": "datasheet",
+        "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+      },
+      "supportedCodes.ean13": {
+        "kind": "datasheet",
+        "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+      },
+      "supportedCodes.code128": {
+        "kind": "datasheet",
+        "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+      },
+      "supportedCodes.qr": {
+        "kind": "datasheet",
+        "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+      },
+      "supportedCodes.datamatrix": {
+        "kind": "datasheet",
+        "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+      }
+    }
+  }
+}

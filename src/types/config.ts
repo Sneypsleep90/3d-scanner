@@ -17,6 +17,11 @@ export const CODE_NAMES = {
   qr: 'QR',
   datamatrix: 'Data Matrix',
 } as const
+export const specificationSourceSchema = z.object({
+  kind: z.enum(['datasheet', 'measured', 'assumption', 'unknown']),
+  reference: z.string().max(1000).default(''),
+})
+export type SpecificationSource = z.infer<typeof specificationSourceSchema>
 const specificationShape = {
   revision: z.number().int().positive().default(1),
   comment: z.string().max(4000).default(''),
@@ -65,6 +70,9 @@ const specificationShape = {
   supportsInverse: capability,
   dataSource: z.enum(['demo', 'missing', 'datasheet']).default('missing'),
   datasheetReference: z.string().max(1000).default(''),
+  specificationSources: z.record(z.string().max(80), specificationSourceSchema).default({}),
+  // An optical reading map may replace PPM only for explicitly declared formats.
+  readingMapSymbologies: z.array(symbologySchema).default([]),
   price,
   priceCurrency: z
     .string()

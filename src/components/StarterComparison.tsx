@@ -3,7 +3,8 @@ import { useSceneStore } from '../store/sceneStore'
 import { compareConfigurations, formatCost } from '../engine/comparison'
 import { buildCoverageAnalysis } from '../engine/coverageAnalysis'
 import { decodeSummary, useDecoderReports } from '../decoder/reports'
-import { specificationGaps } from '../engine/calibration'
+import { configurationDiagnostics } from '../engine/diagnostics'
+import { specificationInfo } from '../engine/specifications'
 
 export function StarterComparison({ close }: { close: () => void }) {
   const starters = useSceneStore((s) => s.starterConfigurations)
@@ -51,8 +52,13 @@ export function StarterComparison({ close }: { close: () => void }) {
               const minPpm = visible.length
                 ? Math.min(...visible.map((pair) => pair.pixelsPerModule))
                 : null
-              const margin = visible.length
-                ? Math.min(...visible.map((pair) => pair.pixelsPerModule / pair.ppmThreshold - 1))
+              const ppmChecked = visible.filter((pair) =>
+                pair.checks?.some((check) => check.id === 'ppm' && check.status === 'PASS'),
+              )
+              const margin = ppmChecked.length
+                ? Math.min(
+                    ...ppmChecked.map((pair) => pair.pixelsPerModule / pair.ppmThreshold - 1),
+                  )
                 : null
               const decode = decodeSummary(scene, reports)
               const sides = (side: string) =>
@@ -61,19 +67,12 @@ export function StarterComparison({ close }: { close: () => void }) {
                     .filter((pair) => pair.side === side && pair.eligible)
                     .map((pair) => pair.containerId),
                 ).size
-              const gaps = [
-                ...new Set(
-                  scene.scanners
-                    .filter((s) => s.enabled)
-                    .flatMap((scanner) =>
-                      specificationGaps(
-                        scanner,
-                        scene.barcodes,
-                        item.results.find((pair) => pair.scannerId === scanner.id)?.frameCount ?? 0,
-                      ),
-                    ),
-                ),
-              ]
+              const gaps = configurationDiagnostics(scene, item.results).flatMap((group) => [
+                ...group.missing.map((key) => `${group.name}: ${specificationInfo(key).label}`),
+                ...(group.unverified.length || group.needsProfileConfirmation
+                  ? [`${group.name}: не подтверждены источники характеристик`]
+                  : []),
+              ])
               return (
                 <tr key={item.id}>
                   <td>
@@ -89,7 +88,9 @@ export function StarterComparison({ close }: { close: () => void }) {
                       {analysis.verdict === 'pass'
                         ? 'Расчётно подходит'
                         : analysis.verdict === 'review'
-                          ? 'Требуются характеристики'
+                          ? item.preliminaryCovered === item.total
+                            ? 'Предварительно подходит'
+                            : 'Уточнить характеристики'
                           : 'Не подходит'}
                     </small>
                   </td>
@@ -98,6 +99,9 @@ export function StarterComparison({ close }: { close: () => void }) {
                   </td>
                   <td className={distinct('covered') ? 'comparison-difference' : ''}>
                     {item.covered} / {item.total}
+                    <small>
+                      Предварительно: {item.preliminaryCovered} / {item.total}
+                    </small>
                     <small>
                       Видимы: {item.geometricCovered} / {item.total}
                     </small>

@@ -115,20 +115,43 @@ describe('независимые рабочие конфигурации', () =>
     const scanner = state.config.scanners[0]!
     const original = resolveAssembly(scanner, state.config.stands)
     const id = state.createProfile()
-    state.updateProfile(id, { bodyWidth: 0.21, bodyHeight: 0.18, bodyDepth: 0.13,
-      lensOffsetX: 0.03, lensOffsetY: 0.01, lensOffsetZ: -0.07, comment: 'Обмер корпуса' })
+    state.updateProfile(id, {
+      bodyWidth: 0.21,
+      bodyHeight: 0.18,
+      bodyDepth: 0.13,
+      lensOffsetX: 0.03,
+      lensOffsetY: 0.01,
+      lensOffsetZ: -0.07,
+      comment: 'Обмер корпуса',
+    })
     state.replaceProfile(id, 'selected', scanner.id)
     const installed = useSceneStore.getState().config
     const next = installed.scanners[0]!
     const pose = resolveAssembly(next, installed.stands)
     expect(pose.bodyPosition).toEqual(original.bodyPosition)
     expect(pose.bodyRotation).toEqual(original.bodyRotation)
-    expect(pose.opticalPosition).toEqual(add(original.bodyPosition, rotateVector({ x: 0.03, y: 0.01, z: -0.07 }, original.bodyRotation)))
-    expect(buildSceneGeometry(installed).obstacles.find(box => box.id === `scanner:${scanner.id}`)?.size).toEqual({ x: 0.21, y: 0.18, z: 0.13 })
-    const saved = serializeConfig(installed).scannerProfiles.find(profile => profile.id === id)!
-    expect(saved).toMatchObject({ revision: 2, comment: 'Обмер корпуса', lensOffsetX: 0.03, bodyWidth: 0.21 })
+    expect(pose.opticalPosition).toEqual(
+      add(
+        original.bodyPosition,
+        rotateVector({ x: 0.03, y: 0.01, z: -0.07 }, original.bodyRotation),
+      ),
+    )
+    expect(
+      buildSceneGeometry(installed).obstacles.find((box) => box.id === `scanner:${scanner.id}`)
+        ?.size,
+    ).toEqual({ x: 0.21, y: 0.18, z: 0.13 })
+    const saved = serializeConfig(installed).scannerProfiles.find((profile) => profile.id === id)!
+    expect(saved).toMatchObject({
+      revision: 2,
+      comment: 'Обмер корпуса',
+      lensOffsetX: 0.03,
+      bodyWidth: 0.21,
+    })
     state.replaceProfile(scanner.profileId, 'selected', scanner.id)
-    expect(resolveAssembly(useSceneStore.getState().config.scanners[0]!, installed.stands).opticalPosition).toEqual(original.opticalPosition)
+    expect(
+      resolveAssembly(useSceneStore.getState().config.scanners[0]!, installed.stands)
+        .opticalPosition,
+    ).toEqual(original.opticalPosition)
   })
 
   it('копирует общие условия в выбранные сцены, сохраняя оборудование и внутренние ссылки', async () => {
@@ -272,7 +295,12 @@ describe('восстановление связей конфигураций', (
   it('старый пользовательский ID не конфликтует с новой стартовой вкладкой', async () => {
     const { useSceneStore, values, WORKSPACE_STORAGE_KEY } = await browserStore()
     const config = createDefaultConfig()
-    useSceneStore.getState().load({ kind: 'scanlab-workspace', version: 1, config: serializeConfig(config), variants: [{ id: 'starter-2', name: 'Старая сцена', config: serializeConfig(config) }] })
+    useSceneStore.getState().load({
+      kind: 'scanlab-workspace',
+      version: 1,
+      config: serializeConfig(config),
+      variants: [{ id: 'starter-2', name: 'Старая сцена', config: serializeConfig(config) }],
+    })
     expect(useSceneStore.getState().variants).toHaveLength(1)
     expect(() => parseWorkspace(JSON.parse(values.get(WORKSPACE_STORAGE_KEY)!))).not.toThrow()
   })
@@ -282,7 +310,7 @@ describe('восстановление связей конфигураций', (
     const id = state.config.scanners[0]!.profileId
     state.updateProfile(id, { focalLength: 35 })
     state.createConfiguration('template', 4)
-    expect(useSceneStore.getState().config.scanners.every(s => s.focalLength === 35)).toBe(true)
+    expect(useSceneStore.getState().config.scanners.every((s) => s.focalLength === 35)).toBe(true)
   })
 })
 
@@ -296,14 +324,21 @@ describe('профили при восстановлении истории', ()
     state.saveVariant('Снимок после правки')
     state.undo()
     const result = useSceneStore.getState()
-    expect(result.catalog.find(p => p.id === id)!.focalLength).toBe(35)
-    expect(result.variants[0]!.config.scanners.every(s => s.focalLength === 35)).toBe(true)
+    expect(result.catalog.find((p) => p.id === id)!.focalLength).toBe(35)
+    expect(result.variants[0]!.config.scanners.every((s) => s.focalLength === 35)).toBe(true)
   })
   it('активирует старый inline профиль без потери оптики при изменении позы', async () => {
     const config = createDefaultConfig()
     config.scannerProfiles = []
-    config.scanners.forEach(s => { s.profileId = 'custom-legacy-profile'; s.focalLength = 21 })
-    const { useSceneStore } = await browserStore(new Map([['scanlab:variants:v1', JSON.stringify([{ id: 'legacy', name: 'Старый', config }])]]))
+    config.scanners.forEach((s) => {
+      s.profileId = 'custom-legacy-profile'
+      s.focalLength = 21
+    })
+    const { useSceneStore } = await browserStore(
+      new Map([
+        ['scanlab:variants:v1', JSON.stringify([{ id: 'legacy', name: 'Старый', config }])],
+      ]),
+    )
     const state = useSceneStore.getState()
     state.switchConfiguration('legacy')
     const scanner = useSceneStore.getState().config.scanners[0]!
@@ -317,19 +352,35 @@ describe('миграция пользовательских ID', () => {
   it('не заменяет старый снимок новой стартовой сценой при совпадении ID', async () => {
     const config = createDefaultConfig()
     config.name = 'Мой сохранённый'
-    const { useSceneStore, values, WORKSPACE_STORAGE_KEY } = await browserStore(new Map([['scanlab:variants:v1', JSON.stringify([{ id: 'starter-2', name: config.name, config }])]]))
+    const { useSceneStore, values, WORKSPACE_STORAGE_KEY } = await browserStore(
+      new Map([
+        ['scanlab:variants:v1', JSON.stringify([{ id: 'starter-2', name: config.name, config }])],
+      ]),
+    )
     const state = useSceneStore.getState()
     expect(state.activeConfigurationId).toBe('starter-2')
     expect(state.variants[0]!.config.name).toBe('Мой сохранённый')
-    expect(parseWorkspace(JSON.parse(values.get(WORKSPACE_STORAGE_KEY)!)).variants[0]!.config.name).toBe('Мой сохранённый')
+    expect(
+      parseWorkspace(JSON.parse(values.get(WORKSPACE_STORAGE_KEY)!)).variants[0]!.config.name,
+    ).toBe('Мой сохранённый')
   })
 })
 
 describe('каталог при первом обновлении приложения', () => {
   it('использует сохранённую оптику в новых стартовых схемах', async () => {
     const config = createDefaultConfig()
-    config.scanners.forEach(s => { s.focalLength = 35 })
-    const { useSceneStore } = await browserStore(new Map([['scanlab:scene:v2', JSON.stringify(config)]]))
-    expect(useSceneStore.getState().starterConfigurations.every(item => item.config.scanners.every(s => s.focalLength === 35))).toBe(true)
+    config.scanners.forEach((s) => {
+      s.focalLength = 35
+    })
+    const { useSceneStore } = await browserStore(
+      new Map([['scanlab:scene:v2', JSON.stringify(config)]]),
+    )
+    expect(
+      useSceneStore
+        .getState()
+        .starterConfigurations.every((item) =>
+          item.config.scanners.every((s) => s.focalLength === 35),
+        ),
+    ).toBe(true)
   })
 })

@@ -1,0 +1,5574 @@
+{
+  "kind": "scanlab-workspace",
+  "version": 1,
+  "config": {
+    "version": 2,
+    "modelRevision": 3,
+    "name": "ID5200 + 12 мм · 2 шт. · 1,75 м · поворот 90° · кандидат",
+    "currency": "RUB",
+    "forklift": {
+      "x": 0,
+      "z": -0.575,
+      "yaw": 0,
+      "forkHeight": 0.24
+    },
+    "containers": {
+      "width": 1.2,
+      "depth": 0.8,
+      "height": 0.72,
+      "gap": 0,
+      "stackOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0.575
+      },
+      "markingTemplates": {
+        "left": {
+          "symbology": "ean13",
+          "u": 0,
+          "v": 0,
+          "width": 0.09515789473684211,
+          "height": 0.035,
+          "rotation": 0,
+          "margin": 0.01,
+          "moduleWidth": 0.0008421052631578948,
+          "quietZone": {
+            "left": 11,
+            "right": 7,
+            "top": 0,
+            "bottom": 0
+          },
+          "inverted": true,
+          "enabled": true
+        },
+        "right": {
+          "symbology": "ean13",
+          "u": 0,
+          "v": 0,
+          "width": 0.09515789473684211,
+          "height": 0.035,
+          "rotation": 0,
+          "margin": 0.01,
+          "moduleWidth": 0.0008421052631578948,
+          "quietZone": {
+            "left": 11,
+            "right": 7,
+            "top": 0,
+            "bottom": 0
+          },
+          "inverted": true,
+          "enabled": true
+        }
+      },
+      "items": [
+        {
+          "id": "C1",
+          "name": "Контейнер 1",
+          "position": {
+            "x": 0,
+            "y": 0.36,
+            "z": 0.575
+          },
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "yaw": 0
+        },
+        {
+          "id": "C2",
+          "name": "Контейнер 2",
+          "position": {
+            "x": 0,
+            "y": 1.08,
+            "z": 0.575
+          },
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "yaw": 0
+        },
+        {
+          "id": "C3",
+          "name": "Контейнер 3",
+          "position": {
+            "x": 0,
+            "y": 1.7999999999999998,
+            "z": 0.575
+          },
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "yaw": 0
+        }
+      ]
+    },
+    "barcodes": [
+      {
+        "id": "BC-1",
+        "containerId": "C1",
+        "value": "2005127121971",
+        "symbology": "ean13",
+        "side": "left",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      },
+      {
+        "id": "BC-2",
+        "containerId": "C1",
+        "value": "2005127121971",
+        "symbology": "ean13",
+        "side": "right",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      },
+      {
+        "id": "BC-3",
+        "containerId": "C2",
+        "value": "2005127121988",
+        "symbology": "ean13",
+        "side": "left",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      },
+      {
+        "id": "BC-4",
+        "containerId": "C2",
+        "value": "2005127121988",
+        "symbology": "ean13",
+        "side": "right",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      },
+      {
+        "id": "BC-5",
+        "containerId": "C3",
+        "value": "2005127121995",
+        "symbology": "ean13",
+        "side": "left",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      },
+      {
+        "id": "BC-6",
+        "containerId": "C3",
+        "value": "2005127121995",
+        "symbology": "ean13",
+        "side": "right",
+        "u": 0,
+        "v": 0,
+        "width": 0.09515789473684211,
+        "height": 0.035,
+        "rotation": 0,
+        "margin": 0.01,
+        "moduleWidth": 0.0008421052631578948,
+        "quietZone": {
+          "left": 11,
+          "right": 7,
+          "top": 0,
+          "bottom": 0
+        },
+        "inverted": true,
+        "enabled": true,
+        "templateLinked": true
+      }
+    ],
+    "scanners": [
+      {
+        "id": "S01",
+        "name": "Сканер 01",
+        "profileId": "hikrobot-mv-id5200m-12mm-candidate",
+        "color": "#3675ee",
+        "position": {
+          "x": -2.4419759767597173,
+          "y": 1.3621023080402221,
+          "z": 0.192
+        },
+        "yaw": -90,
+        "pitch": -1.3093898194105607,
+        "roll": 90,
+        "bracketYaw": 0,
+        "bracketPitch": 0,
+        "bracketOffset": {
+          "x": 0,
+          "y": 0,
+          "z": -0.18
+        },
+        "opticalOffset": {
+          "x": -0.012,
+          "y": 0,
+          "z": -0.092
+        },
+        "mountId": "ST-1",
+        "mountOffset": {
+          "x": 0,
+          "y": 0.11999999999999988,
+          "z": 0
+        },
+        "enabled": true,
+        "showFrustum": true
+      },
+      {
+        "id": "S02",
+        "name": "Сканер 02",
+        "profileId": "hikrobot-mv-id5200m-12mm-candidate",
+        "color": "#9564d9",
+        "position": {
+          "x": 2.4419759767597173,
+          "y": 1.3621023080402221,
+          "z": 0.168
+        },
+        "yaw": 90,
+        "pitch": -1.3093898194105607,
+        "roll": 90,
+        "bracketYaw": 0,
+        "bracketPitch": 0,
+        "bracketOffset": {
+          "x": 0,
+          "y": 0,
+          "z": -0.18
+        },
+        "opticalOffset": {
+          "x": -0.012,
+          "y": 0,
+          "z": -0.092
+        },
+        "mountId": "ST-2",
+        "mountOffset": {
+          "x": 0,
+          "y": 0.11999999999999988,
+          "z": 0
+        },
+        "enabled": true,
+        "showFrustum": true
+      }
+    ],
+    "scannerProfiles": [
+      {
+        "revision": 1,
+        "comment": "Кандидат комплектации, не выбранный пользователем объектив. Идеализированный FOV по активному сенсору и фокусу 12 мм; требует проверки реального объектива, рабочего отрезка и резкости. Неизвестные паспортные границы и возможности не заполнены. Объектив и внешняя подсветка не включены в цену. Сведения об объективе: https://mvisionpro.ru/catalog/mv-id5200m/ ; Проверено 11.12.2026. Паспорт Hikrobot 2023-05-06: 20 Мп, rolling shutter, до 20 кадров/с и 36 кодов/с. C-mount: объектив и подсветка подбираются отдельно. Размер активной матрицы вычислен из разрешения и шага пикселя, мм = px × мкм / 1000. Скорость кодов/с не задаёт лимит кодов в кадре. ГРИП, дистанции, углы, инверсия и MultiCode не подтверждены. Цена по запросу: https://mvisionpro.ru/catalog/mv-id5200m/",
+        "bodyWidth": null,
+        "bodyHeight": null,
+        "bodyDepth": null,
+        "lensOffsetX": null,
+        "lensOffsetY": null,
+        "lensOffsetZ": null,
+        "manufacturer": "Hikrobot",
+        "model": "MV-ID5200M-00C-NNN",
+        "lensModel": "MVL-KF1228M-12MP (кандидат)",
+        "resolutionWidth": 5440,
+        "resolutionHeight": 3648,
+        "sensorWidth": 13.056,
+        "sensorHeight": 8.7552,
+        "pixelSize": 2.4,
+        "focalLength": 12,
+        "horizontalFov": null,
+        "verticalFov": null,
+        "fovSource": "sensor",
+        "fovReferenceDistance": null,
+        "fovTable": [],
+        "minDistance": null,
+        "maxDistance": null,
+        "focusDistance": null,
+        "depthOfFieldNear": null,
+        "depthOfFieldFar": null,
+        "minModuleWidth": null,
+        "minPixelsPerModule": null,
+        "maxReadAngle": null,
+        "maxCodes": null,
+        "supportedCodes": {
+          "ean13": true,
+          "code128": true,
+          "qr": true,
+          "datamatrix": true
+        },
+        "supportsMulticode": null,
+        "supportsInverse": null,
+        "dataSource": "datasheet",
+        "datasheetReference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf",
+        "specificationSources": {
+          "resolutionWidth": {
+            "kind": "datasheet",
+            "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+          },
+          "resolutionHeight": {
+            "kind": "datasheet",
+            "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+          },
+          "sensorWidth": {
+            "kind": "datasheet",
+            "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+          },
+          "sensorHeight": {
+            "kind": "datasheet",
+            "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+          },
+          "supportedCodes.ean13": {
+            "kind": "datasheet",
+            "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+          },
+          "supportedCodes.code128": {
+            "kind": "datasheet",
+            "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+          },
+          "supportedCodes.qr": {
+            "kind": "datasheet",
+            "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+          },
+          "supportedCodes.datamatrix": {
+            "kind": "datasheet",
+            "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+          },
+          "focalLength": {
+            "kind": "assumption",
+            "reference": "Инженерный кандидат комплектации MVL-KF1228M-12MP, 12 мм; не калибровка собранного считывателя. https://mvisionpro.ru/catalog/mv-id5200m/"
+          }
+        },
+        "readingMapSymbologies": [],
+        "price": null,
+        "priceCurrency": null,
+        "id": "hikrobot-mv-id5200m-12mm-candidate",
+        "name": "MV-ID5200M-00C-NNN"
+      }
+    ],
+    "stands": [
+      {
+        "id": "ST-1",
+        "name": "Стойка 1",
+        "position": {
+          "x": -2.4419759767597173,
+          "y": 0,
+          "z": 0.192
+        },
+        "height": 1.2421023080402223,
+        "yaw": 0,
+        "price": null
+      },
+      {
+        "id": "ST-2",
+        "name": "Стойка 2",
+        "position": {
+          "x": 2.4419759767597173,
+          "y": 0,
+          "z": 0.168
+        },
+        "height": 1.2421023080402223,
+        "yaw": 0,
+        "price": null
+      }
+    ],
+    "criteria": {
+      "maxAngle": 55,
+      "minPixelsPerModule": 2,
+      "minPixelHeight": 12,
+      "redundancyTarget": 2,
+      "coverageMode": "two_sides"
+    },
+    "scene": {
+      "floorSize": 12,
+      "stopWidth": 2.6,
+      "stopDepth": 4.4
+    }
+  },
+  "variants": [
+    {
+      "id": "hikrobot-3016-2-standard",
+      "name": "ID3016 · 2 шт. · 1,75 м · исходный шаблон",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "ID3016 · 2 шт. · 1,75 м · исходный шаблон",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C1",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C2",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C3",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-1",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-2",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-3",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-5",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-6",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S01",
+            "name": "Сканер 01",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#3675ee",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.192
+            },
+            "yaw": -90,
+            "pitch": -1.3093898194105607,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-1",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S02",
+            "name": "Сканер 02",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#9564d9",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.168
+            },
+            "yaw": 90,
+            "pitch": -1.3093898194105607,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-2",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "Проверено 11.12.2026. 1,4 Мп (1408 × 1024); 12M означает объектив 12 мм. Global shutter, 60 кадров/с, до 110 кодов/с, красная точечная и белая рассеянная подсветка. FOV и минимум модуля 1D — таблица Detection Range, 12 мм, стр. 4; не применять минимум 1D к QR/Data Matrix. Диапазон таблицы 60–2000 мм не объявлен рабочим диапазоном или ГРИП фиксированного фокуса. Размер матрицы = px × 3,45 мкм / 1000. Инверсия, MultiCode, ГРИП и угол не подтверждены. Цена 145 000 RUB — бюджетный ориентир пользователя; Scanstore показывает 143 445 RUB: https://scanstore.ru/catalog/scaners/industrial/MV-ID3016XM-12M-RBN.html . Не смешивать с ревизиями 1408 × 1200.",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "Hikrobot",
+            "model": "MV-ID3016XM-12M-RBN",
+            "lensModel": "Встроенный M12, 12 мм",
+            "resolutionWidth": 1408,
+            "resolutionHeight": 1024,
+            "sensorWidth": 4.8576,
+            "sensorHeight": 3.5328,
+            "pixelSize": 3.45,
+            "focalLength": 12,
+            "horizontalFov": null,
+            "verticalFov": null,
+            "fovSource": "table",
+            "fovReferenceDistance": null,
+            "fovTable": [
+              {
+                "distance": 0.06,
+                "width": 0.024399999999999998,
+                "height": 0.0179,
+                "minModule": 0.000017
+              },
+              {
+                "distance": 0.1,
+                "width": 0.0407,
+                "height": 0.0299,
+                "minModule": 0.000029
+              },
+              {
+                "distance": 0.3,
+                "width": 0.1221,
+                "height": 0.0897,
+                "minModule": 0.000087
+              },
+              {
+                "distance": 0.6,
+                "width": 0.24409999999999998,
+                "height": 0.17930000000000001,
+                "minModule": 0.00017299999999999998
+              },
+              {
+                "distance": 1,
+                "width": 0.4069,
+                "height": 0.2989,
+                "minModule": 0.0003
+              },
+              {
+                "distance": 2,
+                "width": 0.8138,
+                "height": 0.5978,
+                "minModule": 0.0006
+              }
+            ],
+            "minDistance": null,
+            "maxDistance": null,
+            "focusDistance": null,
+            "depthOfFieldNear": null,
+            "depthOfFieldFar": null,
+            "minModuleWidth": null,
+            "minPixelsPerModule": null,
+            "maxReadAngle": null,
+            "maxCodes": null,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": null,
+            "supportsInverse": null,
+            "dataSource": "datasheet",
+            "datasheetReference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM",
+            "specificationSources": {
+              "resolutionWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "resolutionHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "sensorWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "sensorHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "supportedCodes.ean13": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.code128": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.qr": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.datamatrix": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "focalLength": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "fovTable": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "readingMapSymbologies": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "price": {
+                "kind": "assumption",
+                "reference": "Бюджетный ориентир пользователя ≈145 000 RUB/шт., 11.12.2026; не коммерческое предложение"
+              }
+            },
+            "readingMapSymbologies": ["ean13", "code128"],
+            "price": 145000,
+            "priceCurrency": "RUB",
+            "id": "hikrobot-mv-id3016xm-12m-rbn",
+            "name": "MV-ID3016XM-12M-RBN"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-1",
+            "name": "Стойка 1",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 0,
+              "z": 0.192
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-2",
+            "name": "Стойка 2",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 0,
+              "z": 0.168
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "two_sides"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    },
+    {
+      "id": "hikrobot-3016-4-standard",
+      "name": "ID3016 · 4 шт. · 1,75 м · исходный шаблон",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "ID3016 · 4 шт. · 1,75 м · исходный шаблон",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C1",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C2",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C3",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-1",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-2",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-3",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-5",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-6",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S01",
+            "name": "Сканер 01",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#3675ee",
+            "position": {
+              "x": -2.4426649444350863,
+              "y": 1.002094631559747,
+              "z": 0.03410129143944993
+            },
+            "yaw": -94.89909245378777,
+            "pitch": -1.304607815139269,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-1",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S02",
+            "name": "Сканер 02",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#9564d9",
+            "position": {
+              "x": 2.440615317042772,
+              "y": 1.002094631559747,
+              "z": 0.010188971862447882
+            },
+            "yaw": 94.89909245378777,
+            "pitch": -1.304607815139269,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-2",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S03",
+            "name": "Сканер 03",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#1aa58b",
+            "position": {
+              "x": -2.440615317042772,
+              "y": 2.082094631559747,
+              "z": 0.3498110281375521
+            },
+            "yaw": -85.10090754621223,
+            "pitch": -1.304607815139269,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-3",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S04",
+            "name": "Сканер 04",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#d78433",
+            "position": {
+              "x": 2.4426649444350863,
+              "y": 2.082094631559747,
+              "z": 0.3258987085605501
+            },
+            "yaw": 85.10090754621223,
+            "pitch": -1.304607815139269,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-4",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "Проверено 11.12.2026. 1,4 Мп (1408 × 1024); 12M означает объектив 12 мм. Global shutter, 60 кадров/с, до 110 кодов/с, красная точечная и белая рассеянная подсветка. FOV и минимум модуля 1D — таблица Detection Range, 12 мм, стр. 4; не применять минимум 1D к QR/Data Matrix. Диапазон таблицы 60–2000 мм не объявлен рабочим диапазоном или ГРИП фиксированного фокуса. Размер матрицы = px × 3,45 мкм / 1000. Инверсия, MultiCode, ГРИП и угол не подтверждены. Цена 145 000 RUB — бюджетный ориентир пользователя; Scanstore показывает 143 445 RUB: https://scanstore.ru/catalog/scaners/industrial/MV-ID3016XM-12M-RBN.html . Не смешивать с ревизиями 1408 × 1200.",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "Hikrobot",
+            "model": "MV-ID3016XM-12M-RBN",
+            "lensModel": "Встроенный M12, 12 мм",
+            "resolutionWidth": 1408,
+            "resolutionHeight": 1024,
+            "sensorWidth": 4.8576,
+            "sensorHeight": 3.5328,
+            "pixelSize": 3.45,
+            "focalLength": 12,
+            "horizontalFov": null,
+            "verticalFov": null,
+            "fovSource": "table",
+            "fovReferenceDistance": null,
+            "fovTable": [
+              {
+                "distance": 0.06,
+                "width": 0.024399999999999998,
+                "height": 0.0179,
+                "minModule": 0.000017
+              },
+              {
+                "distance": 0.1,
+                "width": 0.0407,
+                "height": 0.0299,
+                "minModule": 0.000029
+              },
+              {
+                "distance": 0.3,
+                "width": 0.1221,
+                "height": 0.0897,
+                "minModule": 0.000087
+              },
+              {
+                "distance": 0.6,
+                "width": 0.24409999999999998,
+                "height": 0.17930000000000001,
+                "minModule": 0.00017299999999999998
+              },
+              {
+                "distance": 1,
+                "width": 0.4069,
+                "height": 0.2989,
+                "minModule": 0.0003
+              },
+              {
+                "distance": 2,
+                "width": 0.8138,
+                "height": 0.5978,
+                "minModule": 0.0006
+              }
+            ],
+            "minDistance": null,
+            "maxDistance": null,
+            "focusDistance": null,
+            "depthOfFieldNear": null,
+            "depthOfFieldFar": null,
+            "minModuleWidth": null,
+            "minPixelsPerModule": null,
+            "maxReadAngle": null,
+            "maxCodes": null,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": null,
+            "supportsInverse": null,
+            "dataSource": "datasheet",
+            "datasheetReference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM",
+            "specificationSources": {
+              "resolutionWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "resolutionHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "sensorWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "sensorHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "supportedCodes.ean13": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.code128": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.qr": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.datamatrix": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "focalLength": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "fovTable": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "readingMapSymbologies": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "price": {
+                "kind": "assumption",
+                "reference": "Бюджетный ориентир пользователя ≈145 000 RUB/шт., 11.12.2026; не коммерческое предложение"
+              }
+            },
+            "readingMapSymbologies": ["ean13", "code128"],
+            "price": 145000,
+            "priceCurrency": "RUB",
+            "id": "hikrobot-mv-id3016xm-12m-rbn",
+            "name": "MV-ID3016XM-12M-RBN"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-1",
+            "name": "Стойка 1",
+            "position": {
+              "x": -2.4426649444350863,
+              "y": 0,
+              "z": 0.03410129143944993
+            },
+            "height": 0.882094631559747,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-2",
+            "name": "Стойка 2",
+            "position": {
+              "x": 2.440615317042772,
+              "y": 0,
+              "z": 0.010188971862447882
+            },
+            "height": 0.882094631559747,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-3",
+            "name": "Стойка 3",
+            "position": {
+              "x": -2.440615317042772,
+              "y": 0,
+              "z": 0.3498110281375521
+            },
+            "height": 1.9620946315597467,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-4",
+            "name": "Стойка 4",
+            "position": {
+              "x": 2.4426649444350863,
+              "y": 0,
+              "z": 0.3258987085605501
+            },
+            "height": 1.9620946315597467,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "two_sides"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    },
+    {
+      "id": "hikrobot-3016-6-standard",
+      "name": "ID3016 · 6 шт. · 1,75 м",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "ID3016 · 6 шт. · 1,75 м",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C1",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C2",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C3",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-1",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-2",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-3",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-5",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-6",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S01",
+            "name": "Сканер 01",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#3675ee",
+            "position": {
+              "x": -2.442681811099941,
+              "y": 0.642072097035854,
+              "z": -0.12371326071114547
+            },
+            "yaw": -99.72757855140162,
+            "pitch": -1.2905701597620403,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-1",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S02",
+            "name": "Сканер 02",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#9564d9",
+            "position": {
+              "x": 2.4386266795372804,
+              "y": 0.642072097035854,
+              "z": -0.14736819482666386
+            },
+            "yaw": 99.72757855140162,
+            "pitch": -1.2905701597620403,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-2",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S03",
+            "name": "Сканер 03",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#1aa58b",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.192
+            },
+            "yaw": -90,
+            "pitch": -1.3093898194105607,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-3",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S04",
+            "name": "Сканер 04",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#d78433",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.168
+            },
+            "yaw": 90,
+            "pitch": -1.3093898194105607,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-4",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S05",
+            "name": "Сканер 05",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#d56189",
+            "position": {
+              "x": -2.4386266795372804,
+              "y": 2.082072097035854,
+              "z": 0.507368194826664
+            },
+            "yaw": -80.2724214485984,
+            "pitch": -1.2905701597620403,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-5",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S06",
+            "name": "Сканер 06",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#498dae",
+            "position": {
+              "x": 2.442681811099941,
+              "y": 2.082072097035854,
+              "z": 0.4837132607111455
+            },
+            "yaw": 80.2724214485984,
+            "pitch": -1.2905701597620403,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-6",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "Проверено 11.12.2026. 1,4 Мп (1408 × 1024); 12M означает объектив 12 мм. Global shutter, 60 кадров/с, до 110 кодов/с, красная точечная и белая рассеянная подсветка. FOV и минимум модуля 1D — таблица Detection Range, 12 мм, стр. 4; не применять минимум 1D к QR/Data Matrix. Диапазон таблицы 60–2000 мм не объявлен рабочим диапазоном или ГРИП фиксированного фокуса. Размер матрицы = px × 3,45 мкм / 1000. Инверсия, MultiCode, ГРИП и угол не подтверждены. Цена 145 000 RUB — бюджетный ориентир пользователя; Scanstore показывает 143 445 RUB: https://scanstore.ru/catalog/scaners/industrial/MV-ID3016XM-12M-RBN.html . Не смешивать с ревизиями 1408 × 1200.",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "Hikrobot",
+            "model": "MV-ID3016XM-12M-RBN",
+            "lensModel": "Встроенный M12, 12 мм",
+            "resolutionWidth": 1408,
+            "resolutionHeight": 1024,
+            "sensorWidth": 4.8576,
+            "sensorHeight": 3.5328,
+            "pixelSize": 3.45,
+            "focalLength": 12,
+            "horizontalFov": null,
+            "verticalFov": null,
+            "fovSource": "table",
+            "fovReferenceDistance": null,
+            "fovTable": [
+              {
+                "distance": 0.06,
+                "width": 0.024399999999999998,
+                "height": 0.0179,
+                "minModule": 0.000017
+              },
+              {
+                "distance": 0.1,
+                "width": 0.0407,
+                "height": 0.0299,
+                "minModule": 0.000029
+              },
+              {
+                "distance": 0.3,
+                "width": 0.1221,
+                "height": 0.0897,
+                "minModule": 0.000087
+              },
+              {
+                "distance": 0.6,
+                "width": 0.24409999999999998,
+                "height": 0.17930000000000001,
+                "minModule": 0.00017299999999999998
+              },
+              {
+                "distance": 1,
+                "width": 0.4069,
+                "height": 0.2989,
+                "minModule": 0.0003
+              },
+              {
+                "distance": 2,
+                "width": 0.8138,
+                "height": 0.5978,
+                "minModule": 0.0006
+              }
+            ],
+            "minDistance": null,
+            "maxDistance": null,
+            "focusDistance": null,
+            "depthOfFieldNear": null,
+            "depthOfFieldFar": null,
+            "minModuleWidth": null,
+            "minPixelsPerModule": null,
+            "maxReadAngle": null,
+            "maxCodes": null,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": null,
+            "supportsInverse": null,
+            "dataSource": "datasheet",
+            "datasheetReference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM",
+            "specificationSources": {
+              "resolutionWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "resolutionHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "sensorWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "sensorHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "supportedCodes.ean13": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.code128": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.qr": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.datamatrix": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "focalLength": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "fovTable": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "readingMapSymbologies": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "price": {
+                "kind": "assumption",
+                "reference": "Бюджетный ориентир пользователя ≈145 000 RUB/шт., 11.12.2026; не коммерческое предложение"
+              }
+            },
+            "readingMapSymbologies": ["ean13", "code128"],
+            "price": 145000,
+            "priceCurrency": "RUB",
+            "id": "hikrobot-mv-id3016xm-12m-rbn",
+            "name": "MV-ID3016XM-12M-RBN"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-1",
+            "name": "Стойка 1",
+            "position": {
+              "x": -2.442681811099941,
+              "y": 0,
+              "z": -0.12371326071114547
+            },
+            "height": 0.522072097035854,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-2",
+            "name": "Стойка 2",
+            "position": {
+              "x": 2.4386266795372804,
+              "y": 0,
+              "z": -0.14736819482666386
+            },
+            "height": 0.522072097035854,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-3",
+            "name": "Стойка 3",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 0,
+              "z": 0.192
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-4",
+            "name": "Стойка 4",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 0,
+              "z": 0.168
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-5",
+            "name": "Стойка 5",
+            "position": {
+              "x": -2.4386266795372804,
+              "y": 0,
+              "z": 0.507368194826664
+            },
+            "height": 1.962072097035854,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-6",
+            "name": "Стойка 6",
+            "position": {
+              "x": 2.442681811099941,
+              "y": 0,
+              "z": 0.4837132607111455
+            },
+            "height": 1.962072097035854,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "two_sides"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    },
+    {
+      "id": "hikrobot-3016-4-portrait",
+      "name": "ID3016 · 4 шт. · 1,95 м · поворот 90° · малый PPM",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "ID3016 · 4 шт. · 1,95 м · поворот 90° · малый PPM",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C1",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C2",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C3",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-1",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-2",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-3",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-5",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-6",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S01",
+            "name": "Сканер 01",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#3675ee",
+            "position": {
+              "x": -2.6426301915165604,
+              "y": 1.0018812273544604,
+              "z": 0.0349100512467925
+            },
+            "yaw": -94.39870535499553,
+            "pitch": -1.1716728315891238,
+            "roll": 90,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-1",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S02",
+            "name": "Сканер 02",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#9564d9",
+            "position": {
+              "x": 2.6407894755433268,
+              "y": 1.0018812273544604,
+              "z": 0.010980743594754538
+            },
+            "yaw": 94.39870535499553,
+            "pitch": -1.1716728315891238,
+            "roll": 90,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-2",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S03",
+            "name": "Сканер 03",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#1aa58b",
+            "position": {
+              "x": -2.6407894755433268,
+              "y": 2.0818812273544602,
+              "z": 0.34901925640524545
+            },
+            "yaw": -85.60129464500447,
+            "pitch": -1.1716728315891238,
+            "roll": 90,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-3",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S04",
+            "name": "Сканер 04",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#d78433",
+            "position": {
+              "x": 2.6426301915165604,
+              "y": 2.0818812273544602,
+              "z": 0.3250899487532075
+            },
+            "yaw": 85.60129464500447,
+            "pitch": -1.1716728315891238,
+            "roll": 90,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-4",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "Проверено 11.12.2026. 1,4 Мп (1408 × 1024); 12M означает объектив 12 мм. Global shutter, 60 кадров/с, до 110 кодов/с, красная точечная и белая рассеянная подсветка. FOV и минимум модуля 1D — таблица Detection Range, 12 мм, стр. 4; не применять минимум 1D к QR/Data Matrix. Диапазон таблицы 60–2000 мм не объявлен рабочим диапазоном или ГРИП фиксированного фокуса. Размер матрицы = px × 3,45 мкм / 1000. Инверсия, MultiCode, ГРИП и угол не подтверждены. Цена 145 000 RUB — бюджетный ориентир пользователя; Scanstore показывает 143 445 RUB: https://scanstore.ru/catalog/scaners/industrial/MV-ID3016XM-12M-RBN.html . Не смешивать с ревизиями 1408 × 1200.",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "Hikrobot",
+            "model": "MV-ID3016XM-12M-RBN",
+            "lensModel": "Встроенный M12, 12 мм",
+            "resolutionWidth": 1408,
+            "resolutionHeight": 1024,
+            "sensorWidth": 4.8576,
+            "sensorHeight": 3.5328,
+            "pixelSize": 3.45,
+            "focalLength": 12,
+            "horizontalFov": null,
+            "verticalFov": null,
+            "fovSource": "table",
+            "fovReferenceDistance": null,
+            "fovTable": [
+              {
+                "distance": 0.06,
+                "width": 0.024399999999999998,
+                "height": 0.0179,
+                "minModule": 0.000017
+              },
+              {
+                "distance": 0.1,
+                "width": 0.0407,
+                "height": 0.0299,
+                "minModule": 0.000029
+              },
+              {
+                "distance": 0.3,
+                "width": 0.1221,
+                "height": 0.0897,
+                "minModule": 0.000087
+              },
+              {
+                "distance": 0.6,
+                "width": 0.24409999999999998,
+                "height": 0.17930000000000001,
+                "minModule": 0.00017299999999999998
+              },
+              {
+                "distance": 1,
+                "width": 0.4069,
+                "height": 0.2989,
+                "minModule": 0.0003
+              },
+              {
+                "distance": 2,
+                "width": 0.8138,
+                "height": 0.5978,
+                "minModule": 0.0006
+              }
+            ],
+            "minDistance": null,
+            "maxDistance": null,
+            "focusDistance": null,
+            "depthOfFieldNear": null,
+            "depthOfFieldFar": null,
+            "minModuleWidth": null,
+            "minPixelsPerModule": null,
+            "maxReadAngle": null,
+            "maxCodes": null,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": null,
+            "supportsInverse": null,
+            "dataSource": "datasheet",
+            "datasheetReference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM",
+            "specificationSources": {
+              "resolutionWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "resolutionHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "sensorWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "sensorHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "supportedCodes.ean13": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.code128": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.qr": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.datamatrix": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "focalLength": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "fovTable": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "readingMapSymbologies": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "price": {
+                "kind": "assumption",
+                "reference": "Бюджетный ориентир пользователя ≈145 000 RUB/шт., 11.12.2026; не коммерческое предложение"
+              }
+            },
+            "readingMapSymbologies": ["ean13", "code128"],
+            "price": 145000,
+            "priceCurrency": "RUB",
+            "id": "hikrobot-mv-id3016xm-12m-rbn",
+            "name": "MV-ID3016XM-12M-RBN"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-1",
+            "name": "Стойка 1",
+            "position": {
+              "x": -2.6426301915165604,
+              "y": 0,
+              "z": 0.0349100512467925
+            },
+            "height": 0.8818812273544604,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-2",
+            "name": "Стойка 2",
+            "position": {
+              "x": 2.6407894755433268,
+              "y": 0,
+              "z": 0.010980743594754538
+            },
+            "height": 0.8818812273544604,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-3",
+            "name": "Стойка 3",
+            "position": {
+              "x": -2.6407894755433268,
+              "y": 0,
+              "z": 0.34901925640524545
+            },
+            "height": 1.9618812273544601,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-4",
+            "name": "Стойка 4",
+            "position": {
+              "x": 2.6426301915165604,
+              "y": 0,
+              "z": 0.3250899487532075
+            },
+            "height": 1.9618812273544601,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "two_sides"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    },
+    {
+      "id": "hikrobot-3016-6-close",
+      "name": "ID3016 · 6 шт. · 1,2 м · кандидат",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "ID3016 · 6 шт. · 1,2 м · кандидат",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C1",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C2",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C3",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-1",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-2",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-3",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-5",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-6",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S01",
+            "name": "Сканер 01",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#3675ee",
+            "position": {
+              "x": -1.892116905791703,
+              "y": 0.6429735492763756,
+              "z": -0.13065990957107282
+            },
+            "yaw": -104.0362434679265,
+            "pitch": -1.8521902291172785,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-1",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S02",
+            "name": "Сканер 02",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#9564d9",
+            "position": {
+              "x": 1.886296050790831,
+              "y": 0.6429735492763756,
+              "z": -0.1539433295745608
+            },
+            "yaw": 104.0362434679265,
+            "pitch": -1.8521902291172785,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-2",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S03",
+            "name": "Сканер 03",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#1aa58b",
+            "position": {
+              "x": -1.891948931442082,
+              "y": 1.3630649643814028,
+              "z": 0.192
+            },
+            "yaw": -90,
+            "pitch": -1.9091524329963783,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-3",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S04",
+            "name": "Сканер 04",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#d78433",
+            "position": {
+              "x": 1.891948931442082,
+              "y": 1.3630649643814028,
+              "z": 0.168
+            },
+            "yaw": 90,
+            "pitch": -1.9091524329963783,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-4",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S05",
+            "name": "Сканер 05",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#d56189",
+            "position": {
+              "x": -1.886296050790831,
+              "y": 2.0829735492763755,
+              "z": 0.5139433295745608
+            },
+            "yaw": -75.96375653207352,
+            "pitch": -1.8521902291172785,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-5",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S06",
+            "name": "Сканер 06",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#498dae",
+            "position": {
+              "x": 1.8921169057917029,
+              "y": 2.0829735492763755,
+              "z": 0.49065990957107286
+            },
+            "yaw": 75.96375653207352,
+            "pitch": -1.8521902291172785,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-6",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "Проверено 11.12.2026. 1,4 Мп (1408 × 1024); 12M означает объектив 12 мм. Global shutter, 60 кадров/с, до 110 кодов/с, красная точечная и белая рассеянная подсветка. FOV и минимум модуля 1D — таблица Detection Range, 12 мм, стр. 4; не применять минимум 1D к QR/Data Matrix. Диапазон таблицы 60–2000 мм не объявлен рабочим диапазоном или ГРИП фиксированного фокуса. Размер матрицы = px × 3,45 мкм / 1000. Инверсия, MultiCode, ГРИП и угол не подтверждены. Цена 145 000 RUB — бюджетный ориентир пользователя; Scanstore показывает 143 445 RUB: https://scanstore.ru/catalog/scaners/industrial/MV-ID3016XM-12M-RBN.html . Не смешивать с ревизиями 1408 × 1200.",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "Hikrobot",
+            "model": "MV-ID3016XM-12M-RBN",
+            "lensModel": "Встроенный M12, 12 мм",
+            "resolutionWidth": 1408,
+            "resolutionHeight": 1024,
+            "sensorWidth": 4.8576,
+            "sensorHeight": 3.5328,
+            "pixelSize": 3.45,
+            "focalLength": 12,
+            "horizontalFov": null,
+            "verticalFov": null,
+            "fovSource": "table",
+            "fovReferenceDistance": null,
+            "fovTable": [
+              {
+                "distance": 0.06,
+                "width": 0.024399999999999998,
+                "height": 0.0179,
+                "minModule": 0.000017
+              },
+              {
+                "distance": 0.1,
+                "width": 0.0407,
+                "height": 0.0299,
+                "minModule": 0.000029
+              },
+              {
+                "distance": 0.3,
+                "width": 0.1221,
+                "height": 0.0897,
+                "minModule": 0.000087
+              },
+              {
+                "distance": 0.6,
+                "width": 0.24409999999999998,
+                "height": 0.17930000000000001,
+                "minModule": 0.00017299999999999998
+              },
+              {
+                "distance": 1,
+                "width": 0.4069,
+                "height": 0.2989,
+                "minModule": 0.0003
+              },
+              {
+                "distance": 2,
+                "width": 0.8138,
+                "height": 0.5978,
+                "minModule": 0.0006
+              }
+            ],
+            "minDistance": null,
+            "maxDistance": null,
+            "focusDistance": null,
+            "depthOfFieldNear": null,
+            "depthOfFieldFar": null,
+            "minModuleWidth": null,
+            "minPixelsPerModule": null,
+            "maxReadAngle": null,
+            "maxCodes": null,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": null,
+            "supportsInverse": null,
+            "dataSource": "datasheet",
+            "datasheetReference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM",
+            "specificationSources": {
+              "resolutionWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "resolutionHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "sensorWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "sensorHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "supportedCodes.ean13": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.code128": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.qr": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.datamatrix": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "focalLength": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "fovTable": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "readingMapSymbologies": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "price": {
+                "kind": "assumption",
+                "reference": "Бюджетный ориентир пользователя ≈145 000 RUB/шт., 11.12.2026; не коммерческое предложение"
+              }
+            },
+            "readingMapSymbologies": ["ean13", "code128"],
+            "price": 145000,
+            "priceCurrency": "RUB",
+            "id": "hikrobot-mv-id3016xm-12m-rbn",
+            "name": "MV-ID3016XM-12M-RBN"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-1",
+            "name": "Стойка 1",
+            "position": {
+              "x": -1.892116905791703,
+              "y": 0,
+              "z": -0.13065990957107282
+            },
+            "height": 0.5229735492763756,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-2",
+            "name": "Стойка 2",
+            "position": {
+              "x": 1.886296050790831,
+              "y": 0,
+              "z": -0.1539433295745608
+            },
+            "height": 0.5229735492763756,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-3",
+            "name": "Стойка 3",
+            "position": {
+              "x": -1.891948931442082,
+              "y": 0,
+              "z": 0.192
+            },
+            "height": 1.2430649643814027,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-4",
+            "name": "Стойка 4",
+            "position": {
+              "x": 1.891948931442082,
+              "y": 0,
+              "z": 0.168
+            },
+            "height": 1.2430649643814027,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-5",
+            "name": "Стойка 5",
+            "position": {
+              "x": -1.886296050790831,
+              "y": 0,
+              "z": 0.5139433295745608
+            },
+            "height": 1.9629735492763754,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-6",
+            "name": "Стойка 6",
+            "position": {
+              "x": 1.8921169057917029,
+              "y": 0,
+              "z": 0.49065990957107286
+            },
+            "height": 1.9629735492763754,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "two_sides"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    },
+    {
+      "id": "hikrobot-3016-3-left",
+      "name": "ID3016 · 3 шт. · 1,2 м · только слева",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "ID3016 · 3 шт. · 1,2 м · только слева",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C1",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C2",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C3",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-1",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-2",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-3",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-5",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-6",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S01",
+            "name": "Сканер 01",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#3675ee",
+            "position": {
+              "x": -1.892116905791703,
+              "y": 0.6429735492763756,
+              "z": -0.13065990957107282
+            },
+            "yaw": -104.0362434679265,
+            "pitch": -1.8521902291172785,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-1",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.12,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S02",
+            "name": "Сканер 02",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#9564d9",
+            "position": {
+              "x": -1.891948931442082,
+              "y": 1.3630649643814028,
+              "z": 0.192
+            },
+            "yaw": -90,
+            "pitch": -1.9091524329963783,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-2",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S03",
+            "name": "Сканер 03",
+            "profileId": "hikrobot-mv-id3016xm-12m-rbn",
+            "color": "#1aa58b",
+            "position": {
+              "x": -1.886296050790831,
+              "y": 2.0829735492763755,
+              "z": 0.5139433295745608
+            },
+            "yaw": -75.96375653207352,
+            "pitch": -1.8521902291172785,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-3",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.1200000000000001,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "Проверено 11.12.2026. 1,4 Мп (1408 × 1024); 12M означает объектив 12 мм. Global shutter, 60 кадров/с, до 110 кодов/с, красная точечная и белая рассеянная подсветка. FOV и минимум модуля 1D — таблица Detection Range, 12 мм, стр. 4; не применять минимум 1D к QR/Data Matrix. Диапазон таблицы 60–2000 мм не объявлен рабочим диапазоном или ГРИП фиксированного фокуса. Размер матрицы = px × 3,45 мкм / 1000. Инверсия, MultiCode, ГРИП и угол не подтверждены. Цена 145 000 RUB — бюджетный ориентир пользователя; Scanstore показывает 143 445 RUB: https://scanstore.ru/catalog/scaners/industrial/MV-ID3016XM-12M-RBN.html . Не смешивать с ревизиями 1408 × 1200.",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "Hikrobot",
+            "model": "MV-ID3016XM-12M-RBN",
+            "lensModel": "Встроенный M12, 12 мм",
+            "resolutionWidth": 1408,
+            "resolutionHeight": 1024,
+            "sensorWidth": 4.8576,
+            "sensorHeight": 3.5328,
+            "pixelSize": 3.45,
+            "focalLength": 12,
+            "horizontalFov": null,
+            "verticalFov": null,
+            "fovSource": "table",
+            "fovReferenceDistance": null,
+            "fovTable": [
+              {
+                "distance": 0.06,
+                "width": 0.024399999999999998,
+                "height": 0.0179,
+                "minModule": 0.000017
+              },
+              {
+                "distance": 0.1,
+                "width": 0.0407,
+                "height": 0.0299,
+                "minModule": 0.000029
+              },
+              {
+                "distance": 0.3,
+                "width": 0.1221,
+                "height": 0.0897,
+                "minModule": 0.000087
+              },
+              {
+                "distance": 0.6,
+                "width": 0.24409999999999998,
+                "height": 0.17930000000000001,
+                "minModule": 0.00017299999999999998
+              },
+              {
+                "distance": 1,
+                "width": 0.4069,
+                "height": 0.2989,
+                "minModule": 0.0003
+              },
+              {
+                "distance": 2,
+                "width": 0.8138,
+                "height": 0.5978,
+                "minModule": 0.0006
+              }
+            ],
+            "minDistance": null,
+            "maxDistance": null,
+            "focusDistance": null,
+            "depthOfFieldNear": null,
+            "depthOfFieldFar": null,
+            "minModuleWidth": null,
+            "minPixelsPerModule": null,
+            "maxReadAngle": null,
+            "maxCodes": null,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": null,
+            "supportsInverse": null,
+            "dataSource": "datasheet",
+            "datasheetReference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM",
+            "specificationSources": {
+              "resolutionWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "resolutionHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "sensorWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "sensorHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "supportedCodes.ean13": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.code128": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.qr": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "supportedCodes.datamatrix": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+              },
+              "focalLength": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "fovTable": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "readingMapSymbologies": {
+                "kind": "datasheet",
+                "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+              },
+              "price": {
+                "kind": "assumption",
+                "reference": "Бюджетный ориентир пользователя ≈145 000 RUB/шт., 11.12.2026; не коммерческое предложение"
+              }
+            },
+            "readingMapSymbologies": ["ean13", "code128"],
+            "price": 145000,
+            "priceCurrency": "RUB",
+            "id": "hikrobot-mv-id3016xm-12m-rbn",
+            "name": "MV-ID3016XM-12M-RBN"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-1",
+            "name": "Стойка 1",
+            "position": {
+              "x": -1.892116905791703,
+              "y": 0,
+              "z": -0.13065990957107282
+            },
+            "height": 0.5229735492763756,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-2",
+            "name": "Стойка 2",
+            "position": {
+              "x": -1.891948931442082,
+              "y": 0,
+              "z": 0.192
+            },
+            "height": 1.2430649643814027,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-3",
+            "name": "Стойка 3",
+            "position": {
+              "x": -1.886296050790831,
+              "y": 0,
+              "z": 0.5139433295745608
+            },
+            "height": 1.9629735492763754,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "sufficient"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    },
+    {
+      "id": "hikrobot-5200-2-landscape",
+      "name": "ID5200 + 12 мм · 2 шт. · 1,75 м · без поворота",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "ID5200 + 12 мм · 2 шт. · 1,75 м · без поворота",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C1",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C2",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C3",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-1",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-2",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-3",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-5",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-6",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S01",
+            "name": "Сканер 01",
+            "profileId": "hikrobot-mv-id5200m-12mm-candidate",
+            "color": "#3675ee",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.192
+            },
+            "yaw": -90,
+            "pitch": -1.3093898194105607,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-1",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S02",
+            "name": "Сканер 02",
+            "profileId": "hikrobot-mv-id5200m-12mm-candidate",
+            "color": "#9564d9",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.168
+            },
+            "yaw": 90,
+            "pitch": -1.3093898194105607,
+            "roll": 0,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-2",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "Кандидат комплектации, не выбранный пользователем объектив. Идеализированный FOV по активному сенсору и фокусу 12 мм; требует проверки реального объектива, рабочего отрезка и резкости. Неизвестные паспортные границы и возможности не заполнены. Объектив и внешняя подсветка не включены в цену. Сведения об объективе: https://mvisionpro.ru/catalog/mv-id5200m/ ; Проверено 11.12.2026. Паспорт Hikrobot 2023-05-06: 20 Мп, rolling shutter, до 20 кадров/с и 36 кодов/с. C-mount: объектив и подсветка подбираются отдельно. Размер активной матрицы вычислен из разрешения и шага пикселя, мм = px × мкм / 1000. Скорость кодов/с не задаёт лимит кодов в кадре. ГРИП, дистанции, углы, инверсия и MultiCode не подтверждены. Цена по запросу: https://mvisionpro.ru/catalog/mv-id5200m/",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "Hikrobot",
+            "model": "MV-ID5200M-00C-NNN",
+            "lensModel": "MVL-KF1228M-12MP (кандидат)",
+            "resolutionWidth": 5440,
+            "resolutionHeight": 3648,
+            "sensorWidth": 13.056,
+            "sensorHeight": 8.7552,
+            "pixelSize": 2.4,
+            "focalLength": 12,
+            "horizontalFov": null,
+            "verticalFov": null,
+            "fovSource": "sensor",
+            "fovReferenceDistance": null,
+            "fovTable": [],
+            "minDistance": null,
+            "maxDistance": null,
+            "focusDistance": null,
+            "depthOfFieldNear": null,
+            "depthOfFieldFar": null,
+            "minModuleWidth": null,
+            "minPixelsPerModule": null,
+            "maxReadAngle": null,
+            "maxCodes": null,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": null,
+            "supportsInverse": null,
+            "dataSource": "datasheet",
+            "datasheetReference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf",
+            "specificationSources": {
+              "resolutionWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "resolutionHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "sensorWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "sensorHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "supportedCodes.ean13": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "supportedCodes.code128": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "supportedCodes.qr": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "supportedCodes.datamatrix": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "focalLength": {
+                "kind": "assumption",
+                "reference": "Инженерный кандидат комплектации MVL-KF1228M-12MP, 12 мм; не калибровка собранного считывателя. https://mvisionpro.ru/catalog/mv-id5200m/"
+              }
+            },
+            "readingMapSymbologies": [],
+            "price": null,
+            "priceCurrency": null,
+            "id": "hikrobot-mv-id5200m-12mm-candidate",
+            "name": "MV-ID5200M-00C-NNN"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-1",
+            "name": "Стойка 1",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 0,
+              "z": 0.192
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-2",
+            "name": "Стойка 2",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 0,
+              "z": 0.168
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "two_sides"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    },
+    {
+      "id": "hikrobot-5200-2-portrait",
+      "name": "ID5200 + 12 мм · 2 шт. · 1,75 м · поворот 90° · кандидат",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "ID5200 + 12 мм · 2 шт. · 1,75 м · поворот 90° · кандидат",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C1",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C2",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C3",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-1",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-2",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-3",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-5",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-6",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S01",
+            "name": "Сканер 01",
+            "profileId": "hikrobot-mv-id5200m-12mm-candidate",
+            "color": "#3675ee",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.192
+            },
+            "yaw": -90,
+            "pitch": -1.3093898194105607,
+            "roll": 90,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-1",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          },
+          {
+            "id": "S02",
+            "name": "Сканер 02",
+            "profileId": "hikrobot-mv-id5200m-12mm-candidate",
+            "color": "#9564d9",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.168
+            },
+            "yaw": 90,
+            "pitch": -1.3093898194105607,
+            "roll": 90,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-2",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "Кандидат комплектации, не выбранный пользователем объектив. Идеализированный FOV по активному сенсору и фокусу 12 мм; требует проверки реального объектива, рабочего отрезка и резкости. Неизвестные паспортные границы и возможности не заполнены. Объектив и внешняя подсветка не включены в цену. Сведения об объективе: https://mvisionpro.ru/catalog/mv-id5200m/ ; Проверено 11.12.2026. Паспорт Hikrobot 2023-05-06: 20 Мп, rolling shutter, до 20 кадров/с и 36 кодов/с. C-mount: объектив и подсветка подбираются отдельно. Размер активной матрицы вычислен из разрешения и шага пикселя, мм = px × мкм / 1000. Скорость кодов/с не задаёт лимит кодов в кадре. ГРИП, дистанции, углы, инверсия и MultiCode не подтверждены. Цена по запросу: https://mvisionpro.ru/catalog/mv-id5200m/",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "Hikrobot",
+            "model": "MV-ID5200M-00C-NNN",
+            "lensModel": "MVL-KF1228M-12MP (кандидат)",
+            "resolutionWidth": 5440,
+            "resolutionHeight": 3648,
+            "sensorWidth": 13.056,
+            "sensorHeight": 8.7552,
+            "pixelSize": 2.4,
+            "focalLength": 12,
+            "horizontalFov": null,
+            "verticalFov": null,
+            "fovSource": "sensor",
+            "fovReferenceDistance": null,
+            "fovTable": [],
+            "minDistance": null,
+            "maxDistance": null,
+            "focusDistance": null,
+            "depthOfFieldNear": null,
+            "depthOfFieldFar": null,
+            "minModuleWidth": null,
+            "minPixelsPerModule": null,
+            "maxReadAngle": null,
+            "maxCodes": null,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": null,
+            "supportsInverse": null,
+            "dataSource": "datasheet",
+            "datasheetReference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf",
+            "specificationSources": {
+              "resolutionWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "resolutionHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "sensorWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "sensorHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "supportedCodes.ean13": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "supportedCodes.code128": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "supportedCodes.qr": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "supportedCodes.datamatrix": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "focalLength": {
+                "kind": "assumption",
+                "reference": "Инженерный кандидат комплектации MVL-KF1228M-12MP, 12 мм; не калибровка собранного считывателя. https://mvisionpro.ru/catalog/mv-id5200m/"
+              }
+            },
+            "readingMapSymbologies": [],
+            "price": null,
+            "priceCurrency": null,
+            "id": "hikrobot-mv-id5200m-12mm-candidate",
+            "name": "MV-ID5200M-00C-NNN"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-1",
+            "name": "Стойка 1",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 0,
+              "z": 0.192
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          },
+          {
+            "id": "ST-2",
+            "name": "Стойка 2",
+            "position": {
+              "x": 2.4419759767597173,
+              "y": 0,
+              "z": 0.168
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "two_sides"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    },
+    {
+      "id": "hikrobot-5200-1-left",
+      "name": "ID5200 + 12 мм · 1 шт. · 1,75 м · поворот 90° · только слева",
+      "config": {
+        "version": 2,
+        "modelRevision": 3,
+        "name": "ID5200 + 12 мм · 1 шт. · 1,75 м · поворот 90° · только слева",
+        "currency": "RUB",
+        "forklift": {
+          "x": 0,
+          "z": -0.575,
+          "yaw": 0,
+          "forkHeight": 0.24
+        },
+        "containers": {
+          "width": 1.2,
+          "depth": 0.8,
+          "height": 0.72,
+          "gap": 0,
+          "stackOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0.575
+          },
+          "markingTemplates": {
+            "left": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            },
+            "right": {
+              "symbology": "ean13",
+              "u": 0,
+              "v": 0,
+              "width": 0.09515789473684211,
+              "height": 0.035,
+              "rotation": 0,
+              "margin": 0.01,
+              "moduleWidth": 0.0008421052631578948,
+              "quietZone": {
+                "left": 11,
+                "right": 7,
+                "top": 0,
+                "bottom": 0
+              },
+              "inverted": true,
+              "enabled": true
+            }
+          },
+          "items": [
+            {
+              "id": "C1",
+              "name": "Контейнер 1",
+              "position": {
+                "x": 0,
+                "y": 0.36,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C2",
+              "name": "Контейнер 2",
+              "position": {
+                "x": 0,
+                "y": 1.08,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            },
+            {
+              "id": "C3",
+              "name": "Контейнер 3",
+              "position": {
+                "x": 0,
+                "y": 1.7999999999999998,
+                "z": 0.575
+              },
+              "width": 1.2,
+              "depth": 0.8,
+              "height": 0.72,
+              "yaw": 0
+            }
+          ]
+        },
+        "barcodes": [
+          {
+            "id": "BC-1",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-2",
+            "containerId": "C1",
+            "value": "2005127121971",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-3",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-4",
+            "containerId": "C2",
+            "value": "2005127121988",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-5",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "left",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          },
+          {
+            "id": "BC-6",
+            "containerId": "C3",
+            "value": "2005127121995",
+            "symbology": "ean13",
+            "side": "right",
+            "u": 0,
+            "v": 0,
+            "width": 0.09515789473684211,
+            "height": 0.035,
+            "rotation": 0,
+            "margin": 0.01,
+            "moduleWidth": 0.0008421052631578948,
+            "quietZone": {
+              "left": 11,
+              "right": 7,
+              "top": 0,
+              "bottom": 0
+            },
+            "inverted": true,
+            "enabled": true,
+            "templateLinked": true
+          }
+        ],
+        "scanners": [
+          {
+            "id": "S01",
+            "name": "Сканер 01",
+            "profileId": "hikrobot-mv-id5200m-12mm-candidate",
+            "color": "#3675ee",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 1.3621023080402221,
+              "z": 0.192
+            },
+            "yaw": -90,
+            "pitch": -1.3093898194105607,
+            "roll": 90,
+            "bracketYaw": 0,
+            "bracketPitch": 0,
+            "bracketOffset": {
+              "x": 0,
+              "y": 0,
+              "z": -0.18
+            },
+            "opticalOffset": {
+              "x": -0.012,
+              "y": 0,
+              "z": -0.092
+            },
+            "mountId": "ST-1",
+            "mountOffset": {
+              "x": 0,
+              "y": 0.11999999999999988,
+              "z": 0
+            },
+            "enabled": true,
+            "showFrustum": true
+          }
+        ],
+        "scannerProfiles": [
+          {
+            "revision": 1,
+            "comment": "Кандидат комплектации, не выбранный пользователем объектив. Идеализированный FOV по активному сенсору и фокусу 12 мм; требует проверки реального объектива, рабочего отрезка и резкости. Неизвестные паспортные границы и возможности не заполнены. Объектив и внешняя подсветка не включены в цену. Сведения об объективе: https://mvisionpro.ru/catalog/mv-id5200m/ ; Проверено 11.12.2026. Паспорт Hikrobot 2023-05-06: 20 Мп, rolling shutter, до 20 кадров/с и 36 кодов/с. C-mount: объектив и подсветка подбираются отдельно. Размер активной матрицы вычислен из разрешения и шага пикселя, мм = px × мкм / 1000. Скорость кодов/с не задаёт лимит кодов в кадре. ГРИП, дистанции, углы, инверсия и MultiCode не подтверждены. Цена по запросу: https://mvisionpro.ru/catalog/mv-id5200m/",
+            "bodyWidth": null,
+            "bodyHeight": null,
+            "bodyDepth": null,
+            "lensOffsetX": null,
+            "lensOffsetY": null,
+            "lensOffsetZ": null,
+            "manufacturer": "Hikrobot",
+            "model": "MV-ID5200M-00C-NNN",
+            "lensModel": "MVL-KF1228M-12MP (кандидат)",
+            "resolutionWidth": 5440,
+            "resolutionHeight": 3648,
+            "sensorWidth": 13.056,
+            "sensorHeight": 8.7552,
+            "pixelSize": 2.4,
+            "focalLength": 12,
+            "horizontalFov": null,
+            "verticalFov": null,
+            "fovSource": "sensor",
+            "fovReferenceDistance": null,
+            "fovTable": [],
+            "minDistance": null,
+            "maxDistance": null,
+            "focusDistance": null,
+            "depthOfFieldNear": null,
+            "depthOfFieldFar": null,
+            "minModuleWidth": null,
+            "minPixelsPerModule": null,
+            "maxReadAngle": null,
+            "maxCodes": null,
+            "supportedCodes": {
+              "ean13": true,
+              "code128": true,
+              "qr": true,
+              "datamatrix": true
+            },
+            "supportsMulticode": null,
+            "supportsInverse": null,
+            "dataSource": "datasheet",
+            "datasheetReference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf",
+            "specificationSources": {
+              "resolutionWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "resolutionHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "sensorWidth": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "sensorHeight": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+              },
+              "supportedCodes.ean13": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "supportedCodes.code128": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "supportedCodes.qr": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "supportedCodes.datamatrix": {
+                "kind": "datasheet",
+                "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+              },
+              "focalLength": {
+                "kind": "assumption",
+                "reference": "Инженерный кандидат комплектации MVL-KF1228M-12MP, 12 мм; не калибровка собранного считывателя. https://mvisionpro.ru/catalog/mv-id5200m/"
+              }
+            },
+            "readingMapSymbologies": [],
+            "price": null,
+            "priceCurrency": null,
+            "id": "hikrobot-mv-id5200m-12mm-candidate",
+            "name": "MV-ID5200M-00C-NNN"
+          }
+        ],
+        "stands": [
+          {
+            "id": "ST-1",
+            "name": "Стойка 1",
+            "position": {
+              "x": -2.4419759767597173,
+              "y": 0,
+              "z": 0.192
+            },
+            "height": 1.2421023080402223,
+            "yaw": 0,
+            "price": null
+          }
+        ],
+        "criteria": {
+          "maxAngle": 55,
+          "minPixelsPerModule": 2,
+          "minPixelHeight": 12,
+          "redundancyTarget": 2,
+          "coverageMode": "sufficient"
+        },
+        "scene": {
+          "floorSize": 12,
+          "stopWidth": 2.6,
+          "stopDepth": 4.4
+        }
+      }
+    }
+  ],
+  "catalog": [
+    {
+      "revision": 1,
+      "comment": "Проверено 11.12.2026. 1,4 Мп (1408 × 1024); 12M означает объектив 12 мм. Global shutter, 60 кадров/с, до 110 кодов/с, красная точечная и белая рассеянная подсветка. FOV и минимум модуля 1D — таблица Detection Range, 12 мм, стр. 4; не применять минимум 1D к QR/Data Matrix. Диапазон таблицы 60–2000 мм не объявлен рабочим диапазоном или ГРИП фиксированного фокуса. Размер матрицы = px × 3,45 мкм / 1000. Инверсия, MultiCode, ГРИП и угол не подтверждены. Цена 145 000 RUB — бюджетный ориентир пользователя; Scanstore показывает 143 445 RUB: https://scanstore.ru/catalog/scaners/industrial/MV-ID3016XM-12M-RBN.html . Не смешивать с ревизиями 1408 × 1200.",
+      "bodyWidth": null,
+      "bodyHeight": null,
+      "bodyDepth": null,
+      "lensOffsetX": null,
+      "lensOffsetY": null,
+      "lensOffsetZ": null,
+      "manufacturer": "Hikrobot",
+      "model": "MV-ID3016XM-12M-RBN",
+      "lensModel": "Встроенный M12, 12 мм",
+      "resolutionWidth": 1408,
+      "resolutionHeight": 1024,
+      "sensorWidth": 4.8576,
+      "sensorHeight": 3.5328,
+      "pixelSize": 3.45,
+      "focalLength": 12,
+      "horizontalFov": null,
+      "verticalFov": null,
+      "fovSource": "table",
+      "fovReferenceDistance": null,
+      "fovTable": [
+        {
+          "distance": 0.06,
+          "width": 0.024399999999999998,
+          "height": 0.0179,
+          "minModule": 0.000017
+        },
+        {
+          "distance": 0.1,
+          "width": 0.0407,
+          "height": 0.0299,
+          "minModule": 0.000029
+        },
+        {
+          "distance": 0.3,
+          "width": 0.1221,
+          "height": 0.0897,
+          "minModule": 0.000087
+        },
+        {
+          "distance": 0.6,
+          "width": 0.24409999999999998,
+          "height": 0.17930000000000001,
+          "minModule": 0.00017299999999999998
+        },
+        {
+          "distance": 1,
+          "width": 0.4069,
+          "height": 0.2989,
+          "minModule": 0.0003
+        },
+        {
+          "distance": 2,
+          "width": 0.8138,
+          "height": 0.5978,
+          "minModule": 0.0006
+        }
+      ],
+      "minDistance": null,
+      "maxDistance": null,
+      "focusDistance": null,
+      "depthOfFieldNear": null,
+      "depthOfFieldFar": null,
+      "minModuleWidth": null,
+      "minPixelsPerModule": null,
+      "maxReadAngle": null,
+      "maxCodes": null,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": null,
+      "supportsInverse": null,
+      "dataSource": "datasheet",
+      "datasheetReference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM",
+      "specificationSources": {
+        "resolutionWidth": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+        },
+        "resolutionHeight": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+        },
+        "sensorWidth": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+        },
+        "sensorHeight": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; размер активной области = разрешение × шаг пикселя / 1000"
+        },
+        "supportedCodes.ean13": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+        },
+        "supportedCodes.code128": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+        },
+        "supportedCodes.qr": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+        },
+        "supportedCodes.datamatrix": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM"
+        },
+        "focalLength": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+        },
+        "fovTable": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+        },
+        "readingMapSymbologies": {
+          "kind": "datasheet",
+          "reference": "https://www.alcaidc.com/Public/product/pdf/MV-ID3016XM.pdf?DisplayDateTime=5%2F28%2F2025+2%3A47%3A48+PM ; Detection Range: 12 мм, 1D, стр. 4"
+        },
+        "price": {
+          "kind": "assumption",
+          "reference": "Бюджетный ориентир пользователя ≈145 000 RUB/шт., 11.12.2026; не коммерческое предложение"
+        }
+      },
+      "readingMapSymbologies": ["ean13", "code128"],
+      "price": 145000,
+      "priceCurrency": "RUB",
+      "id": "hikrobot-mv-id3016xm-12m-rbn",
+      "name": "Hikrobot MV-ID3016XM-12M-RBN · 12 мм"
+    },
+    {
+      "revision": 1,
+      "comment": "Проверено 11.12.2026. Паспорт Hikrobot 2023-05-06: 20 Мп, rolling shutter, до 20 кадров/с и 36 кодов/с. C-mount: объектив и подсветка подбираются отдельно. Размер активной матрицы вычислен из разрешения и шага пикселя, мм = px × мкм / 1000. Скорость кодов/с не задаёт лимит кодов в кадре. ГРИП, дистанции, углы, инверсия и MultiCode не подтверждены. Цена по запросу: https://mvisionpro.ru/catalog/mv-id5200m/",
+      "bodyWidth": null,
+      "bodyHeight": null,
+      "bodyDepth": null,
+      "lensOffsetX": null,
+      "lensOffsetY": null,
+      "lensOffsetZ": null,
+      "manufacturer": "Hikrobot",
+      "model": "MV-ID5200M-00C-NNN",
+      "lensModel": "",
+      "resolutionWidth": 5440,
+      "resolutionHeight": 3648,
+      "sensorWidth": 13.056,
+      "sensorHeight": 8.7552,
+      "pixelSize": 2.4,
+      "focalLength": null,
+      "horizontalFov": null,
+      "verticalFov": null,
+      "fovSource": "sensor",
+      "fovReferenceDistance": null,
+      "fovTable": [],
+      "minDistance": null,
+      "maxDistance": null,
+      "focusDistance": null,
+      "depthOfFieldNear": null,
+      "depthOfFieldFar": null,
+      "minModuleWidth": null,
+      "minPixelsPerModule": null,
+      "maxReadAngle": null,
+      "maxCodes": null,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": null,
+      "supportsInverse": null,
+      "dataSource": "datasheet",
+      "datasheetReference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf",
+      "specificationSources": {
+        "resolutionWidth": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "resolutionHeight": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "sensorWidth": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+        },
+        "sensorHeight": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+        },
+        "supportedCodes.ean13": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "supportedCodes.code128": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "supportedCodes.qr": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "supportedCodes.datamatrix": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        }
+      },
+      "readingMapSymbologies": [],
+      "price": null,
+      "priceCurrency": null,
+      "id": "hikrobot-mv-id5200m-00c-nnn",
+      "name": "Hikrobot MV-ID5200M-00C-NNN · без объектива"
+    },
+    {
+      "revision": 1,
+      "comment": "Кандидат комплектации, не выбранный пользователем объектив. Идеализированный FOV по активному сенсору и фокусу 12 мм; требует проверки реального объектива, рабочего отрезка и резкости. Неизвестные паспортные границы и возможности не заполнены. Объектив и внешняя подсветка не включены в цену. Сведения об объективе: https://mvisionpro.ru/catalog/mv-id5200m/ ; Проверено 11.12.2026. Паспорт Hikrobot 2023-05-06: 20 Мп, rolling shutter, до 20 кадров/с и 36 кодов/с. C-mount: объектив и подсветка подбираются отдельно. Размер активной матрицы вычислен из разрешения и шага пикселя, мм = px × мкм / 1000. Скорость кодов/с не задаёт лимит кодов в кадре. ГРИП, дистанции, углы, инверсия и MultiCode не подтверждены. Цена по запросу: https://mvisionpro.ru/catalog/mv-id5200m/",
+      "bodyWidth": null,
+      "bodyHeight": null,
+      "bodyDepth": null,
+      "lensOffsetX": null,
+      "lensOffsetY": null,
+      "lensOffsetZ": null,
+      "manufacturer": "Hikrobot",
+      "model": "MV-ID5200M-00C-NNN",
+      "lensModel": "MVL-KF1228M-12MP (кандидат)",
+      "resolutionWidth": 5440,
+      "resolutionHeight": 3648,
+      "sensorWidth": 13.056,
+      "sensorHeight": 8.7552,
+      "pixelSize": 2.4,
+      "focalLength": 12,
+      "horizontalFov": null,
+      "verticalFov": null,
+      "fovSource": "sensor",
+      "fovReferenceDistance": null,
+      "fovTable": [],
+      "minDistance": null,
+      "maxDistance": null,
+      "focusDistance": null,
+      "depthOfFieldNear": null,
+      "depthOfFieldFar": null,
+      "minModuleWidth": null,
+      "minPixelsPerModule": null,
+      "maxReadAngle": null,
+      "maxCodes": null,
+      "supportedCodes": {
+        "ean13": true,
+        "code128": true,
+        "qr": true,
+        "datamatrix": true
+      },
+      "supportsMulticode": null,
+      "supportsInverse": null,
+      "dataSource": "datasheet",
+      "datasheetReference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf",
+      "specificationSources": {
+        "resolutionWidth": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "resolutionHeight": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "sensorWidth": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+        },
+        "sensorHeight": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf ; размер активной области = разрешение × шаг пикселя / 1000"
+        },
+        "supportedCodes.ean13": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "supportedCodes.code128": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "supportedCodes.qr": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "supportedCodes.datamatrix": {
+          "kind": "datasheet",
+          "reference": "https://www.hikrobotics.com/en2/source/vision/document/2023/9/19/MV-ID5200M-00C-NNN%20Smart%20Code%20Reader_datasheet_20230506.pdf"
+        },
+        "focalLength": {
+          "kind": "assumption",
+          "reference": "Инженерный кандидат комплектации MVL-KF1228M-12MP, 12 мм; не калибровка собранного считывателя. https://mvisionpro.ru/catalog/mv-id5200m/"
+        }
+      },
+      "readingMapSymbologies": [],
+      "price": null,
+      "priceCurrency": null,
+      "id": "hikrobot-mv-id5200m-12mm-candidate",
+      "name": "Hikrobot MV-ID5200M · кандидат с объективом 12 мм"
+    }
+  ],
+  "activeConfigurationId": "hikrobot-5200-2-portrait"
+}

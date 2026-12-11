@@ -1,6 +1,6 @@
 import type { SavedConfiguration, SceneConfig } from '../types/config'
 import { evaluateScene, summarize } from './visibility'
-import { specificationGaps } from './calibration'
+import { configurationDiagnostics } from './diagnostics'
 
 export function equipmentCost(config: SceneConfig) {
   const prices = [
@@ -43,6 +43,11 @@ export function labelSignature(config: SceneConfig) {
 export function compareConfigurations(variants: SavedConfiguration[]) {
   return variants.map((variant) => {
     const results = evaluateScene(variant.config)
+    const ppmPairs = results.filter(
+      (pair) =>
+        pair.eligible &&
+        pair.checks?.some((check) => check.id === 'ppm' && check.status === 'PASS'),
+    )
     return {
       id: variant.id,
       name: variant.name,
@@ -71,20 +76,18 @@ export function compareConfigurations(variants: SavedConfiguration[]) {
       minimumPpm: results.some((pair) => pair.eligible)
         ? Math.min(...results.filter((pair) => pair.eligible).map((pair) => pair.pixelsPerModule))
         : null,
-      opticalMargin: results.some((pair) => pair.eligible)
-        ? Math.min(
-            ...results
-              .filter((pair) => pair.eligible)
-              .map((pair) => pair.pixelsPerModule / pair.ppmThreshold - 1),
-          )
-        : null,
-      unknownSpecifications: [
-        ...new Map(
-          variant.config.scanners
-            .filter((scanner) => scanner.enabled)
-            .map((scanner) => [scanner.profileId, scanner]),
-        ).values(),
-      ].reduce((count, scanner) => count + specificationGaps(scanner).length, 0),
+      opticalMargin:
+        ppmPairs.length > 0
+          ? Math.min(...ppmPairs.map((pair) => pair.pixelsPerModule / pair.ppmThreshold - 1))
+          : null,
+      unknownSpecifications: configurationDiagnostics(variant.config, results).reduce(
+        (count, group) =>
+          count +
+          group.missing.length +
+          group.unverified.length +
+          Number(group.needsProfileConfirmation),
+        0,
+      ),
     }
   })
 }

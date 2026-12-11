@@ -11,21 +11,25 @@ const position = {
   z: target.center.z + target.normal.z * 0.45,
 }
 config.scanners = [
-  aimScannerAt({
-    ...config.scanners[0]!,
-    mountId: null,
-    position,
-    bracketYaw: 0,
-    bracketPitch: 0,
-    roll: 0,
-    minDistance: null,
-    maxDistance: null,
-    resolutionWidth: 1600,
-    resolutionHeight: 1200,
-    fovSource: 'angles',
-    horizontalFov: 40,
-    verticalFov: 30.536,
-  }, [], target.center),
+  aimScannerAt(
+    {
+      ...config.scanners[0]!,
+      mountId: null,
+      position,
+      bracketYaw: 0,
+      bracketPitch: 0,
+      roll: 0,
+      minDistance: null,
+      maxDistance: null,
+      resolutionWidth: 1600,
+      resolutionHeight: 1200,
+      fovSource: 'angles',
+      horizontalFov: 40,
+      verticalFov: 30.536,
+    },
+    [],
+    target.center,
+  ),
 ]
 config.stands = []
 
@@ -77,7 +81,10 @@ test('virtual decoder reads actual calibrated scene pixels, persists and invalid
   await expect(page.getByTestId('decoder-results')).toContainText('1 из 3')
   await expect(page.getByTestId('decoder-results')).toContainText('1600 × 1200 px')
   await expect(page.locator('.decoder-detection-frame')).toHaveCount(1)
-  const matchedLabels = await page.evaluate(() => JSON.parse(localStorage.getItem('scanlab:decoder-reports:v1') ?? '[]')[0]?.matchedBarcodeIds)
+  const matchedLabels = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem('scanlab:decoder-reports:v1') ?? '[]')[0]?.matchedBarcodeIds,
+  )
   expect(matchedLabels).toEqual([target.id])
   await page.screenshot({ path: 'test-results/virtual-decoder-capture.png' })
   await page.reload()

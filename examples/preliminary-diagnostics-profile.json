@@ -1,0 +1,102 @@
+{
+  "kind": "scanlab-scanner-profile",
+  "version": 1,
+  "profile": {
+    "manufacturer": "",
+    "model": "Синтетический учебный профиль, не промышленная модель",
+    "lensModel": "",
+    "resolutionWidth": 5120,
+    "resolutionHeight": 5120,
+    "sensorWidth": null,
+    "sensorHeight": null,
+    "pixelSize": null,
+    "focalLength": null,
+    "horizontalFov": 52,
+    "verticalFov": 52,
+    "fovSource": "angles",
+    "fovReferenceDistance": null,
+    "fovTable": [],
+    "minDistance": 0.4,
+    "maxDistance": 4,
+    "focusDistance": null,
+    "depthOfFieldNear": 0.4,
+    "depthOfFieldFar": 4,
+    "minModuleWidth": null,
+    "minPixelsPerModule": 2.5,
+    "maxReadAngle": 55,
+    "maxCodes": 8,
+    "supportedCodes": {
+      "ean13": true,
+      "code128": true,
+      "qr": null,
+      "datamatrix": null
+    },
+    "supportsMulticode": true,
+    "supportsInverse": null,
+    "dataSource": "demo",
+    "datasheetReference": "",
+    "price": null,
+    "priceCurrency": null,
+    "id": "preliminary-5120-example",
+    "name": "Учебный 5120 × 5120 · предварительная диагностика",
+    "specificationSources": {
+      "resolutionWidth": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "resolutionHeight": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "horizontalFov": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "verticalFov": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "minDistance": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "maxDistance": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "depthOfFieldNear": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "depthOfFieldFar": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "minPixelsPerModule": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "maxReadAngle": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "maxCodes": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "supportsMulticode": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "supportedCodes.ean13": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      },
+      "supportedCodes.code128": {
+        "kind": "assumption",
+        "reference": "Учебные значения для предварительного моделирования; паспорт оборудования отсутствует"
+      }
+    },
+    "readingMapSymbologies": []
+  }
+}

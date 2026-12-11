@@ -1,5 +1,6 @@
 import type { Barcode, CalibratedScanner, CameraIntrinsics, Scanner } from '../types/config'
-import { CODE_NAMES } from '../types/config'
+import { CODE_NAMES, type Symbology } from '../types/config'
+import { specificationInfo, type SpecificationKey } from './specifications'
 
 export const opticalFov = (sensorSize: number, focalLength: number) =>
   (2 * Math.atan(sensorSize / (2 * focalLength)) * 180) / Math.PI
@@ -75,24 +76,13 @@ export function calibrateScanner(scanner: Scanner): CalibratedScanner | null {
     ? { ...camera, minDistance, maxDistance }
     : null
 }
-export function missingSpecifications(
+/** A chart substitutes for a PPM threshold only for the declared code and entire depth. */
+export function hasReadingMap(
   scanner: Scanner,
   depthRange?: { near: number; far: number },
+  symbology?: Symbology,
 ) {
-  const names: Partial<Record<keyof Scanner, string>> = {
-    resolutionWidth: 'разрешение W',
-    resolutionHeight: 'разрешение H',
-    minDistance: 'минимальная дистанция',
-    maxDistance: 'максимальная дистанция',
-    depthOfFieldNear: 'ближняя граница ГРИП',
-    depthOfFieldFar: 'дальняя граница ГРИП',
-    minPixelsPerModule: 'паспортный минимум PPM',
-    maxReadAngle: 'допустимый угол',
-  }
-  const missing = Object.entries(names)
-    .filter(([key]) => scanner[key as keyof Scanner] === null)
-    .map(([, name]) => name!)
-  const moduleRows = depthRange
+  const rows = depthRange
     ? [
         interpolateFovTable(scanner, depthRange.near),
         ...scanner.fovTable.filter(
@@ -101,17 +91,59 @@ export function missingSpecifications(
         interpolateFovTable(scanner, depthRange.far),
       ]
     : scanner.fovTable
-  if (
-    scanner.minModuleWidth === null &&
-    !(
-      scanner.fovSource === 'table' &&
-      moduleRows.length &&
-      moduleRows.every((point) => point !== null && point.minModule !== null)
-    )
+  return (
+    scanner.fovSource === 'table' &&
+    !!symbology &&
+    scanner.readingMapSymbologies.includes(symbology) &&
+    rows.length > 0 &&
+    rows.every((row) => row !== null && row.minModule !== null)
   )
-    missing.push('минимальный распознаваемый штрих')
-  if (!scannerFov(scanner)) missing.push('поле зрения выбранного источника FOV')
-  return missing
+}
+export function fovSpecificationKeys(scanner: Scanner): SpecificationKey[] {
+  if (scanner.fovSource === 'table') return ['fovTable']
+  if (scanner.fovSource === 'sensor') return ['sensorWidth', 'sensorHeight', 'focalLength']
+  if (scanner.fovSource === 'angles') return ['horizontalFov', 'verticalFov']
+  return [
+    ...(scanner.horizontalFov !== null
+      ? ['horizontalFov' as const]
+      : ['sensorWidth' as const, 'focalLength' as const]),
+    ...(scanner.verticalFov !== null
+      ? ['verticalFov' as const]
+      : ['sensorHeight' as const, 'focalLength' as const]),
+  ]
+}
+export function missingOpticalKeys(
+  scanner: Scanner,
+  depthRange?: { near: number; far: number },
+  symbology?: Symbology,
+): SpecificationKey[] {
+  const required: SpecificationKey[] = [
+    'resolutionWidth',
+    'resolutionHeight',
+    'minDistance',
+    'maxDistance',
+    'depthOfFieldNear',
+    'depthOfFieldFar',
+    'maxReadAngle',
+  ]
+  if (!hasReadingMap(scanner, depthRange, symbology)) required.push('minPixelsPerModule')
+  return [
+    ...required.filter((key) => scanner[key as keyof Scanner] === null),
+    ...(!scannerFov(scanner)
+      ? fovSpecificationKeys(scanner).filter(
+          (key) => key === 'fovTable' || scanner[key as keyof Scanner] === null,
+        )
+      : []),
+  ]
+}
+export function missingSpecifications(
+  scanner: Scanner,
+  depthRange?: { near: number; far: number },
+  symbology?: Symbology,
+) {
+  return missingOpticalKeys(scanner, depthRange, symbology).map(
+    (key) => specificationInfo(key).label,
+  )
 }
 
 export function specificationGaps(scanner: Scanner, labels?: Barcode[], frameCount?: number) {

@@ -79,7 +79,10 @@ describe('independent geometry and optics', () => {
 
   it('accepts complete declared datasheet inputs without an optional price or reference link', () => {
     const source = scanner({ dataSource: 'datasheet', datasheetReference: '', price: null })
-    expect(evaluatePair(source, label, [], criteria)).toMatchObject({ verdict: 'PASS', eligible: true })
+    expect(evaluatePair(source, label, [], criteria)).toMatchObject({
+      verdict: 'PASS',
+      eligible: true,
+    })
   })
 
   it('does not let price or documentary provenance alter geometric or optical results', () => {
